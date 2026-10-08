@@ -1,17 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/router";
+import { trpc } from "@utils/trpc";
 import Link from "next/link";
+import { useRouter } from "next/router";
+import { useSession } from "next-auth/react";
 import { Button } from "primereact/button";
 import { Calendar } from "primereact/calendar";
 import { Dropdown } from "primereact/dropdown";
 import { InputNumber } from "primereact/inputnumber";
 import { Panel } from "primereact/panel";
 import { Toast } from "primereact/toast";
-import { TitleAppOne } from "@/components/title/TitleAppOne";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { AppCard } from "@/components/card/AppCard";
-import { trpc } from "@utils/trpc";
-import { PlanRole, UnlockMethod } from "../../../generated/prisma/enums";
+import { TitleAppOne } from "@/components/title/TitleAppOne";
+import { type OrderStatus, PlanRole, UnlockMethod } from "../../../generated/prisma/enums";
 
 const PLAN_OPTIONS: { label: string; value: PlanRole }[] = [
 	{ label: "FREE", value: PlanRole.FREE },
@@ -59,6 +59,27 @@ function aiFeatureLabel(
 			return "Comparaison annonce";
 		case "MATCH_ROME_FICHE":
 			return "Comparaison fiche métier";
+	}
+}
+
+function formatEuros(cents: number) {
+	return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(cents / 100);
+}
+
+function orderStatusLabel(status: OrderStatus) {
+	switch (status) {
+		case "PENDING":
+			return "En attente";
+		case "PAID":
+			return "Payée";
+		case "EXPIRED":
+			return "Expirée";
+		case "REFUNDED":
+			return "Remboursée";
+		case "PARTIALLY_REFUNDED":
+			return "Remb. partiel";
+		default:
+			return status;
 	}
 }
 
@@ -286,7 +307,12 @@ export function AdminUserDetailPage() {
 									) : null}
 									<div className="flex flex-wrap items-end gap-2">
 										<div className="w-[7.5rem]">
-											<label htmlFor="admin-user-detail-plan" className="mb-1 block text-xs text-zinc-500">Plan</label>
+											<label
+												htmlFor="admin-user-detail-plan"
+												className="mb-1 block text-xs text-zinc-500"
+											>
+												Plan
+											</label>
 											<Dropdown
 												id="admin-user-detail-plan"
 												value={planDraft}
@@ -303,7 +329,12 @@ export function AdminUserDetailPage() {
 											/>
 										</div>
 										<div className="w-36">
-											<label htmlFor="admin-user-detail-sub-end" className="mb-1 block text-xs text-zinc-500">Fin abo</label>
+											<label
+												htmlFor="admin-user-detail-sub-end"
+												className="mb-1 block text-xs text-zinc-500"
+											>
+												Fin abo
+											</label>
 											<Calendar
 												id="admin-user-detail-sub-end"
 												value={subEndDraft}
@@ -347,7 +378,12 @@ export function AdminUserDetailPage() {
 									</p>
 									<div className="flex flex-wrap items-end gap-2">
 										<div className="min-w-0 flex-1">
-											<label htmlFor="admin-user-detail-gift-template" className="mb-1 block text-xs text-zinc-500">Modèle</label>
+											<label
+												htmlFor="admin-user-detail-gift-template"
+												className="mb-1 block text-xs text-zinc-500"
+											>
+												Modèle
+											</label>
 											<Dropdown
 												id="admin-user-detail-gift-template"
 												value={giftTemplateId}
@@ -683,6 +719,65 @@ export function AdminUserDetailPage() {
 												</td>
 												<td className="px-3 py-2 text-zinc-800 dark:text-zinc-200">
 													{d.cvTitle ?? "—"}
+												</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							)}
+						</AppCard>
+					</section>
+
+					<section>
+						<div className="mb-2 flex items-center justify-between gap-3">
+							<h3 className="m-0 text-sm font-semibold uppercase tracking-wide text-zinc-500">
+								Commandes de crédits
+							</h3>
+							<Link
+								href={`/admin/orders?period=all&search=${encodeURIComponent(user.email)}`}
+								className="text-xs font-medium text-primary hover:underline dark:text-primary-dark"
+							>
+								Toutes ses commandes →
+							</Link>
+						</div>
+						<AppCard className="overflow-x-auto !p-0">
+							{user.recentCreditOrders.length === 0 ? (
+								<p className="m-0 px-4 py-6 text-sm text-zinc-500">Aucune commande.</p>
+							) : (
+								<table className="w-full min-w-[28rem] border-collapse text-left text-sm">
+									<thead>
+										<tr className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-400">
+											<th className="px-4 py-2 font-semibold">Date</th>
+											<th className="px-3 py-2 font-semibold">Pack</th>
+											<th className="px-3 py-2 font-semibold">Montant</th>
+											<th className="px-3 py-2 font-semibold">Statut</th>
+											<th className="px-3 py-2 font-semibold">Crédits</th>
+										</tr>
+									</thead>
+									<tbody>
+										{user.recentCreditOrders.map((order) => (
+											<tr key={order.id} className="border-b border-zinc-100 dark:border-zinc-800">
+												<td className="px-4 py-2 text-xs whitespace-nowrap text-zinc-500">
+													{formatDate(order.createdAt)}
+												</td>
+												<td className="px-3 py-2 text-zinc-800 dark:text-zinc-200">
+													{order.productLabel}
+												</td>
+												<td className="px-3 py-2 whitespace-nowrap text-zinc-800 dark:text-zinc-200">
+													{formatEuros(order.amountCents)}
+													{order.refundedAmountCents > 0 ? (
+														<span className="block text-xs text-zinc-500">
+															remb. {formatEuros(order.refundedAmountCents)}
+														</span>
+													) : null}
+												</td>
+												<td className="px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+													{orderStatusLabel(order.status)}
+												</td>
+												<td className="px-3 py-2 text-xs text-zinc-600 dark:text-zinc-400">
+													{order.downloadCredits}
+													{order.freeDownloads > 0 ? ` · ${order.freeDownloads} offert` : ""}
+													{order.status === "REFUNDED" ? ` · repris ${order.creditsReclaimed}` : ""}
 												</td>
 											</tr>
 										))}

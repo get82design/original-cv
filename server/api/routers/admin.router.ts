@@ -1,28 +1,30 @@
+import { z } from "zod";
 import {
-	DownloadVariant,
-	PlanRole,
-	AiFeature,
-	UnlockMethod,
 	AdminCreditKind,
+	AiFeature,
+	DownloadVariant,
+	OrderStatus,
+	PlanRole,
 	TemplateStyleCategory,
+	UnlockMethod,
 } from "../../../generated/prisma/enums";
-import { ValidationError } from "../../../src/services/errors";
-import { adminProcedure, router } from "../trpc";
 import { adminAiService } from "../../../src/services/admin/adminAiService";
 import { adminApiErrorService } from "../../../src/services/admin/adminApiErrorService";
 import { adminCreditLogService } from "../../../src/services/admin/adminCreditLogService";
 import { adminCreditPackService } from "../../../src/services/admin/adminCreditPackService";
 import { adminCvService } from "../../../src/services/admin/adminCvService";
-import { adminDownloadService } from "../../../src/services/admin/adminDownloadService";
-import { adminTemplateService } from "../../../src/services/admin/adminTemplateService";
-import { adminUnlockService } from "../../../src/services/admin/adminUnlockService";
-import { adminUserService } from "../../../src/services/admin/adminUserService";
-import { aiBillingService } from "../../../src/services/ai/aiBillingService";
 import {
 	adminDashboardPeriodSchema,
 	adminDashboardService,
 } from "../../../src/services/admin/adminDashboardService";
-import { z } from "zod";
+import { adminDownloadService } from "../../../src/services/admin/adminDownloadService";
+import { adminOrderService } from "../../../src/services/admin/adminOrderService";
+import { adminTemplateService } from "../../../src/services/admin/adminTemplateService";
+import { adminUnlockService } from "../../../src/services/admin/adminUnlockService";
+import { adminUserService } from "../../../src/services/admin/adminUserService";
+import { aiBillingService } from "../../../src/services/ai/aiBillingService";
+import { ValidationError } from "../../../src/services/errors";
+import { adminProcedure, router } from "../trpc";
 
 export type { AdminDashboardPeriod } from "../../../src/services/admin/adminDashboardService";
 export { adminDashboardPeriodSchema };
@@ -79,8 +81,8 @@ const updateUserInputSchema = z
 	);
 
 /**
- * Dashboard admin — users + CV + downloads ; ventes / funnel en placeholder.
- * Liste users + fiche + feed downloads.
+ * Dashboard admin — users, CV, downloads, IA, erreurs, ventes.
+ * Funnel (visites) encore en placeholder.
  */
 export const adminRouter = router({
 	dashboardOverview: adminProcedure
@@ -90,12 +92,13 @@ export const adminRouter = router({
 			}),
 		)
 		.query(async ({ input }) => {
-			const [users, cvs, downloads, ai, apiErrors] = await Promise.all([
+			const [users, cvs, downloads, ai, apiErrors, sales] = await Promise.all([
 				adminDashboardService.getUserStats(input.period),
 				adminDashboardService.getCvStats(input.period),
 				adminDashboardService.getDownloadStats(input.period),
 				adminDashboardService.getAiStats(input.period),
 				adminDashboardService.getApiErrorStats(input.period),
+				adminDashboardService.getSalesStats(input.period),
 			]);
 
 			return {
@@ -105,15 +108,8 @@ export const adminRouter = router({
 				downloads,
 				ai,
 				apiErrors,
-				// TODO(admin-sales): après intégration Stripe (Checkout + webhooks →
-				// table locale Order/Payment). Brancher ici CA, commandes, panier moyen,
-				// refunds, échecs paiement, liens Stripe (statut/montant/produit),
-				// cohortes free → payant. Puis feed commandes + cards dashboard.
-				sales: {
-					ready: false as const,
-					revenueCents: null as number | null,
-					ordersCount: null as number | null,
-				},
+				sales,
+				// Hors socle ventes : panier moyen, cohortes, GA.
 				funnel: {
 					ready: false as const,
 				},
@@ -136,18 +132,14 @@ export const adminRouter = router({
 		.input(z.object({ id: z.string().min(1) }))
 		.query(({ input }) => adminUserService.getUserDetail(input.id)),
 
-	updateUser: adminProcedure
-		.input(updateUserInputSchema)
-		.mutation(async ({ ctx, input }) => {
-			if (input.isActive === false && ctx.session?.user.id === input.id) {
-				throw new ValidationError(
-					"Impossible de désactiver votre propre compte",
-				);
-			}
+	updateUser: adminProcedure.input(updateUserInputSchema).mutation(async ({ ctx, input }) => {
+		if (input.isActive === false && ctx.session?.user.id === input.id) {
+			throw new ValidationError("Impossible de désactiver votre propre compte");
+		}
 
-			const { id, ...patch } = input;
-			return adminUserService.updateUser(id, patch, ctx.session?.user.id ?? "");
-		}),
+		const { id, ...patch } = input;
+		return adminUserService.updateUser(id, patch, ctx.session?.user.id ?? "");
+	}),
 
 	softResetUser: adminProcedure
 		.input(z.object({ id: z.string().min(1) }))
@@ -162,9 +154,7 @@ export const adminRouter = router({
 				templateId: z.string().min(1),
 			}),
 		)
-		.mutation(({ input }) =>
-			adminUnlockService.unlockForUser(input.userId, input.templateId),
-		),
+		.mutation(({ input }) => adminUnlockService.unlockForUser(input.userId, input.templateId)),
 
 	listDownloads: adminProcedure
 		.input(
@@ -250,12 +240,10 @@ export const adminRouter = router({
 		.input(z.object({ id: z.string().min(1) }))
 		.query(({ input }) => adminTemplateService.getTemplate(input.id)),
 
-	updateTemplateCatalog: adminProcedure
-		.input(updateTemplateCatalogSchema)
-		.mutation(({ input }) => {
-			const { id, ...patch } = input;
-			return adminTemplateService.updateCatalog(id, patch);
-		}),
+	updateTemplateCatalog: adminProcedure.input(updateTemplateCatalogSchema).mutation(({ input }) => {
+		const { id, ...patch } = input;
+		return adminTemplateService.updateCatalog(id, patch);
+	}),
 
 	listAiEvents: adminProcedure
 		.input(
@@ -269,9 +257,7 @@ export const adminRouter = router({
 		)
 		.query(({ input }) => adminAiService.listAiEvents(input)),
 
-	listAiFeaturePrices: adminProcedure.query(() =>
-		aiBillingService.listPrices(),
-	),
+	listAiFeaturePrices: adminProcedure.query(() => aiBillingService.listPrices()),
 
 	upsertAiFeaturePrice: adminProcedure
 		.input(
@@ -352,6 +338,18 @@ export const adminRouter = router({
 			}),
 		)
 		.query(({ input }) => adminApiErrorService.listApiErrors(input)),
+
+	listOrders: adminProcedure
+		.input(
+			z.object({
+				period: adminDashboardPeriodSchema.default("7d"),
+				status: z.nativeEnum(OrderStatus).optional(),
+				search: z.string().trim().max(120).optional(),
+				page: z.number().int().min(1).default(1),
+				pageSize: z.number().int().min(1).max(50).default(20),
+			}),
+		)
+		.query(({ input }) => adminOrderService.listOrders(input)),
 
 	listCreditLogs: adminProcedure
 		.input(

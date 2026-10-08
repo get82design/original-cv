@@ -105,7 +105,7 @@ Résumé — détail quotas / monétisation : [`business-rules.md`](./business-r
 | User / plan | `User` (`PlanRole`, `UserRole`, `maxCvs`, crédits DL, quotas IA) |
 | Downloads | `DownloadGrant`, `DownloadEvent`, `DownloadVariant` |
 | IA | `AiEvent`, `AiFeature`, `AiFeaturePrice`, `AiPaymentMethod` |
-| Crédits admin | `CreditPack`, `AdminCreditLog`, `AdminCreditKind` / `Reason` |
+| Crédits admin | `CreditPack`, `Order` (`OrderStatus`, `OrderKind` — idempotence webhook + CA), `AdminCreditLog`, `AdminCreditKind` / `Reason` |
 | Observabilité | `ApiErrorEvent` |
 | UI couleurs | `Color` |
 
@@ -113,4 +113,4 @@ Résumé — détail quotas / monétisation : [`business-rules.md`](./business-r
 
 - Noms générés : `prisma.cV`, `prisma.cVTemplate`, `prisma.cVModule`… — **ne pas inventer** `prisma.cv`.
 - Ownership toujours via `userId` (CV) ou `profile.userId` — helpers `assertCvOwnership` / `assertProfileOwnership`.
-- Suppression compte : cascades Prisma sur Profile / CV / grants / unlocks ; events en `SetNull` où prévu.
+- Suppression compte : cascades Prisma sur Profile / CV / grants / unlocks ; events et `Order` en `SetNull` où prévu (la commande reste, sans user).

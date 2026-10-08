@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/router";
-import Link from "next/link";
-import { SelectButton } from "primereact/selectbutton";
-import { TitleAppOne } from "@/components/title/TitleAppOne";
-import { AppCard } from "@/components/card/AppCard";
 import { trpc } from "@utils/trpc";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { useSession } from "next-auth/react";
+import { SelectButton } from "primereact/selectbutton";
+import { useEffect, useMemo, useState } from "react";
+import { AppCard } from "@/components/card/AppCard";
+import { TitleAppOne } from "@/components/title/TitleAppOne";
 import type { AdminDashboardPeriod } from "@/services/admin/adminDashboardService";
 
 const PERIOD_OPTIONS: { label: string; value: AdminDashboardPeriod }[] = [
@@ -17,22 +17,42 @@ const PERIOD_OPTIONS: { label: string; value: AdminDashboardPeriod }[] = [
 	{ label: "Toujours", value: "all" },
 ];
 
+function formatEuros(cents: number) {
+	return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(cents / 100);
+}
+
+/** Écart arrondi à l'euro : le montant principal garde les centimes, l'indicatif reste court. */
+function formatSignedEuros(cents: number) {
+	return new Intl.NumberFormat("fr-FR", {
+		style: "currency",
+		currency: "EUR",
+		maximumFractionDigits: 0,
+		signDisplay: "exceptZero",
+	}).format(cents / 100);
+}
+
 function MetricValue({
 	ready,
 	value,
 	suffix,
+	valueLabel,
 }: {
 	ready: boolean;
 	value: number | null;
 	suffix?: string | undefined;
+	valueLabel?: string | undefined;
 }) {
 	if (!ready) {
 		return <span className="text-2xl font-semibold text-zinc-400 dark:text-zinc-500">—</span>;
 	}
 	return (
 		<span className="text-2xl font-semibold text-zinc-900 dark:text-white">
-			{value ?? 0}
-			{suffix ? <span className="ml-1 text-sm font-normal text-zinc-500">{suffix}</span> : null}
+			{valueLabel ?? (
+				<>
+					{value ?? 0}
+					{suffix ? <span className="ml-1 text-sm font-normal text-zinc-500">{suffix}</span> : null}
+				</>
+			)}
 		</span>
 	);
 }
@@ -64,8 +84,10 @@ function MetricCard({
 	ready,
 	value,
 	suffix,
+	valueLabel,
 	periodTag,
 	delta,
+	deltaLabel,
 	/** Hausse = mauvais (rouge), baisse = bon (vert) — ex. erreurs API */
 	deltaInverted = false,
 }: {
@@ -74,10 +96,13 @@ function MetricCard({
 	ready: boolean;
 	value: number | null;
 	suffix?: string | undefined;
+	valueLabel?: string | undefined;
 	/** Affiché en bout de ligne du chiffre (ex. « 7 j », « 15 min ») */
 	periodTag?: string | undefined;
 	/** Écart vs période précédente (null = non applicable) */
 	delta?: number | null | undefined;
+	/** Libellé d'écart (ex. montant en euros). Sinon `delta` brut. */
+	deltaLabel?: string | undefined;
 	deltaInverted?: boolean | undefined;
 }) {
 	const upClass = deltaInverted
@@ -104,7 +129,7 @@ function MetricCard({
 				) : null}
 			</div>
 			<div className="flex items-end justify-between gap-2">
-				<MetricValue ready={ready} value={value} suffix={suffix} />
+				<MetricValue ready={ready} value={value} suffix={suffix} valueLabel={valueLabel} />
 				{!ready ? (
 					<span className="rounded bg-zinc-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
 						Bientôt
@@ -112,7 +137,9 @@ function MetricCard({
 				) : periodTag || delta != null ? (
 					<span className="flex shrink-0 items-baseline gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
 						{delta != null ? (
-							<span className={`font-medium tabular-nums ${deltaClass}`}>{formatDelta(delta)}</span>
+							<span className={`font-medium tabular-nums ${deltaClass}`}>
+								{deltaLabel ?? formatDelta(delta)}
+							</span>
 						) : null}
 						{periodTag ? <span>{periodTag}</span> : null}
 					</span>
@@ -355,29 +382,58 @@ export function AdminDashboardPage() {
 							<h3 className="m-0 text-sm font-semibold uppercase tracking-wide text-zinc-500">
 								Ventes
 							</h3>
-							<Link
-								href="/admin/billing"
-								className="text-xs font-medium text-primary hover:underline dark:text-primary-dark"
-							>
-								Tarifs & packs →
-							</Link>
+							<div className="flex items-center gap-3">
+								<Link
+									href="/admin/orders"
+									className="text-xs font-medium text-primary hover:underline dark:text-primary-dark"
+								>
+									Commandes →
+								</Link>
+								<Link
+									href="/admin/billing"
+									className="text-xs font-medium text-primary hover:underline dark:text-primary-dark"
+								>
+									Tarifs & packs →
+								</Link>
+							</div>
 						</div>
-						<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+						<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
 							<MetricCard
 								title="CA"
-								hint="Sur la période"
+								hint="Net des remboursements"
 								ready={data?.sales.ready ?? false}
-								value={
-									data?.sales.revenueCents != null
-										? Math.round(data.sales.revenueCents / 100)
-										: null
+								value={data?.sales.revenueCents ?? null}
+								valueLabel={data?.sales.ready ? formatEuros(data.sales.revenueCents) : undefined}
+								periodTag={periodLabel}
+								delta={data?.sales.revenueCentsDelta}
+								deltaLabel={
+									data?.sales.revenueCentsDelta != null
+										? formatSignedEuros(data.sales.revenueCentsDelta)
+										: undefined
 								}
-								suffix="€"
 							/>
 							<MetricCard
 								title="Commandes"
+								hint="Payées"
 								ready={data?.sales.ready ?? false}
 								value={data?.sales.ordersCount ?? null}
+								periodTag={periodLabel}
+								delta={data?.sales.ordersCountDelta}
+							/>
+							<MetricCard
+								title="Remboursements"
+								hint="Sur ces commandes"
+								ready={data?.sales.ready ?? false}
+								value={data?.sales.refundedCents ?? null}
+								valueLabel={data?.sales.ready ? formatEuros(data.sales.refundedCents) : undefined}
+								periodTag={periodLabel}
+								delta={data?.sales.refundedCentsDelta}
+								deltaLabel={
+									data?.sales.refundedCentsDelta != null
+										? formatSignedEuros(data.sales.refundedCentsDelta)
+										: undefined
+								}
+								deltaInverted
 							/>
 						</div>
 					</section>

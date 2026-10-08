@@ -115,6 +115,7 @@ model User {
   apiErrorEvents    ApiErrorEvent[]
   adminCreditLogsAsTarget AdminCreditLog[] @relation("AdminCreditLogTarget")
   adminCreditLogsAsActor  AdminCreditLog[] @relation("AdminCreditLogActor")
+  orders            Order[]
 }
 
 // Cadeaux de téléchargements gratuits (one-shot par raison)
@@ -200,7 +201,7 @@ model AiFeaturePrice {
   updatedAt DateTime  @updatedAt
 }
 
-/** Packs de crédits (vitrine / futur Stripe) */
+/** Packs de crédits (vitrine). Le montant encaissé est le Price Stripe. */
 model CreditPack {
   id              String   @id @default(cuid())
   name            String
@@ -215,6 +216,51 @@ model CreditPack {
   updatedAt       DateTime @updatedAt
 
   @@index([isActive, sortOrder])
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  EXPIRED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+/** Produit vendu. Seul CREDIT_PACK est branché pour l'instant. */
+enum OrderKind {
+  CREDIT_PACK
+}
+
+/** Commande Stripe. stripeSessionId empêche un double crédit. */
+model Order {
+  id                    String      @id @default(cuid())
+  userId                String?
+  user                  User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status                OrderStatus
+  kind                  OrderKind   @default(CREDIT_PACK)
+  /** Snapshot : le pack peut être modifié ou supprimé ensuite */
+  creditPackId          String?
+  productLabel          String
+  /** Affichage du pack tant que PENDING ; amount_total Stripe une fois payé */
+  amountCents           Int
+  currency              String      @default("eur")
+  stripeSessionId       String      @unique
+  stripePaymentIntentId String?     @unique
+  stripePriceId         String
+  downloadCredits       Int         @default(0)
+  freeDownloads         Int         @default(0)
+  /** Crédits réellement retirés au remboursement intégral (plancher 0) */
+  creditsReclaimed      Int         @default(0)
+  freeReclaimed         Int         @default(0)
+  refundedAmountCents   Int         @default(0)
+  refundedAt            DateTime?
+  paidAt                DateTime?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([paidAt])
 }
 
 /** Log d’une erreur API / tRPC (ops admin) */

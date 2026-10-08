@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { prismaTest } from "../../lib/prismaTest";
 import { adminDashboardService, periodStart } from "../../src/services/admin/adminDashboardService";
-import { createTestUser } from "../utils/create-test-user";
-import { createTestTemplate } from "../utils/create-test-template";
 import { createCV } from "../utils/create-test-cv-full-flow";
+import { createTestTemplate } from "../utils/create-test-template";
+import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
 
 describe("adminDashboardService.getUserStats", () => {
@@ -85,11 +85,11 @@ describe("adminDashboardService.getUserStats", () => {
 
 	it("periodStart returns rolling windows and null for all", () => {
 		const now = new Date("2026-09-20T12:00:00.000Z");
-		expect(periodStart("1d", now).toISOString()).toBe("2026-09-19T12:00:00.000Z");
-		expect(periodStart("7d", now).toISOString()).toBe("2026-09-13T12:00:00.000Z");
-		expect(periodStart("30d", now).toISOString()).toBe("2026-08-21T12:00:00.000Z");
-		expect(periodStart("90d", now).toISOString()).toBe("2026-06-22T12:00:00.000Z");
-		expect(periodStart("365d", now).toISOString()).toBe("2025-09-20T12:00:00.000Z");
+		expect(periodStart("1d", now)).toEqual(new Date("2026-09-19T12:00:00.000Z"));
+		expect(periodStart("7d", now)).toEqual(new Date("2026-09-13T12:00:00.000Z"));
+		expect(periodStart("30d", now)).toEqual(new Date("2026-08-21T12:00:00.000Z"));
+		expect(periodStart("90d", now)).toEqual(new Date("2026-06-22T12:00:00.000Z"));
+		expect(periodStart("365d", now)).toEqual(new Date("2025-09-20T12:00:00.000Z"));
 		expect(periodStart("all", now)).toBeNull();
 	});
 });
@@ -269,6 +269,13 @@ describe("admin.router users metrics", () => {
 		expect(typeof overview.apiErrors.total).toBe("number");
 		expect(typeof overview.apiErrors.internalServerError).toBe("number");
 		expect(typeof overview.apiErrors.tooManyRequests).toBe("number");
+		expect(overview.sales.ready).toBe(true);
+		expect(typeof overview.sales.revenueCents).toBe("number");
+		expect(typeof overview.sales.ordersCount).toBe("number");
+		expect(typeof overview.sales.refundedCents).toBe("number");
+		expect(typeof overview.sales.revenueCentsDelta).toBe("number");
+		expect(typeof overview.sales.ordersCountDelta).toBe("number");
+		expect(typeof overview.sales.refundedCentsDelta).toBe("number");
 	});
 });
 

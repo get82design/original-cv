@@ -1,23 +1,24 @@
-import { TitleAppOne } from "@/components/title/TitleAppOne";
-import { useMediaQuery } from "@utils/useWindowWidth";
-import { CompoPage, type CV } from "./CompoPage";
-import { FormProfile } from "./form/FormProfile";
-import { ProfileProvider } from "./contexte/ProfileContext";
 import { trpc } from "@utils/trpc";
+import { useMediaQuery } from "@utils/useWindowWidth";
+import { useSession } from "next-auth/react";
+import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
+import { DialogAssistantIa } from "@/components/dialog/DialogAssistantIa";
 import { DialogDownloadCv } from "@/components/dialog/DialogDownloadCv";
 import {
 	DialogRecentDownloadWarn,
 	type PendingDownloadKind,
 } from "@/components/dialog/DialogRecentDownloadWarn";
-import { DialogAssistantIa } from "@/components/dialog/DialogAssistantIa";
-import { Toast } from "primereact/toast";
-import { isTemplateLocked } from "../cv-editor/utils/isTemplateLocked";
-import { useSession } from "next-auth/react";
-import { ProfileCvsCard } from "./compo/ProfileCvsCard";
-import { ProfilePreferences } from "./compo/ProfilePreferences";
-import { ProfileDangerZone } from "./compo/ProfileDangerZone";
+import { TitleAppOne } from "@/components/title/TitleAppOne";
 import { getClientErrorMessage } from "@/utils/clientError";
+import { isTemplateLocked } from "../cv-editor/utils/isTemplateLocked";
+import { CompoPage, type CV } from "./CompoPage";
+import { ProfileCreditPacks } from "./compo/ProfileCreditPacks";
+import { ProfileCvsCard } from "./compo/ProfileCvsCard";
+import { ProfileDangerZone } from "./compo/ProfileDangerZone";
+import { ProfilePreferences } from "./compo/ProfilePreferences";
+import { ProfileProvider } from "./contexte/ProfileContext";
+import { FormProfile } from "./form/FormProfile";
 
 export const ProfilePage = () => {
 	const { data: cvs, isLoading } = trpc.cv.allByUser.useQuery();
@@ -251,6 +252,7 @@ export const ProfilePage = () => {
 						</div>
 					</div>
 				</div>
+				<ProfileCreditPacks />
 				<ProfilePreferences />
 				<ProfileDangerZone />
 			</div>

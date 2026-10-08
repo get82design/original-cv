@@ -15,7 +15,7 @@
 | `UserRole` | `USER` \| `ADMIN` | Accès applicatif — **indépendant** du plan |
 
 - Admin : `adminProcedure` (`server/api/trpc.ts`) — pas de confusion avec un plan premium.
-- Champs User liés : `plan`, `subscriptionEnd`, `customerId` (Stripe futur), `maxCvs`, crédits DL, `iaRequestsUsed` / `lastIaReset`.
+- Champs User liés : `plan`, `subscriptionEnd`, `customerId` (client Stripe, créé au premier Checkout), `maxCvs`, crédits DL, `iaRequestsUsed` / `lastIaReset`.
 - V1 : le **pay-per-use** (crédits DL + IA facturée) est le chemin principal. L’UI admin abo est encore partiellement gelée — ne pas inventer un débit « abo illimité » sans le lire dans le service.
 
 ## Stockage CV
@@ -48,6 +48,15 @@ Flux serveur (`userService`) :
 - One-shot : `@@unique([userId, reason])` — pas de double cadeau
 - Raisons code : `PROFILE_CREATED` \| `TEMPLATE_PURCHASED` \| `FIRST_CV_SAVED`
 - API : `userService.grantFreeDownload(userId, reason, amount?)`
+
+### Packs de crédits (Stripe)
+
+- Catalogue admin `CreditPack` : `priceCents` = affichage ; le montant encaissé est le Price Stripe (`stripePriceId`).
+- Achat compte connecté : Checkout hébergé. Une commande `Order` est créée à l’ouverture (`PENDING`). `checkout.session.completed` la passe en `PAID`, fige `amount_total`, et crédite `downloadCredits` et, s’il y en a, `freeDownloadsRemaining`, une seule fois (`Order.stripeSessionId` unique).
+- Session expirée ou paiement asynchrone échoué : `EXPIRED` seulement si la commande est encore `PENDING` (pas de crédit). Un refus de carte dans Checkout ne change pas le statut : la session reste ouverte.
+- Remboursement : pas d’action dans l’admin (Dashboard Stripe). Webhook `charge.refunded`. Intégral → `REFUNDED` et reprise des crédits encore disponibles (plancher 0, une seule fois ; l’écart déjà consommé est noté sur la commande). Partiel → `PARTIALLY_REFUNDED` et montant, sans toucher au solde.
+- Suppression de compte : `Order.userId` en `SetNull` (la vente reste dans le CA ; la liste affiche « Anonyme »).
+- Admin : liste `/admin/orders`. Dashboard : CA net = commandes payées sur la période (`paidAt`, y compris remboursées) moins leurs remboursements. `PENDING` et `EXPIRED` ne comptent pas. Écart vs la fenêtre précédente (comme les autres cartes) ; `null` si période = toujours. Une hausse des remboursements est une alerte.
 
 ### Templates premium au téléchargement
 
@@ -118,6 +127,7 @@ Noms produit (Kyoto, Berlin…) : vision / catalogue — voir `readme.md`, pas d
 | Billing IA | `src/services/ai/aiBillingService.ts` |
 | Quota import | `src/services/ai/cvImportQuota.ts` |
 | Admin crédits / users | `src/services/admin/*` |
+| Packs Stripe / commandes | `src/services/billing/stripeCheckoutService.ts`, `src/services/admin/adminOrderService.ts` |
 
 ## Cibles produit (non garanties par le code)
 
@@ -129,7 +139,7 @@ Ne pas implémenter / affirmer comme déjà vrai sans re-vérifier :
 | Modale si re-DL &lt; 10 min | **Live** — `DialogRecentDownloadWarn` + `recentDownloadWarn` |
 | ~3 DL / jour / CV anti-abus | **Live** — 3 / 24 h glissantes (`downloadGuards`) |
 | `PREMIUM_PLUS_IA` : plafond **30**/mois + CRON reset `iaRequestsUsed` | **V5+** (min V4) — compteur existe ; plafond/CRON à figer |
-| Webhooks Stripe (packs, abo) | **V3** packs / unlock ; **V4** abos |
+| Webhooks Stripe (unlock template, abo) | Packs crédits **live** (Checkout, commande locale, webhooks paid / expired / refund) ; unlock € reste **V3** ; abos **V4** |
 | Différenciation bandeau / URL publique par plan | **V4** (package abo + CV en ligne) |
 | Finition V1 (header split, tips, footers logo, cover letter, freeze admin, RGPD min, 3 DL/j, modale 10 min) | Voir `docs/v1-roadmap.md` + `TODO.md` — hors scope tant que non demandé |
 | Options / layouts **exclusifs** aux templates premium (vs gratuits) | Cible **avant fin V3** — voir `TODO.md` ; V1 = split partagé, pas de gating options |

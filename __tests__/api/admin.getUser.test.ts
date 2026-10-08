@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { prismaTest } from "../../lib/prismaTest";
-import { createTestUser } from "../utils/create-test-user";
 import { createTestTemplate } from "../utils/create-test-template";
+import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
 
 describe("admin.getUser", () => {
@@ -30,6 +30,7 @@ describe("admin.getUser", () => {
 		expect(detail.recentDownloads).toEqual([]);
 		expect(detail.recentAiEvents).toEqual([]);
 		expect(detail.purchaseHistory).toEqual([]);
+		expect(detail.recentCreditOrders).toEqual([]);
 		expect(detail.downloadCount).toBe(0);
 	});
 
@@ -80,5 +81,52 @@ describe("admin.getUser", () => {
 				(p) => p.kind === "FREE_GRANT" && p.label.includes("profil") && p.amount === 1,
 			),
 		).toBe(true);
+	});
+
+	it("includes the user's recent credit orders only", async () => {
+		const user = await createTestUser();
+		const other = await createTestUser();
+		await prismaTest.order.create({
+			data: {
+				userId: user.id,
+				status: "PAID",
+				productLabel: "Pack 3",
+				amountCents: 499,
+				downloadCredits: 3,
+				freeDownloads: 1,
+				stripeSessionId: "cs_user_pack",
+				stripePriceId: "price_user",
+				paidAt: new Date(),
+			},
+		});
+		await prismaTest.order.create({
+			data: {
+				userId: other.id,
+				status: "PAID",
+				productLabel: "Autre",
+				amountCents: 999,
+				stripeSessionId: "cs_other_pack",
+				stripePriceId: "price_other",
+				paidAt: new Date(),
+			},
+		});
+
+		const caller = await createTestCaller(
+			createTestSession({
+				id: user.id,
+				email: user.email,
+				role: "ADMIN",
+			}),
+		);
+
+		const detail = await caller.admin.getUser({ id: user.id });
+		expect(detail.recentCreditOrders).toHaveLength(1);
+		expect(detail.recentCreditOrders[0]).toMatchObject({
+			productLabel: "Pack 3",
+			amountCents: 499,
+			status: "PAID",
+			downloadCredits: 3,
+			freeDownloads: 1,
+		});
 	});
 });

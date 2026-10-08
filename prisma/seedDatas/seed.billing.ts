@@ -13,8 +13,9 @@ export const SEED_AI_FEATURE_PRICES = [
 export const SEED_CREDIT_PACKS = [
 	{
 		name: "Pack découverte",
-		description: "Idéal pour tester l’export sans logo et une relecture.",
-		priceCents: 499,
+		description:
+			"Idéal pour tester l’export sans logo et une relecture de votre CV.",
+		priceCents: 500,
 		downloadCredits: 3,
 		freeDownloads: 1,
 		sortOrder: 10,

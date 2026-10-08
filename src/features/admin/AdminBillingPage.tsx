@@ -116,6 +116,7 @@ export function AdminBillingPage() {
 	const [draftFree, setDraftFree] = useState<number | null>(0);
 	const [draftSort, setDraftSort] = useState(0);
 	const [draftActive, setDraftActive] = useState(true);
+	const [draftStripePriceId, setDraftStripePriceId] = useState("");
 
 	const openCreate = () => {
 		setEditingPack(null);
@@ -127,6 +128,7 @@ export function AdminBillingPage() {
 		setDraftFree(1);
 		setDraftSort(0);
 		setDraftActive(true);
+		setDraftStripePriceId("");
 	};
 
 	const openEdit = (pack: PackRow) => {
@@ -139,6 +141,7 @@ export function AdminBillingPage() {
 		setDraftFree(pack.freeDownloads);
 		setDraftSort(pack.sortOrder);
 		setDraftActive(pack.isActive);
+		setDraftStripePriceId(pack.stripePriceId ?? "");
 	};
 
 	const closePackDialog = () => {
@@ -224,6 +227,7 @@ export function AdminBillingPage() {
 			freeDownloads: draftFree ?? 0,
 			sortOrder: draftSort,
 			isActive: draftActive,
+			stripePriceId: draftStripePriceId.trim() || null,
 		};
 		if (editingPack) {
 			updateMutation.mutate({ id: editingPack.id, ...payload });
@@ -373,7 +377,7 @@ export function AdminBillingPage() {
 					<Button type="button" label="Nouveau pack" size="small" onClick={openCreate} />
 				</div>
 				<p className="mb-3 m-0 text-xs text-zinc-500 dark:text-zinc-400">
-					Vitrine configurée — achat Stripe bientôt.
+					Le prix en euros est l’affichage. L’encaissement utilise le Price Stripe du pack.
 				</p>
 				{packsQuery.isLoading ? (
 					<p className="text-sm text-zinc-500">Chargement…</p>
@@ -399,6 +403,8 @@ export function AdminBillingPage() {
 										{formatPrice(pack.priceCents)} · {pack.downloadCredits} cr. payants
 										{pack.freeDownloads > 0 ? ` · ${pack.freeDownloads} free` : ""}
 										{" · "}ord. {pack.sortOrder}
+										{" · "}
+										{pack.stripePriceId ? pack.stripePriceId : "Stripe : non lié"}
 									</p>
 									{pack.description ? (
 										<p className="m-0 mt-1 text-xs text-zinc-600 dark:text-zinc-400">
@@ -561,6 +567,18 @@ export function AdminBillingPage() {
 							/>
 						</label>
 					</div>
+					<label htmlFor="admin-billing-stripe-price" className="flex flex-col gap-1 text-sm">
+						<span className="text-zinc-600 dark:text-zinc-400">Price Stripe (price_…)</span>
+						<InputText
+							id="admin-billing-stripe-price"
+							value={draftStripePriceId}
+							onChange={(e) => setDraftStripePriceId(e.target.value)}
+							placeholder="price_…"
+						/>
+						<span className="text-xs text-zinc-500 dark:text-zinc-400">
+							Montant encaissé par Stripe. Le prix en euros ci-dessus sert à l’affichage.
+						</span>
+					</label>
 					<label htmlFor="admin-billing-active" className="flex items-center gap-2 text-sm">
 						<Checkbox
 							id="admin-billing-active"

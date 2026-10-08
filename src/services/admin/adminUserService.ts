@@ -1,5 +1,5 @@
 import type { PlanRole, Prisma } from "../../../generated/prisma/client";
-import type { UnlockMethod } from "../../../generated/prisma/enums";
+import type { AiFeature, OrderStatus, UnlockMethod } from "../../../generated/prisma/enums";
 import { prisma } from "../../../lib/prisma";
 import { parseUnlockGifts } from "../commons/templateAccess";
 import { NotFoundError, ValidationError } from "../errors";
@@ -66,7 +66,7 @@ export type AdminUserDetail = {
 	recentAiEvents: Array<{
 		id: string;
 		createdAt: Date;
-		feature: "IMPORT_CV" | "REVIEW_CV" | "REWRITE_SECTION";
+		feature: AiFeature;
 		detail: string | null;
 	}>;
 	purchaseHistory: Array<{
@@ -79,6 +79,19 @@ export type AdminUserDetail = {
 		amountLabel: string | null;
 		templateId?: string | undefined;
 		method?: UnlockMethod | null | undefined;
+	}>;
+	/** Dernières commandes de packs (tous statuts), les plus récentes d'abord */
+	recentCreditOrders: Array<{
+		id: string;
+		createdAt: Date;
+		status: OrderStatus;
+		productLabel: string;
+		amountCents: number;
+		refundedAmountCents: number;
+		downloadCredits: number;
+		freeDownloads: number;
+		creditsReclaimed: number;
+		freeReclaimed: number;
 	}>;
 };
 
@@ -241,6 +254,22 @@ export class AdminUserService {
 						amount: true,
 					},
 				},
+				orders: {
+					orderBy: { createdAt: "desc" },
+					take: 8,
+					select: {
+						id: true,
+						createdAt: true,
+						status: true,
+						productLabel: true,
+						amountCents: true,
+						refundedAmountCents: true,
+						downloadCredits: true,
+						freeDownloads: true,
+						creditsReclaimed: true,
+						freeReclaimed: true,
+					},
+				},
 			},
 		});
 
@@ -334,6 +363,18 @@ export class AdminUserService {
 						amountLabel: g.amount > 0 ? `${g.amount} free DL` : null,
 					})),
 			].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+			recentCreditOrders: user.orders.map((order) => ({
+				id: order.id,
+				createdAt: order.createdAt,
+				status: order.status,
+				productLabel: order.productLabel,
+				amountCents: order.amountCents,
+				refundedAmountCents: order.refundedAmountCents,
+				downloadCredits: order.downloadCredits,
+				freeDownloads: order.freeDownloads,
+				creditsReclaimed: order.creditsReclaimed,
+				freeReclaimed: order.freeReclaimed,
+			})),
 		};
 	}
 

@@ -158,6 +158,38 @@ export type AdminApiErrorStats = {
 	uniqueUsersDelta: number | null;
 };
 
+export type AdminSalesStats = {
+	ready: true;
+	/** Somme des montants payés sur la période, nette des remboursements de ces commandes */
+	revenueCents: number;
+	ordersCount: number;
+	refundedCents: number;
+	/** Écart vs période précédente ; `null` si période = all */
+	revenueCentsDelta: number | null;
+	ordersCountDelta: number | null;
+	refundedCentsDelta: number | null;
+};
+
+const PAID_ORDER_STATUSES = ["PAID", "REFUNDED", "PARTIALLY_REFUNDED"] as const;
+
+async function aggregatePaidOrders(paidAt?: { gte: Date; lt?: Date }) {
+	const agg = await prisma.order.aggregate({
+		where: {
+			status: { in: [...PAID_ORDER_STATUSES] },
+			...(paidAt ? { paidAt } : {}),
+		},
+		_sum: { amountCents: true, refundedAmountCents: true },
+		_count: { _all: true },
+	});
+	const amountCents = agg._sum.amountCents ?? 0;
+	const refundedCents = agg._sum.refundedAmountCents ?? 0;
+	return {
+		revenueCents: amountCents - refundedCents,
+		ordersCount: agg._count._all,
+		refundedCents,
+	};
+}
+
 export class AdminDashboardService {
 	async getUserStats(period: AdminDashboardPeriod, now = new Date()): Promise<AdminUserStats> {
 		const since = periodStart(period, now);
@@ -211,6 +243,9 @@ export class AdminDashboardService {
 
 		const createdWhere = dateInWindow(currentWindow.start, currentWindow.end);
 		const unlockWhere = dateInWindow(currentWindow.start, currentWindow.end);
+		const previousDateWhere = previousWindow
+			? dateInWindow(previousWindow.start, previousWindow.end)
+			: undefined;
 
 		const [
 			createdCount,
@@ -248,29 +283,29 @@ export class AdminDashboardService {
 				},
 				_count: { _all: true },
 			}),
-			previousWindow
+			previousDateWhere
 				? prisma.cV.groupBy({
 						by: ["templateId"],
 						where: {
-							createdAt: dateInWindow(previousWindow.start, previousWindow.end),
+							createdAt: previousDateWhere,
 						},
 						_count: { _all: true },
 					})
 				: Promise.resolve([]),
-			previousWindow
+			previousDateWhere
 				? prisma.unlockedTemplate.groupBy({
 						by: ["templateId"],
 						where: {
-							unlockedAt: dateInWindow(previousWindow.start, previousWindow.end),
+							unlockedAt: previousDateWhere,
 						},
 						_count: { _all: true },
 					})
 				: Promise.resolve([]),
-			previousWindow
+			previousDateWhere
 				? prisma.downloadEvent.groupBy({
 						by: ["templateId"],
 						where: {
-							createdAt: dateInWindow(previousWindow.start, previousWindow.end),
+							createdAt: previousDateWhere,
 							templateId: { not: null },
 						},
 						_count: { _all: true },
@@ -292,21 +327,21 @@ export class AdminDashboardService {
 				},
 				_count: { _all: true },
 			}),
-			previousWindow
+			previousDateWhere
 				? prisma.cV.groupBy({
 						by: ["primaryColorName"],
 						where: {
-							createdAt: dateInWindow(previousWindow.start, previousWindow.end),
+							createdAt: previousDateWhere,
 							primaryColorName: { not: null },
 						},
 						_count: { _all: true },
 					})
 				: Promise.resolve([]),
-			previousWindow
+			previousDateWhere
 				? prisma.downloadEvent.groupBy({
 						by: ["primaryColorName"],
 						where: {
-							createdAt: dateInWindow(previousWindow.start, previousWindow.end),
+							createdAt: previousDateWhere,
 							primaryColorName: { not: null },
 						},
 						_count: { _all: true },
@@ -578,8 +613,7 @@ export class AdminDashboardService {
 		const coverLetter = countByFeature(featureRows, "COVER_LETTER");
 		const matchJob = countByFeature(featureRows, "MATCH_JOB");
 		const matchRomeFiche = countByFeature(featureRows, "MATCH_ROME_FICHE");
-		const total =
-			importCv + reviewCv + rewriteSection + coverLetter + matchJob + matchRomeFiche;
+		const total = importCv + reviewCv + rewriteSection + coverLetter + matchJob + matchRomeFiche;
 		const uniqueUsers = uniqueGroups.length;
 
 		const prevImportCv = prevFeatureRows ? countByFeature(prevFeatureRows, "IMPORT_CV") : null;
@@ -624,12 +658,10 @@ export class AdminDashboardService {
 			totalDelta: prevTotal === null ? null : total - prevTotal,
 			importCvDelta: prevImportCv === null ? null : importCv - prevImportCv,
 			reviewCvDelta: prevReviewCv === null ? null : reviewCv - prevReviewCv,
-			rewriteSectionDelta:
-				prevRewriteSection === null ? null : rewriteSection - prevRewriteSection,
+			rewriteSectionDelta: prevRewriteSection === null ? null : rewriteSection - prevRewriteSection,
 			coverLetterDelta: prevCoverLetter === null ? null : coverLetter - prevCoverLetter,
 			matchJobDelta: prevMatchJob === null ? null : matchJob - prevMatchJob,
-			matchRomeFicheDelta:
-				prevMatchRomeFiche === null ? null : matchRomeFiche - prevMatchRomeFiche,
+			matchRomeFicheDelta: prevMatchRomeFiche === null ? null : matchRomeFiche - prevMatchRomeFiche,
 			uniqueUsersDelta: prevUniqueUsers === null ? null : uniqueUsers - prevUniqueUsers,
 		};
 	}
@@ -725,6 +757,27 @@ export class AdminDashboardService {
 				prevTooManyRequests === null ? null : tooManyRequests - prevTooManyRequests,
 			timeoutDelta: prevTimeout === null ? null : timeout - prevTimeout,
 			uniqueUsersDelta: prevUniqueUsers === null ? null : uniqueUsers - prevUniqueUsers,
+		};
+	}
+
+	/** CA des commandes payées dans la période. PENDING et EXPIRED sont exclus. */
+	async getSalesStats(period: AdminDashboardPeriod, now = new Date()): Promise<AdminSalesStats> {
+		const since = periodStart(period, now);
+		const previous = previousPeriodWindow(period, now);
+		const [current, prev] = await Promise.all([
+			aggregatePaidOrders(since ? { gte: since } : undefined),
+			previous
+				? aggregatePaidOrders({ gte: previous.start, lt: previous.end })
+				: Promise.resolve(null),
+		]);
+		return {
+			ready: true,
+			revenueCents: current.revenueCents,
+			ordersCount: current.ordersCount,
+			refundedCents: current.refundedCents,
+			revenueCentsDelta: prev === null ? null : current.revenueCents - prev.revenueCents,
+			ordersCountDelta: prev === null ? null : current.ordersCount - prev.ordersCount,
+			refundedCentsDelta: prev === null ? null : current.refundedCents - prev.refundedCents,
 		};
 	}
 }

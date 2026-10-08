@@ -108,7 +108,8 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 	- mentions (SIRET / hébergeur), URSSAF, Stripe, cookies analytics → **reportés ouverture prod (fin V3)**
 	- placeholders mentions + bandeau amber OK jusqu’à la prod
 - [x] Sync canvas + ce fichier
-	- carte `avancement-v1.canvas.tsx` recalée **2026-10-02** : V1 100 % · V2 ~64 % (match-job + fiche métier livrés ; reste favicon, smoke, clôture)
+	- carte `avancement-v1.canvas.tsx` recalée **2026-10-07** : V1 100 % · V2 100 % (50 seeds, clôture light) · focus V3
+	- rapport `templates-catalog-report.canvas.tsx` aligné sur l’inventaire 50 seeds (0 premium)
 
 ---
 
@@ -178,17 +179,39 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 
 ## V3 — Premier euro (Stripe + vrai PDF)
 
+**Ordre de travail** (validé 2026-10-07) :
+
+1. Stripe pack (compte connecté) + webhook → `downloadCredits` — **livré**
+2. Admin ventes / commandes / refunds (socle)
+3. Browserless PDF ATS + jobs / timeouts — avant encaissement réel
+4. Templates `isPremium` + unlock € + gating options
+5. Micro-achat slot CV (3 €)
+6. Guest / localStorage + paywall
+7. Vignettes PNG + illustrations Tips (parallèle possible avec 3)
+8. RGPD : export, soft-delete 30 j, compteur suppressions — avant ouverture publique
+9. `(?)` Persistance BDD des sorties IA
+10. Acquisition : funnel, GA4 `(?)`, croisement trafic `(?)`
+11. Réflexion plafonds crédits (doc) + checklist légal ouverture prod
+
+Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas avant.
+
 ### Paiements
 
-- [ ] Stripe (packs crédits, unlock €)
-- [ ] Webhooks → créditer / débloquer
-- [ ] Admin ventes / commandes / refunds (socle)
+- [x] Stripe pack crédits (compte connecté) + webhook → crédits
+	- Checkout hébergé depuis le profil ; Price Stripe collé sur le pack en admin (le prix € reste l’affichage)
+	- `checkout.session.completed` crédite `downloadCredits` et `freeDownloadsRemaining` une seule fois (`Order`)
+- [ ] Unlock € template — suit le choix `isPremium` (étape 4) ; webhook de déblocage pas encore en place
+- [x] Admin ventes / commandes / refunds (socle)
+	- commande dès l’ouverture du Checkout (`PENDING` → `PAID` / `EXPIRED` / `REFUNDED`)
+	- liste `/admin/orders` + cartes CA / commandes / remboursements
+	- refund Stripe : reprise des crédits encore là si intégral (plancher 0), partiel = statut seulement
 - [ ] Micro-achat **slot CV** (3 €) / `extraStorageSlots`
 - [ ] Guest / sans compte (localStorage, pas de save, paywall DL) — **avec** Stripe
 
 ### Infra PDF
 
 - [ ] Browserless (ou équivalent) : HTML → PDF pixel-perfect, **texte sélectionnable ATS**
+	- le DL live est un JPEG (`html-to-image`) ; le payant réel attend ce PDF
 - [ ] Jobs / timeouts / garde-fous charge
 
 ### IA (optionnel V3)
