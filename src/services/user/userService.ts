@@ -434,13 +434,14 @@ export class UserService {
 
 		const cvs = await prisma.cV.findMany({
 			where: { userId },
-			select: { previewUrl: true, previewUrlClean: true },
+			select: { previewUrl: true, previewUrlClean: true, pdfUrl: true },
 		});
 		const storage = getPreviewStorage();
 		await Promise.all(
 			cvs.flatMap((cv) => [
 				storage.deleteIfManaged(cv.previewUrl),
 				storage.deleteIfManaged(cv.previewUrlClean),
+				storage.deleteIfManaged(cv.pdfUrl),
 			]),
 		);
 

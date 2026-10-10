@@ -5,6 +5,8 @@ import { OverlayPanel } from "primereact/overlaypanel";
 import { useLayoutEffect, useRef } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { ModifSelectInput } from "@/features/cv-editor/component/custom-cv-input/ModifSelectInput";
+import { useCvPrintChrome } from "@/features/cv-editor/print/CvPrintChromeContext";
+import { isPrintEmpty } from "@/features/cv-editor/print/isPrintEmpty";
 import { useInputCvColor } from "@/features/cv-editor/utils/utilsCv/color";
 import { useChangeTextFormat } from "@/features/cv-editor/utils/utilsCv/font";
 import type { BaseTextSettings } from "@/services/schemas/cvTemplate.schema";
@@ -42,9 +44,11 @@ export const InputTextCv = ({
 }: InputTextProps) => {
 	const ref = useRef<HTMLInputElement>(null);
 	const op = useRef<OverlayPanel>(null);
-	const { control } = useFormContext();
+	const { control, watch } = useFormContext();
 	const { getSize, getWeight } = useChangeTextFormat(dataInput);
 	const isLg = useMediaQuery("(min-width: 1024px)");
+	const isPrint = useCvPrintChrome() != null;
+	const watchedValue = watch(name);
 
 	const color = useInputCvColor(textColor, { ignoreColumnFg });
 
@@ -53,6 +57,9 @@ export const InputTextCv = ({
 			ref.current.style.setProperty("--placeholder-color", `var(--${color})`);
 		}
 	}, [color]);
+
+	// PDF : pas de placeholder ni de trou pour un champ vide
+	if (isPrint && isPrintEmpty(watchedValue)) return null;
 
 	return (
 		<div className={`card flex ${className} relative`}>
@@ -70,6 +77,7 @@ export const InputTextCv = ({
 						<PrimeInputText
 							{...field}
 							{...props}
+							placeholder={isPrint ? undefined : props.placeholder}
 							style={{
 								padding: "0px",
 								border: "none",
@@ -82,7 +90,11 @@ export const InputTextCv = ({
 								textTransform: "inherit",
 								backgroundColor: "transparent",
 								color: `var(--${color})`,
-								width: cvInputTextWidth(field.value, props.placeholder, forceWidthFull),
+								width: cvInputTextWidth(
+									field.value,
+									isPrint ? undefined : props.placeholder,
+									forceWidthFull,
+								),
 							}}
 							onKeyDown={(e) => {
 								// Évite le submit HTML implicite du <form> parent (Entrée).

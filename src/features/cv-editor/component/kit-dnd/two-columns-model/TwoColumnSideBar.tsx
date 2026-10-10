@@ -3,6 +3,7 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import type { ItemGeneralProps } from "@utils/type";
 import { useEffect, useMemo, useState } from "react";
 import { useFormContext } from "react-hook-form";
+import { useCvPrintChrome } from "@/features/cv-editor/print/CvPrintChromeContext";
 import {
 	HEADER_SIDEBAR_ID,
 	HEADER_SPLIT_MAIN_ID,
@@ -21,10 +22,16 @@ import {
 } from "@/features/cv-editor/utils/cvPage";
 import { FieldNameLayoutGeneral } from "@/features/cv-editor/utils/fields/fieldNameLayoutGeneral";
 import { GetPrimaryColor } from "@/features/cv-editor/utils/utilsCv/color";
-import { ChangePaddingDocument, columnPaddingForHeaderPlacement } from "@/features/cv-editor/utils/utilsCv/marge";
+import {
+	ChangePaddingDocument,
+	columnPaddingForHeaderPlacement,
+} from "@/features/cv-editor/utils/utilsCv/marge";
 import type { HeaderPlacement } from "@/services/schemas/cvTemplate.schema";
 import { useCreateCvContext } from "../../context/CreateCvContext";
-import { resolveMonoHeaderEntry, resolveSplitHeaderEntry } from "../../template/register/header/HeaderRegister";
+import {
+	resolveMonoHeaderEntry,
+	resolveSplitHeaderEntry,
+} from "../../template/register/header/HeaderRegister";
 import { ColumnDropZone } from "../shared/ColumnDropZone";
 import { resolveSidebarFg } from "../shared/ColumnFgContext";
 import { CvPageShell } from "../shared/CvPageShell";
@@ -115,10 +122,14 @@ export function TwoColumnSideBar({ deleteSection }: TwoColumnSideBarProps) {
 		[headerPlacement, packingHeights],
 	);
 
+	const printChrome = useCvPrintChrome();
+	const signatureReservePx =
+		printChrome && !printChrome.showSignature ? 0 : CV_SIGNATURE_RESERVE_PX;
+
 	// Espace vertical dispo pour les sections d’une colonne (header top déjà hors flux).
 	const columnBodyHeight = Math.max(
 		1,
-		CV_PAGE_HEIGHT - headerHeights.top - 2 * padPx - CV_SIGNATURE_RESERVE_PX,
+		CV_PAGE_HEIGHT - headerHeights.top - 2 * padPx - signatureReservePx,
 	);
 
 	const heightsForPack = useMemo(() => {

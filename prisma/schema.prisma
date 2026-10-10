@@ -111,6 +111,7 @@ model User {
   unlockedTemplates UnlockedTemplate[]
   downloadGrants    DownloadGrant[]
   downloadEvents    DownloadEvent[]
+  pdfJobs           PdfJob[]
   aiEvents          AiEvent[]
   apiErrorEvents    ApiErrorEvent[]
   adminCreditLogsAsTarget AdminCreditLog[] @relation("AdminCreditLogTarget")
@@ -156,6 +157,38 @@ model DownloadEvent {
   @@index([userId])
   @@index([cvId])
   @@index([primaryColorName, createdAt])
+}
+
+/** Job d’export PDF (async) — débit crédits seulement au statut READY */
+enum PdfJobStatus {
+  PENDING
+  RUNNING
+  READY
+  FAILED
+}
+
+model PdfJob {
+  id               String           @id @default(cuid())
+  createdAt        DateTime         @default(now())
+  startedAt        DateTime?
+  finishedAt       DateTime?
+  status           PdfJobStatus     @default(PENDING)
+  variant          DownloadVariant
+  /** Habillage signature — export gratuit (WITH_LOGO) uniquement */
+  signatureVariant String?
+  errorMessage     String?
+  pdfUrl           String?
+  primaryColorName String?
+
+  userId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cvId   String
+  cv     CV   @relation(fields: [cvId], references: [id], onDelete: Cascade)
+
+  @@index([userId, cvId, status])
+  @@index([status, createdAt])
+  @@index([userId])
+  @@index([cvId])
 }
 
 /** Log d’une requête IA (stats admin + fiche user) */
@@ -1262,6 +1295,7 @@ model CV {
   pdfVersion Int @default(0) // version du PDF
   pdfGeneratedAt DateTime?
   downloadEvents DownloadEvent[]
+  pdfJobs    PdfJob[]
 
   @@index([userId])
   @@index([templateId])

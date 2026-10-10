@@ -34,8 +34,10 @@ Thumbs.db
 *.tsbuildinfo
 next-env.d.ts
 
-# sorties locales (pdf→images, etc.)
+# sorties locales (pdf→images, smoke Browserless, etc.)
 .tmp/
+tmp-smoke-*.pdf
+screenshot.png
 
 # previews CV uploadées (local storage)
 public/uploads/

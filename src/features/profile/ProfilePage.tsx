@@ -11,6 +11,10 @@ import {
 } from "@/components/dialog/DialogRecentDownloadWarn";
 import { TitleAppOne } from "@/components/title/TitleAppOne";
 import { getClientErrorMessage } from "@/utils/clientError";
+import {
+	downloadVariantFromMode,
+	waitForPdfJobAndDownload,
+} from "../cv-editor/utils/downloadPdfFromJob";
 import { isTemplateLocked } from "../cv-editor/utils/isTemplateLocked";
 import { CompoPage, type CV } from "./CompoPage";
 import { ProfileCreditPacks } from "./compo/ProfileCreditPacks";
@@ -31,6 +35,7 @@ export const ProfilePage = () => {
 	const [pendingRecentDownload, setPendingRecentDownload] = useState<PendingDownloadKind | null>(
 		null,
 	);
+	const [pdfExporting, setPdfExporting] = useState(false);
 	const toast = useRef<Toast>(null);
 	const utils = trpc.useUtils();
 	const { data: downloadStatus } = trpc.user.getDownloadStatus.useQuery(
@@ -56,8 +61,7 @@ export const ProfilePage = () => {
 			unlockedIds,
 		);
 	}, [downloadCv, unlockedIds]);
-	const consumeFreeDownloadMutation = trpc.user.consumeFreeDownload.useMutation();
-	const consumePaidDownloadMutation = trpc.user.consumePaidDownload.useMutation();
+	const pdfStartMutation = trpc.pdf.start.useMutation();
 	const unlockTemplateMutation = trpc.unlockedTemplate.unlock.useMutation();
 
 	const downloadPreviewWithLogo = downloadCv
@@ -66,23 +70,26 @@ export const ProfilePage = () => {
 		: null;
 	const downloadPreviewWithoutLogo = downloadCv?.previewUrlClean ?? downloadPreviewWithLogo;
 
-	const downloadMeta = () => {
-		if (!downloadCv) return {};
-		return {
-			cvId: downloadCv.id,
-			...(downloadCv.templateId ? { templateId: downloadCv.templateId } : {}),
-			...(downloadCv.primaryColorName ? { primaryColorName: downloadCv.primaryColorName } : {}),
-		};
-	};
-
-	const onDownloadFree = async () => {
+	const runPdfExport = async (kind: PendingDownloadKind) => {
+		if (!downloadCv) return;
+		setPdfExporting(true);
 		try {
-			await consumeFreeDownloadMutation.mutateAsync(downloadMeta());
+			const { jobId } = await pdfStartMutation.mutateAsync({
+				cvId: downloadCv.id,
+				variant: downloadVariantFromMode(kind),
+				...(downloadCv.primaryColorName ? { primaryColorName: downloadCv.primaryColorName } : {}),
+			});
+			await waitForPdfJobAndDownload({
+				jobId,
+				fileBaseName: downloadCv.title || "cv",
+				getStatus: (id) => utils.pdf.status.fetch({ jobId: id }),
+			});
 			await utils.user.getDownloadStatus.invalidate();
 			toast.current?.show({
 				severity: "success",
-				summary: "Téléchargement enregistré",
-				detail: "1 export avec logo consommé (PDF bientôt).",
+				summary: "PDF téléchargé",
+				detail:
+					kind === "free" ? "Export avec logo prêt." : "Export sans logo prêt (1 crédit consommé).",
 				life: 3500,
 			});
 			setPendingRecentDownload(null);
@@ -94,28 +101,8 @@ export const ProfilePage = () => {
 				detail: getClientErrorMessage(err, "Une erreur est survenue."),
 				life: 5000,
 			});
-		}
-	};
-
-	const onDownloadPaid = async () => {
-		try {
-			await consumePaidDownloadMutation.mutateAsync(downloadMeta());
-			await utils.user.getDownloadStatus.invalidate();
-			toast.current?.show({
-				severity: "success",
-				summary: "Téléchargement enregistré",
-				detail: "1 crédit sans logo consommé (PDF bientôt).",
-				life: 3500,
-			});
-			setPendingRecentDownload(null);
-			setDownloadCv(null);
-		} catch (err) {
-			toast.current?.show({
-				severity: "error",
-				summary: "Export impossible",
-				detail: getClientErrorMessage(err, "Une erreur est survenue."),
-				life: 5000,
-			});
+		} finally {
+			setPdfExporting(false);
 		}
 	};
 
@@ -125,15 +112,13 @@ export const ProfilePage = () => {
 			setPendingRecentDownload(kind);
 			return;
 		}
-		if (kind === "free") void onDownloadFree();
-		else void onDownloadPaid();
+		void runPdfExport(kind);
 	};
 
 	const confirmRecentDownload = () => {
 		const kind = pendingRecentDownload;
 		setPendingRecentDownload(null);
-		if (kind === "free") void onDownloadFree();
-		else if (kind === "paid") void onDownloadPaid();
+		if (kind) void runPdfExport(kind);
 	};
 
 	const onUnlockWithCredits = async () => {
@@ -191,11 +176,7 @@ export const ProfilePage = () => {
 				premiumLocked={premiumLocked}
 				unlockPriceCredits={downloadCv?.template?.priceCredits ?? null}
 				unlockPriceCents={downloadCv?.template?.priceCents ?? null}
-				loading={
-					consumeFreeDownloadMutation.isPending ||
-					consumePaidDownloadMutation.isPending ||
-					unlockTemplateMutation.isPending
-				}
+				loading={pdfExporting || pdfStartMutation.isPending || unlockTemplateMutation.isPending}
 				onDownloadFree={() => {
 					requestDownload("free");
 				}}
@@ -211,7 +192,7 @@ export const ProfilePage = () => {
 			<DialogRecentDownloadWarn
 				visible={pendingRecentDownload != null}
 				kind={pendingRecentDownload}
-				loading={consumeFreeDownloadMutation.isPending || consumePaidDownloadMutation.isPending}
+				loading={pdfExporting || pdfStartMutation.isPending}
 				onHide={() => setPendingRecentDownload(null)}
 				onConfirm={confirmRecentDownload}
 			/>

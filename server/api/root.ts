@@ -34,6 +34,7 @@ import { cvTagRouter } from "./routers/cvTag.router";
 import { cvTagGroupRouter } from "./routers/cvTagGroup.router";
 import { cvTemplateRouter } from "./routers/cvTemplate.router";
 import { cvVolunteeringRouter } from "./routers/cvVolunteering.router";
+import { pdfRouter } from "./routers/pdf.router";
 import { profileRouter } from "./routers/profile.router";
 import { profileAchievementRouter } from "./routers/profileAchievement.router";
 import { profileCertificationRouter } from "./routers/profileCertification.router";
@@ -70,6 +71,7 @@ import { router } from "./trpc";
 
 export const appRouter = router({
 	user: userRouter,
+	pdf: pdfRouter,
 	ai: aiRouter,
 	rome: romeRouter,
 	admin: adminRouter,

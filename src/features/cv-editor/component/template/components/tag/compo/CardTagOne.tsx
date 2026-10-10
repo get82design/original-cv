@@ -1,13 +1,15 @@
+import type { ListItem } from "@utils/type";
+import type { JSX } from "react";
+import { useFormContext } from "react-hook-form";
+import { InputTextCv } from "@/components/input-writer/input-text-cv/InputTextCv";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
 import { useColumnFg } from "@/features/cv-editor/component/kit-dnd/shared/ColumnFgContext";
+import { useCvPrintChrome } from "@/features/cv-editor/print/CvPrintChromeContext";
+import { isPrintEmpty } from "@/features/cv-editor/print/isPrintEmpty";
+import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
 import { useInputCvColor } from "@/features/cv-editor/utils/utilsCv/color";
-import type { ListItem } from "@utils/type";
-import { useFormContext } from "react-hook-form";
 import { SectionItemShell } from "../../common-compo/section/SectionItemShell";
 import { TagCv } from "../../input-cv/tag-cv/TagCv";
-import { InputTextCv } from "@/components/input-writer/input-text-cv/InputTextCv";
-import type { JSX } from "react";
-import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
 
 export type CardTagOneProps = {
 	index: number;
@@ -30,6 +32,7 @@ export const CardTagOne = ({
 }: CardTagOneProps) => {
 	const { watch, getValues, setValue } = useFormContext();
 	const { setSelectModifInput, setSelectInputForm, sectionSelected } = useCreateCvContext();
+	const isPrint = useCvPrintChrome() != null;
 
 	const pathContent = `datas.tagGroup.content.${groupIndex}.content.tags.${index}.content`;
 	const watchDesign = watch(`datas.tagGroup.content.${groupIndex}.content.settings.design`);
@@ -46,6 +49,9 @@ export const CardTagOne = ({
 	const tagCssColor = useInputCvColor(tagTextColor, {
 		ignoreColumnFg: design === "tag",
 	});
+	const tagLabelStyle = {
+		color: tagCssColor ? `var(--${tagCssColor})` : undefined,
+	};
 
 	// const deleteItem = (itemToDelete: ListItem<unknown>) => {
 	// 	const list = (getValues(itemName) ?? []) as ListItem<unknown>[];
@@ -80,6 +86,9 @@ export const CardTagOne = ({
 	const label =
 		watch(`${pathContent}.name`) ?? (item as { content?: { name?: string } })?.content?.name ?? "";
 
+	// PDF : pas de pastille « Tag » vide
+	if (isPrint && isPrintEmpty(label)) return null;
+
 	return (
 		<SectionItemShell
 			clientKey={item.clientKey}
@@ -105,9 +114,13 @@ export const CardTagOne = ({
 						index={index}
 						onDelete={handleDelete}
 						dataInput={{ changeSize: "2px", model: watchModelTag }}
-						showDelete={sectionSelected.includes("tag")}
+						showDelete={!isPrint && sectionSelected.includes("tag")}
 					>
-						{isSelected ? (
+						{isPrint ? (
+							<span className="my-0" style={tagLabelStyle}>
+								{label || "Tag"}
+							</span>
+						) : isSelected ? (
 							<InputTextCv
 								placeholder="Tag"
 								autoFocus
@@ -125,7 +138,7 @@ export const CardTagOne = ({
 							<button
 								type="button"
 								className="my-0"
-								style={{ color: tagCssColor ? `var(--${tagCssColor})` : undefined }}
+								style={tagLabelStyle}
 								onClick={() => {
 									setSelectModifInput(`datas.tagGroup.content.${groupIndex}.content.settings.tags`);
 									setSelectInputForm("");

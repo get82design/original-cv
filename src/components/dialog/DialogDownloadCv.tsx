@@ -177,11 +177,13 @@ export const DialogDownloadCv = ({
 					<Button
 						type="button"
 						label={
-							mode === "free"
-								? "Télécharger avec logo"
-								: mode === "paid"
-									? "Télécharger sans logo"
-									: "Choisir une option"
+							loading
+								? "Génération…"
+								: mode === "free"
+									? "Télécharger avec logo"
+									: mode === "paid"
+										? "Télécharger sans logo"
+										: "Choisir une option"
 						}
 						disabled={confirmDisabled}
 						loading={loading}

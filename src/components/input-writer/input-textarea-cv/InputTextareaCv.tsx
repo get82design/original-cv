@@ -1,12 +1,14 @@
-import { ModifSelectInput } from "@/features/cv-editor/component/custom-cv-input/ModifSelectInput";
-import { useInputCvColor } from "@/features/cv-editor/utils/utilsCv/color";
-import { useChangeTextFormat } from "@/features/cv-editor/utils/utilsCv/font";
-import type { BaseTextSettings } from "@/services/schemas/cvTemplate.schema";
 import { useMediaQuery } from "@utils/useWindowWidth";
 import { InputTextarea, type InputTextareaProps } from "primereact/inputtextarea";
 import { OverlayPanel } from "primereact/overlaypanel";
 import { useLayoutEffect, useRef } from "react";
 import { Controller, useFormContext } from "react-hook-form";
+import { ModifSelectInput } from "@/features/cv-editor/component/custom-cv-input/ModifSelectInput";
+import { useCvPrintChrome } from "@/features/cv-editor/print/CvPrintChromeContext";
+import { isPrintEmpty } from "@/features/cv-editor/print/isPrintEmpty";
+import { useInputCvColor } from "@/features/cv-editor/utils/utilsCv/color";
+import { useChangeTextFormat } from "@/features/cv-editor/utils/utilsCv/font";
+import type { BaseTextSettings } from "@/services/schemas/cvTemplate.schema";
 
 interface DataInputProps {
 	model: BaseTextSettings;
@@ -54,10 +56,12 @@ export const TextareaCv = ({
 	const ref = useRef<HTMLTextAreaElement>(null);
 	const wrapperRef = useRef<HTMLSpanElement>(null);
 	const op = useRef<OverlayPanel>(null);
-	const { control } = useFormContext();
+	const { control, watch } = useFormContext();
 	const color = useInputCvColor(textColor);
 	const { getSize, getWeight } = useChangeTextFormat(dataInput);
 	const isLg = useMediaQuery("(min-width: 1024px)");
+	const isPrint = useCvPrintChrome() != null;
+	const watchedValue = watch(name);
 	const fontSize = getSize();
 	const fontWeight = getWeight();
 
@@ -91,6 +95,9 @@ export const TextareaCv = ({
 		};
 	}, [color]);
 
+	// PDF : pas de placeholder ni de trou pour un champ vide
+	if (isPrint && isPrintEmpty(watchedValue)) return null;
+
 	return (
 		<span ref={wrapperRef} className={`w-full ${className}`}>
 			{!isLg && (
@@ -108,6 +115,7 @@ export const TextareaCv = ({
 							{...props}
 							id={name}
 							rows={1}
+							placeholder={isPrint ? undefined : props.placeholder}
 							className={"w-full"}
 							style={{
 								resize: "none",

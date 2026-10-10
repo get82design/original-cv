@@ -15,7 +15,8 @@ Versions indicatives d’après `package.json` — en cas de doute, lire le fich
 | DnD | `@dnd-kit/core`, `sortable`, `@dnd-kit/react` | Éditeur CV / modules |
 | IA | `@google/generative-ai` (Gemini) | Quotas / crédits **serveur** |
 | PDF / preview | `html-to-image`, `pdfjs-dist`, `unpdf`, `@napi-rs/canvas` | Capture / import |
-| Storage | `@aws-sdk/client-s3` | Previews / assets (R2/S3) |
+| PDF export | `PdfProvider` (`fake` \| Browserless) + jobs `PdfJob` | Async DL ; Fake live ; Browserless via `PDF_PROVIDER` / `BROWSERLESS_TOKEN` |
+| Storage | `@aws-sdk/client-s3` | Previews / assets / PDF (R2/S3) |
 | Email | Resend | |
 | Lint / format | Biome 2 | Tabs, double quotes, CRLF, lineWidth 100 |
 | Tests | Vitest 4 | `__tests__/` — voir [`testing.md`](./testing.md) |

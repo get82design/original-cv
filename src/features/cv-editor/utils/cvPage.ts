@@ -10,9 +10,16 @@ export const CV_SIGNATURE_RESERVE_PX = 48;
 
 export type CvMarge = keyof typeof CV_PAGE_PAD_PX;
 
-export function cvPageContentHeight(marge: CvMarge = "md"): number {
+export function cvPageContentHeight(
+	marge: CvMarge = "md",
+	options?: { signatureReservePx?: number },
+): number {
 	const pad = CV_PAGE_PAD_PX[marge] ?? CV_PAGE_PAD_PX.md;
-	return CV_PAGE_HEIGHT - 2 * pad - CV_SIGNATURE_RESERVE_PX;
+	const reserve =
+		options?.signatureReservePx !== undefined
+			? options.signatureReservePx
+			: CV_SIGNATURE_RESERVE_PX;
+	return CV_PAGE_HEIGHT - 2 * pad - reserve;
 }
 
 export type PackSectionsInput = {

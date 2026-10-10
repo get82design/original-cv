@@ -1,11 +1,9 @@
 import { DndContext, DragOverlay } from "@dnd-kit/core";
-import {
-	SortableContext,
-	verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { ItemGeneralProps } from "@utils/type";
 import { useEffect, useMemo, useState } from "react";
 import { useFormContext } from "react-hook-form";
+import { useCvPrintChrome } from "@/features/cv-editor/print/CvPrintChromeContext";
 import {
 	HEADER_SIDEBAR_ID,
 	HEADER_SPLIT_MAIN_ID,
@@ -65,25 +63,13 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 	const sidebarSide = watch(FieldNameLayoutGeneral.sidebarSide) ?? "left";
 	const headerPlacement = (watch(FieldNameLayoutGeneral.headerPlacement) ??
 		"top") as HeaderPlacement;
-	const columnPadding = columnPaddingForHeaderPlacement(
-		paddingDoc,
-		headerPlacement,
-	);
+	const columnPadding = columnPaddingForHeaderPlacement(paddingDoc, headerPlacement);
 
 	const left = useCvSectionItems(0);
 	const right = useCvSectionItems(1);
-	const sidebarItems = useMemo(
-		() => [...left].sort((a, b) => a.order - b.order),
-		[left],
-	);
-	const mainItems = useMemo(
-		() => [...right].sort((a, b) => a.order - b.order),
-		[right],
-	);
-	const sidebarIds = useMemo(
-		() => sidebarItems.map((i) => i.id),
-		[sidebarItems],
-	);
+	const sidebarItems = useMemo(() => [...left].sort((a, b) => a.order - b.order), [left]);
+	const mainItems = useMemo(() => [...right].sort((a, b) => a.order - b.order), [right]);
+	const sidebarIds = useMemo(() => sidebarItems.map((i) => i.id), [sidebarItems]);
 	const mainIds = useMemo(() => mainItems.map((i) => i.id), [mainItems]);
 	const sidebarById = useMemo(
 		() => new Map<string, SectionItem>(sidebarItems.map((i) => [i.id, i])),
@@ -96,13 +82,8 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 
 	const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
 	const activeItem = [...left, ...right].find((i) => i.id === activeSectionId);
-	const {
-		sensors,
-		handleDragStart,
-		handleDragEnd,
-		handleDragOver,
-		collisionDetection,
-	} = useCvPageDnd([left, right]);
+	const { sensors, handleDragStart, handleDragEnd, handleDragOver, collisionDetection } =
+		useCvPageDnd([left, right]);
 
 	const primaryColor = GetPrimaryColor() ?? "white";
 	const accent = watch(FieldNameLayoutGeneral.pageAccent);
@@ -114,13 +95,9 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 	const marge = (watch(FieldNameLayoutGeneral.marge) ?? "md") as CvMarge;
 	const pagePad = { sm: "2rem", md: "3rem", lg: "4rem" }[marge];
 	const [colorSelected, setColorSelected] = useState<string | null>(null);
-	const bandStop =
-		"calc(var(--page-pad) + (100% - 2 * var(--page-pad)) * 0.2 + 0.5rem)";
+	const bandStop = "calc(var(--page-pad) + (100% - 2 * var(--page-pad)) * 0.2 + 0.5rem)";
 
-	const hue =
-		sidebarBgColor === "primaryColor"
-			? primaryColor.split("-")[0]
-			: sidebarBgColor;
+	const hue = sidebarBgColor === "primaryColor" ? primaryColor.split("-")[0] : sidebarBgColor;
 	const cssToken =
 		sidebarBgColor && (hue === "black" || hue === "white")
 			? hue
@@ -129,9 +106,7 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 				: undefined;
 	const columnFg = resolveSidebarFg(sidebarFg, sidebarShadeBgColor);
 
-	const headerKey =
-		watch("layoutGeneral.defaultStyles")?.components?.sectionHeader ??
-		"HeaderOne";
+	const headerKey = watch("layoutGeneral.defaultStyles")?.components?.sectionHeader ?? "HeaderOne";
 	const HeaderComponent = resolveMonoHeaderEntry(headerKey).Component;
 	const splitHeader = resolveSplitHeaderEntry(headerKey);
 	const SplitSidebar = splitHeader.Sidebar;
@@ -144,10 +119,7 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 
 	const { heights, setMeasureRef } = useElementHeights(measureIds);
 	const stableHeights = useDebouncedHeights(heights);
-	const packingHeights = useFrozenPackingHeights(
-		stableHeights,
-		sectionSelected,
-	);
+	const packingHeights = useFrozenPackingHeights(stableHeights, sectionSelected);
 
 	const padPx = CV_PAGE_PAD_PX[marge] ?? CV_PAGE_PAD_PX.md;
 	const headerHeights = useMemo(
@@ -155,9 +127,13 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 		[headerPlacement, packingHeights],
 	);
 
+	const printChrome = useCvPrintChrome();
+	const signatureReservePx =
+		printChrome && !printChrome.showSignature ? 0 : CV_SIGNATURE_RESERVE_PX;
+
 	const columnBodyHeight = Math.max(
 		1,
-		CV_PAGE_HEIGHT - headerHeights.top - 2 * padPx - CV_SIGNATURE_RESERVE_PX,
+		CV_PAGE_HEIGHT - headerHeights.top - 2 * padPx - signatureReservePx,
 	);
 
 	const heightsForPack = useMemo(() => {
@@ -233,10 +209,7 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 		</div>
 	);
 
-	const allSortableIds = useMemo(
-		() => [...sidebarIds, ...mainIds],
-		[sidebarIds, mainIds],
-	);
+	const allSortableIds = useMemo(() => [...sidebarIds, ...mainIds], [sidebarIds, mainIds]);
 
 	return (
 		<DndContext
@@ -255,10 +228,7 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 			}}
 			onDragCancel={() => setActiveSectionId(null)}
 		>
-			<SortableContext
-				items={allSortableIds}
-				strategy={verticalListSortingStrategy}
-			>
+			<SortableContext items={allSortableIds} strategy={verticalListSortingStrategy}>
 				<div className="flex flex-col gap-6">
 					{pages.map((page, pageIndex) => (
 						<div key={twoColumnPageKey(page)} className="flex flex-col gap-2">
@@ -295,9 +265,7 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 											} ${columnPadding}`}
 											fg={columnFg}
 											style={{
-												backgroundColor: cssToken
-													? `var(--${cssToken})`
-													: undefined,
+												backgroundColor: cssToken ? `var(--${cssToken})` : undefined,
 											}}
 										>
 											{pageIndex === 0 && headerPlacement === "sidebar" && (
@@ -324,9 +292,7 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 											)}
 											{page.sidebarIds.map((id) => {
 												const item = sidebarById.get(id);
-												return item
-													? renderSection(item, "sections-container-left")
-													: null;
+												return item ? renderSection(item, "sections-container-left") : null;
 											})}
 										</ColumnDropZone>
 
@@ -350,9 +316,7 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 											)}
 											{page.mainIds.map((id) => {
 												const item = mainById.get(id);
-												return item
-													? renderSection(item, "sections-container-right")
-													: null;
+												return item ? renderSection(item, "sections-container-right") : null;
 											})}
 										</ColumnDropZone>
 									</div>

@@ -149,6 +149,8 @@ describe("mapCvToSaveInput", () => {
 			portfolio: "https://site.dev",
 			nom: "Doe",
 			prenom: "John",
+			drivingLicenses: [],
+			hasVehicle: false,
 		});
 		expect(input.datas.description).toEqual({
 			id: "d1",
@@ -233,7 +235,12 @@ describe("mapCvToSaveInput", () => {
 			}),
 		);
 
-		expect(input.datas.header).toEqual({ id: "h1", title: "Only title" });
+		expect(input.datas.header).toEqual({
+			id: "h1",
+			title: "Only title",
+			drivingLicenses: [],
+			hasVehicle: false,
+		});
 	});
 
 	it("sorts experiences/projects/volunteerings and their missions by order", () => {

@@ -5,6 +5,7 @@ import { type MouseEvent, useRef } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { MdDirectionsCar } from "react-icons/md";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useCvPrintChrome } from "@/features/cv-editor/print/CvPrintChromeContext";
 import { FieldNameHeader } from "@/features/cv-editor/utils/fields/fieldNameHeader";
 import {
 	formatDrivingLicenseLine,
@@ -33,6 +34,7 @@ export const DrivingLicenseCvInput = ({
 }: DrivingLicenseCvInputProps) => {
 	const { watch, control } = useFormContext();
 	const { setSelectModifInput, setSelectInputForm } = useCreateCvContext();
+	const isPrint = useCvPrintChrome() != null;
 	const op = useRef<OverlayPanel>(null);
 	const iconAfter = textAlign === "right";
 
@@ -56,6 +58,9 @@ export const DrivingLicenseCvInput = ({
 		setSelectInputForm("");
 		op.current?.toggle(e);
 	};
+
+	// PDF : pas de « Ajouter permis… »
+	if (isPrint && !hasInfo) return null;
 
 	return (
 		<div

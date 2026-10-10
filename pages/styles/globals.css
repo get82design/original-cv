@@ -1773,3 +1773,74 @@ html.dark .p-dropdown-panel.admin-dropdown-panel .p-dropdown-item.p-highlight {
 html.dark .p-dropdown-panel.admin-dropdown-panel .p-dropdown-empty-message {
     color: #a1a1aa;
 }
+
+/* Page print Browserless — chrome éditeur masqué, texte ATS */
+.cv-print-root {
+	background: #fff;
+	color: #000;
+}
+
+.cv-print-root .cv-page-document {
+	box-shadow: none !important;
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.cv-print-root input,
+.cv-print-root textarea,
+.cv-print-root .p-inputtext,
+.cv-print-root .p-inputtextarea,
+.cv-print-root .p-dropdown,
+.cv-print-root .p-calendar,
+.cv-print-root .p-autocomplete,
+.cv-print-root .p-chips,
+.cv-print-root .p-inputnumber,
+.cv-print-root .p-inputnumber-input {
+	border: none !important;
+	box-shadow: none !important;
+	outline: none !important;
+	background: transparent !important;
+	resize: none !important;
+}
+
+/* Pas de texte d’aide éditeur sur le PDF */
+.cv-print-root input::placeholder,
+.cv-print-root textarea::placeholder,
+.cv-print-root .p-inputtext::placeholder,
+.cv-print-root .p-inputtextarea::placeholder {
+	color: transparent !important;
+	opacity: 0 !important;
+}
+
+/* Ex. permis vide (déjà data-preview-ignore pour la capture aperçu) */
+.cv-print-root [data-preview-ignore="true"] {
+	display: none !important;
+}
+
+/* Chrome éditeur seulement — ne pas cacher les ratings (étoiles/barres = <button>). */
+.cv-print-root [data-dnd-kit],
+.cv-print-root .drag-handle,
+.cv-print-root button[aria-label="Déplacer"],
+.cv-print-root button[aria-label="Supprimer"],
+.cv-print-root button[title="Déplacer"],
+.cv-print-root button[title="Supprimer"],
+.cv-print-root .p-button {
+	display: none !important;
+}
+
+/* Boutons natifs de contenu : pas de chrome UA (sans forcer background — bars/dots). */
+.cv-print-root button:not(.p-button) {
+	appearance: none;
+	-webkit-appearance: none;
+	border: none;
+	box-shadow: none;
+	font: inherit;
+	line-height: inherit;
+	cursor: default;
+}
+
+/* Ratings PrimeReact : visibles et non cliquables en print */
+.cv-print-root .p-rating,
+.cv-print-root .p-rating * {
+	pointer-events: none;
+}

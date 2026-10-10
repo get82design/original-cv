@@ -22,11 +22,18 @@ const CvSignatureVariantContext = createContext<CvSignatureVariantContextValue>(
 
 export const useCvSignatureVariant = () => useContext(CvSignatureVariantContext);
 
-export const CvSignatureVariantProvider = ({ children }: PropsWithChildren) => {
-	const [variant, setVariant] = useState<CvSignatureVariantId>(DEFAULT_VARIANT);
+export const CvSignatureVariantProvider = ({
+	children,
+	initialVariant = DEFAULT_VARIANT,
+	showMention = true,
+}: PropsWithChildren<{
+	initialVariant?: CvSignatureVariantId;
+	showMention?: boolean;
+}>) => {
+	const [variant, setVariant] = useState<CvSignatureVariantId>(initialVariant);
 
 	return (
-		<CvSignatureVariantContext.Provider value={{ variant, setVariant, showMention: true }}>
+		<CvSignatureVariantContext.Provider value={{ variant, setVariant, showMention }}>
 			{children}
 		</CvSignatureVariantContext.Provider>
 	);

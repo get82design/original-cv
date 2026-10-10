@@ -58,6 +58,7 @@ import {
 } from "./utils/captureCvPreview";
 import { commitCvFormHistory } from "./utils/cvFormHistoryCommit";
 import type { CvSignatureVariantId } from "./utils/cvSignatureVariants";
+import { downloadVariantFromMode, waitForPdfJobAndDownload } from "./utils/downloadPdfFromJob";
 import {
 	extractCvSectionSourceText,
 	listRewriteableSections,
@@ -149,8 +150,8 @@ export const CvEditor = () => {
 		},
 	});
 	const toast = useRef<Toast>(null);
-	const consumeFreeDownloadMutation = trpc.user.consumeFreeDownload.useMutation();
-	const consumePaidDownloadMutation = trpc.user.consumePaidDownload.useMutation();
+	const [pdfExporting, setPdfExporting] = useState(false);
+	const pdfStartMutation = trpc.pdf.start.useMutation();
 	const unlockTemplateMutation = trpc.unlockedTemplate.unlock.useMutation();
 	const { pushAdvice } = useAiAdvice();
 	const {
@@ -422,35 +423,47 @@ export const CvEditor = () => {
 		setPendingRecentDownload(null);
 	};
 
-	const downloadMeta = () => {
+	const runPdfExport = async (kind: PendingDownloadKind) => {
+		if (status !== "authenticated") {
+			toast.current?.show({
+				severity: "error",
+				summary: "Connexion requise",
+				detail: "Connectez-vous pour télécharger.",
+				life: 4000,
+			});
+			return;
+		}
 		const cv = getValues() as CvFormValues;
 		const cvId = cv.cvId?.trim();
-		const templateId = cv.templateId?.trim();
+		if (!cvId || cvId === "0") {
+			toast.current?.show({
+				severity: "warn",
+				summary: "CV non enregistré",
+				detail: "Enregistrez le CV avant de télécharger.",
+				life: 4000,
+			});
+			return;
+		}
 		const primaryColorName = extractPrimaryColorName(cv.layoutGeneral ?? null);
-		return {
-			...(cvId && cvId !== "0" ? { cvId } : {}),
-			...(templateId ? { templateId } : {}),
-			...(primaryColorName ? { primaryColorName } : {}),
-		};
-	};
-
-	const onDownloadFree = async () => {
-		if (status !== "authenticated") {
-			toast.current?.show({
-				severity: "error",
-				summary: "Connexion requise",
-				detail: "Connectez-vous pour télécharger.",
-				life: 4000,
-			});
-			return;
-		}
+		setPdfExporting(true);
 		try {
-			await consumeFreeDownloadMutation.mutateAsync(downloadMeta());
+			const { jobId } = await pdfStartMutation.mutateAsync({
+				cvId,
+				variant: downloadVariantFromMode(kind),
+				...(kind === "free" ? { signatureVariant } : {}),
+				...(primaryColorName ? { primaryColorName } : {}),
+			});
+			await waitForPdfJobAndDownload({
+				jobId,
+				fileBaseName: (cv.title as string) || "cv",
+				getStatus: (id) => utils.pdf.status.fetch({ jobId: id }),
+			});
 			await utils.user.getDownloadStatus.invalidate();
 			toast.current?.show({
 				severity: "success",
-				summary: "Téléchargement enregistré",
-				detail: "1 export avec logo consommé (PDF bientôt).",
+				summary: "PDF téléchargé",
+				detail:
+					kind === "free" ? "Export avec logo prêt." : "Export sans logo prêt (1 crédit consommé).",
 				life: 3500,
 			});
 			closeDownloadDialog();
@@ -461,36 +474,8 @@ export const CvEditor = () => {
 				detail: getClientErrorMessage(err, "Une erreur est survenue."),
 				life: 5000,
 			});
-		}
-	};
-
-	const onDownloadPaid = async () => {
-		if (status !== "authenticated") {
-			toast.current?.show({
-				severity: "error",
-				summary: "Connexion requise",
-				detail: "Connectez-vous pour télécharger.",
-				life: 4000,
-			});
-			return;
-		}
-		try {
-			await consumePaidDownloadMutation.mutateAsync(downloadMeta());
-			await utils.user.getDownloadStatus.invalidate();
-			toast.current?.show({
-				severity: "success",
-				summary: "Téléchargement enregistré",
-				detail: "1 crédit sans logo consommé (PDF bientôt).",
-				life: 3500,
-			});
-			closeDownloadDialog();
-		} catch (err) {
-			toast.current?.show({
-				severity: "error",
-				summary: "Export impossible",
-				detail: getClientErrorMessage(err, "Une erreur est survenue."),
-				life: 5000,
-			});
+		} finally {
+			setPdfExporting(false);
 		}
 	};
 
@@ -501,15 +486,13 @@ export const CvEditor = () => {
 			setPendingRecentDownload(kind);
 			return;
 		}
-		if (kind === "free") void onDownloadFree();
-		else void onDownloadPaid();
+		void runPdfExport(kind);
 	};
 
 	const confirmRecentDownload = () => {
 		const kind = pendingRecentDownload;
 		setPendingRecentDownload(null);
-		if (kind === "free") void onDownloadFree();
-		else if (kind === "paid") void onDownloadPaid();
+		if (kind) void runPdfExport(kind);
 	};
 
 	const onUnlockWithCredits = async () => {
@@ -1006,11 +989,7 @@ export const CvEditor = () => {
 					premiumLocked={premiumLocked}
 					unlockPriceCredits={unlockPricing.priceCredits}
 					unlockPriceCents={unlockPricing.priceCents}
-					loading={
-						consumeFreeDownloadMutation.isPending ||
-						consumePaidDownloadMutation.isPending ||
-						unlockTemplateMutation.isPending
-					}
+					loading={pdfExporting || pdfStartMutation.isPending || unlockTemplateMutation.isPending}
 					onDownloadFree={() => {
 						requestDownload("free");
 					}}
@@ -1030,7 +1009,7 @@ export const CvEditor = () => {
 				<DialogRecentDownloadWarn
 					visible={pendingRecentDownload != null}
 					kind={pendingRecentDownload}
-					loading={consumeFreeDownloadMutation.isPending || consumePaidDownloadMutation.isPending}
+					loading={pdfExporting || pdfStartMutation.isPending}
 					onHide={() => setPendingRecentDownload(null)}
 					onConfirm={confirmRecentDownload}
 				/>

@@ -104,6 +104,7 @@ Résumé — détail quotas / monétisation : [`business-rules.md`](./business-r
 | Auth | `Account`, `Session`, `PasswordResetToken` |
 | User / plan | `User` (`PlanRole`, `UserRole`, `maxCvs`, crédits DL, quotas IA) |
 | Downloads | `DownloadGrant`, `DownloadEvent`, `DownloadVariant` |
+| PDF export | `PdfJob`, `PdfJobStatus` (async ; débit au `READY`) |
 | IA | `AiEvent`, `AiFeature`, `AiFeaturePrice`, `AiPaymentMethod` |
 | Crédits admin | `CreditPack`, `Order` (`OrderStatus`, `OrderKind` — idempotence webhook + CA), `AdminCreditLog`, `AdminCreditKind` / `Reason` |
 | Observabilité | `ApiErrorEvent` |

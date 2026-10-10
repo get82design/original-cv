@@ -2,6 +2,8 @@ import { useFormContext } from "react-hook-form";
 import { MdLocationPin } from "react-icons/md";
 import { InputTextCv } from "@/components/input-writer/input-text-cv/InputTextCv";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useCvPrintChrome } from "@/features/cv-editor/print/CvPrintChromeContext";
+import { isPrintEmpty } from "@/features/cv-editor/print/isPrintEmpty";
 import { FieldNameHeader } from "@/features/cv-editor/utils/fields/fieldNameHeader";
 import { useInputCvColor } from "@/features/cv-editor/utils/utilsCv/color";
 import { GetAlignementHeader } from "@/features/cv-editor/utils/utilsCv/marge";
@@ -24,12 +26,16 @@ export const LocationInput = ({
 }: LocationInputProps) => {
 	const { watch } = useFormContext();
 	const { setSelectModifInput, setSelectInputForm } = useCreateCvContext();
+	const isPrint = useCvPrintChrome() != null;
 	const iconAfter = textAlign === "right";
 	const watchModelHeaderContent: BaseTextSettings = watch(FieldNameHeader.settingsContent);
+	const location = watch(FieldNameHeader.location);
 	const textCss = useInputCvColor(watchModelHeaderContent?.colorSelect ?? "black");
 	const iconColor = colorIcon ? `#${colorIcon}` : textCss ? `var(--${textCss})` : undefined;
 
 	const icon = withIcon ? <MdLocationPin style={{ color: iconColor }} /> : null;
+
+	if (isPrint && isPrintEmpty(location)) return null;
 
 	return (
 		<div

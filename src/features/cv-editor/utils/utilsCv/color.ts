@@ -1,9 +1,8 @@
+import type { Color } from "@utils/trpc.types";
 import { useFormContext } from "react-hook-form";
 import { useModelAndColorContext } from "../../component/context/ModelAndColorContext";
-import type { Color } from "@utils/trpc.types";
-import { useEffect, useState } from "react";
-import { FieldNameLayoutGeneral } from "../fields/fieldNameLayoutGeneral";
 import { useColumnFg } from "../../component/kit-dnd/shared/ColumnFgContext";
+import { FieldNameLayoutGeneral } from "../fields/fieldNameLayoutGeneral";
 
 export const useInputCvColor = (textColor: string, opts?: { ignoreColumnFg?: boolean }) => {
 	const { watch } = useFormContext();
@@ -45,18 +44,12 @@ export const ColorForMiniCard = () => {
 		: "";
 };
 
+/** Couleur primary synchrone (évite pastilles / ratings vides au 1er paint print). */
 export const GetPrimaryColor = () => {
 	const { watch } = useFormContext();
 	const watchPrimaryColor = watch(FieldNameLayoutGeneral.primaryColor);
-	const [primaryColor, setPrimaryColor] = useState("");
-
-	useEffect(() => {
-		if (watchPrimaryColor) {
-			setPrimaryColor(watchPrimaryColor.name + (watchPrimaryColor.primary ?? ""));
-		}
-	}, [watchPrimaryColor]);
-
-	return primaryColor;
+	if (!watchPrimaryColor) return "";
+	return watchPrimaryColor.name + (watchPrimaryColor.primary ?? "");
 };
 
 export const GetPrimaryColorApercu = (primaryColor: Color) => {

@@ -16,8 +16,7 @@ Le cœur produit est déjà là (auth, éditeur 1/2 col, save, profil↔CV, mod�
 - DnD 3 zones L/C/R (center) → **V2**
 - Fiche métier / match-job → **V2** ; QR réel + page web CV → **V4**
 - Stripe, guest, Browserless, slots €, gating options premium → **V3**
-- Abos + DL illimités → **V4**
-- CRON / plafond IA abo → **V5+**
+- Abos (paiement unique, DL inclus, crédits mensuels, cadeaux — voir `business-rules` cibles) → **V4**
 - Tracker candidatures → parking
 - Funnel GA → optionnel V3+
 

@@ -1,28 +1,30 @@
-import { ChangePaddingDocument } from "@/features/cv-editor/utils/utilsCv/marge";
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import type { ItemGeneralProps } from "@utils/type";
 import { useEffect, useMemo, useState } from "react";
 import { useFormContext } from "react-hook-form";
-import { resolveMonoHeaderEntry } from "../../template/register/header/HeaderRegister";
-import { useCreateCvContext } from "../../context/CreateCvContext";
-import { SectionSortableContext } from "../shared/SectionSortableContext";
-import type { ItemGeneralProps } from "@utils/type";
-import { useCvSectionItems } from "../shared/useCvSectionItems";
-import { useCvPageDnd } from "../shared/useCvPageDnd";
-import { GetPrimaryColor } from "@/features/cv-editor/utils/utilsCv/color";
-import { CvPageShell } from "../shared/CvPageShell";
-import { useElementHeights } from "../shared/useElementHeights";
+import { useCvPrintChrome } from "@/features/cv-editor/print/CvPrintChromeContext";
 import {
+	CV_SIGNATURE_RESERVE_PX,
+	type CvMarge,
 	cvPageContentHeight,
 	packSectionsIntoPages,
-	type CvMarge,
 } from "@/features/cv-editor/utils/cvPage";
+import { GetPrimaryColor } from "@/features/cv-editor/utils/utilsCv/color";
+import { ChangePaddingDocument } from "@/features/cv-editor/utils/utilsCv/marge";
+import { useCreateCvContext } from "../../context/CreateCvContext";
+import { resolveMonoHeaderEntry } from "../../template/register/header/HeaderRegister";
+import { CvPageShell } from "../shared/CvPageShell";
 import type { SectionItem } from "../shared/SectionCatalog";
+import { SectionSortableContext } from "../shared/SectionSortableContext";
+import { useCvPageDnd } from "../shared/useCvPageDnd";
 import {
 	useCvPageScrollLock,
 	useDebouncedHeights,
 	useFrozenPackingHeights,
 } from "../shared/useCvPageScrollLock";
+import { useCvSectionItems } from "../shared/useCvSectionItems";
+import { useElementHeights } from "../shared/useElementHeights";
 
 const HEADER_MEASURE_ID = "__cv_header__";
 
@@ -36,10 +38,7 @@ export const OneColumnModel = ({ deleteSection }: OneColumnModelProps) => {
 	const { watch } = useFormContext();
 
 	const itemUse = useCvSectionItems(0);
-	const sortedItems = useMemo(
-		() => [...itemUse].sort((a, b) => a.order - b.order),
-		[itemUse],
-	);
+	const sortedItems = useMemo(() => [...itemUse].sort((a, b) => a.order - b.order), [itemUse]);
 	const sectionIds = useMemo(() => sortedItems.map((i) => i.id), [sortedItems]);
 	const itemsById = useMemo(
 		() => new Map<string, SectionItem>(sortedItems.map((i) => [i.id, i])),
@@ -65,7 +64,10 @@ export const OneColumnModel = ({ deleteSection }: OneColumnModelProps) => {
 	const stableHeights = useDebouncedHeights(heights);
 	const packingHeights = useFrozenPackingHeights(stableHeights, sectionSelected);
 
-	const contentHeight = cvPageContentHeight(marge);
+	const printChrome = useCvPrintChrome();
+	const signatureReservePx =
+		printChrome && !printChrome.showSignature ? 0 : CV_SIGNATURE_RESERVE_PX;
+	const contentHeight = cvPageContentHeight(marge, { signatureReservePx });
 	const headerHeight = packingHeights.get(HEADER_MEASURE_ID) ?? 0;
 
 	const pages = useMemo(

@@ -108,7 +108,7 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 	- mentions (SIRET / hébergeur), URSSAF, Stripe, cookies analytics → **reportés ouverture prod (fin V3)**
 	- placeholders mentions + bandeau amber OK jusqu’à la prod
 - [x] Sync canvas + ce fichier
-	- carte `avancement-v1.canvas.tsx` recalée **2026-10-07** : V1 100 % · V2 100 % (50 seeds, clôture light) · focus V3
+	- carte `avancement-v1.canvas.tsx` recalée **2026-10-09** : V1–V2 100 % · V3 Stripe packs + PDF Browserless livrés · reste unlock / guest / premium / RGPD prod
 	- rapport `templates-catalog-report.canvas.tsx` aligné sur l’inventaire 50 seeds (0 premium)
 
 ---
@@ -183,7 +183,7 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 
 1. Stripe pack (compte connecté) + webhook → `downloadCredits` — **livré**
 2. Admin ventes / commandes / refunds (socle)
-3. Browserless PDF ATS + jobs / timeouts — avant encaissement réel
+3. Browserless PDF ATS + jobs / timeouts — **socle livré** (Fake + jobs async) ; Chrome réel quand clé dispo
 4. Templates `isPremium` + unlock € + gating options
 5. Micro-achat slot CV (3 €)
 6. Guest / localStorage + paywall
@@ -210,9 +210,12 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 
 ### Infra PDF
 
-- [ ] Browserless (ou équivalent) : HTML → PDF pixel-perfect, **texte sélectionnable ATS**
-	- le DL live est un JPEG (`html-to-image`) ; le payant réel attend ce PDF
-- [ ] Jobs / timeouts / garde-fous charge
+- [x] Jobs async `PdfJob` + polling UI + débit **après** succès (`pdfJobService`, tRPC `pdf.*`)
+- [x] Provider Fake (PDF minimal ATS) — DL livre un vrai fichier
+- [x] Browserless branché (token + `PDF_PRINT_BASE_URL` via tunnel Cloudflare en local) — smoke `/render/cv` → PDF OK
+- [x] Page print = layouts éditeur (`CvPrintDocument` + GSSP `formValues`) — smoke ~275 Ko vs stub ~48 Ko
+- [ ] Polish print template-par-template si écarts pixel (hors pipeline commun)
+- [x] Timeouts / garde-fous charge (1 job actif / CV, plafond 3/24 h au start)
 
 ### IA (optionnel V3)
 
@@ -259,9 +262,10 @@ V1 = split partagé ; **gating options = chantier V3**.
 ### Clôture V3
 
 - [ ] **Réfléchir plafonds sur les 2 crédits** (`freeDownloadsRemaining` + `downloadCredits`) — **avant** fin V3
-	- peu de sens en pay-per-use pur (packs Stripe) ; devient critique avec les **abos V4** (illimité vs plafond, reset mensuel, cadeaux…)
-	- trancher modèle produit : max solde, fenêtre glissante, reset périodique, interaction grants / packs / abo
+	- partiellement tranché : abo = stock mensuel **distinct** (readme §4.5), prélevé en priorité, pas de « illimité »
+	- reste : plafond éventuel de solde sur les crédits achetés / offerts, interaction grants / packs
 	- doc cible → `docs/business-rules.md` + services ; **ne pas coder** tant que le modèle n’est pas figé
+- [ ] `(?)` Trancher les points ouverts du `readme` §9 : **pack Pro** vs Premium Plus 1 mois · **stratégie templates premium** (lesquels, prix 5–10 €, crédits inclus) · **CGV** (rétractation service numérique, remboursement)
 - [ ] Checklist légal **ouverture prod** (mentions remplies, URSSAF, CGU / privacy à jour, Stripe pro, cookies si GA)
 
 ---
@@ -272,19 +276,32 @@ Package abo = vraie plus-value (récurrence + présence en ligne).
 
 ### Abonnements
 
-- [ ] Stripe Billing (Standard / Premium / …) + `subscriptionEnd`
-- [ ] Abo actif → **téléchargements illimités** (règle produit à figer dans les services)
-	- s’appuyer sur la réflexion plafonds crédits (clôture V3) : abo = exception / reset / plafond mensuel selon décision
-- [ ] Portail client Stripe / gestion abo
+Modèle figé dans [`readme.md`](./readme.md) §4 et [`business-rules`](./docs/business-rules.md) (cibles) : **paiement unique** 1 / 3 / 6 mois (−10 % / −25 %), **sans reconduction auto**, plus de terme « illimité ».
+
+- [ ] Checkout unique par formule (Standard / Premium / Premium Plus × durée) → `subscriptionEnd = now + durée` (prolongation si abo actif)
+- [ ] Renommage `PREMIUM_PLUS_IA` → `PREMIUM_PLUS` (migration Prisma + code + admin)
+- [ ] Abo actif → DL **sans logo, sans débit de crédit**, dans le plafond 3 / 24 h / CV
+- [ ] Crédits mensuels d’abo (stock **distinct** : 2 compteurs + début de cycle)
+	- Standard 6 + 2 · Premium 10 + 4 · Premium Plus 20 + 6 ; remis à la valeur de la formule à chaque cycle (calé sur la date de souscription), pas de report, 0 à l’expiration
+	- prélevés **en priorité** avant les crédits achetés ; jamais repris par un refund de pack
+	- reset du cycle : CRON ou calcul paresseux à la lecture `(?)`
+- [ ] Cadeau emplacements CV à vie (`maxCvs` porté à la cible) + 2 crédits payants par slot déjà possédé au-delà du 1er
+	- one-shot **par formule** (grant unique `@@unique([userId, reason])`)
+- [ ] Jeton « template offert » (Premium / Plus, 3–6 mois) — utilisable pendant l’abo → `UnlockedTemplate` `GIFT` à vie
+	- proposé au download d’un template premium non débloqué
+- [ ] Remboursement intégral d’un abo : reprise max sans suppression de données (`plan` → `FREE`, crédits mensuels à 0, slots offerts repris avec `maxCvs >= cvCount`, jeton annulé, grant one-shot annulé) ; partiel = rien repris
+- [ ] Rappel avant échéance (email Resend) invitant à renouveler
+- [ ] Portail / page « mon abonnement » (pas de Billing Portal Stripe : pas de reconduction)
+- [ ] Revérifier tarifs Gemini et Browserless (unités = temps navigateur ?) avant d’ouvrir les abos
 - [ ] `(?)` Historique IA persisté (si non fait en V3) — réservé éventuellement aux abonnés
 
 ### CV en ligne & QR
 
-- [ ] Page publique **mobile-first** (`/cv/[slug]`), pas un PDF A4 sur mobile
+- [ ] Page publique **mobile-first** (`/cv/[slug]`), pas un PDF A4 sur mobile — **réservée aux abonnés** (toutes formules) ; privé par défaut (`isPublic` / `publicSlug`)
 - [ ] **RGPD** : meta `noindex, nofollow` sur toute page CV publique (anti-scraping / index Google) — non négociable
-- [ ] Packaging FREE vs abo (bandeau « Créé avec… », URL, actions)
+- [ ] `(?)` Bonus du CV en ligne selon la formule (URL perso, QR perso, boutons appeler / LinkedIn / PDF d’origine)
 - [ ] QR code (génération client) + intégration parcours
-- [ ] Masquage optionnel contacts sur version en ligne (premium / abo) `(?)`
+- [ ] Masquage optionnel contacts sur version en ligne `(?)`
 
 ### Clôture V4
 
@@ -292,9 +309,9 @@ Package abo = vraie plus-value (récurrence + présence en ligne).
 
 ---
 
-## V5+ — Quotas abo IA & suite
+## V5+ — Suite
 
-- [ ] Plafond **30 requêtes IA / mois** pour `PREMIUM_PLUS_IA` + **CRON** reset `iaRequestsUsed`
+- [x] ~~Plafond 30 req IA / mois + CRON~~ — **abandonné** : l’IA passe par les crédits (mensuels d’abo ou achetés)
 - [ ] Affinage packaging abo / IA
 - [ ] IA admin « insights » — **seulement si OK RGPD** `(?)`
 
@@ -311,6 +328,7 @@ Contexte : **pas de prod publique avant fin V3**. Preprod sert à figer / faire 
 - [ ] Mentions légales remplies (SIRET, adresse, contact, hébergeur) — **avant ouverture prod**
 - [ ] Mentions cookies / traceurs si analytics branchés
 - [ ] Compte Stripe pro + CB dédiée (à partir de V3 / ouverture)
+- [ ] CGV : rétractation sur service numérique + remboursement (faire valider avant ouverture prod)
 - [ ] Parcours suppression compte toujours OK
 
 ---
@@ -349,8 +367,10 @@ Contexte : **pas de prod publique avant fin V3**. Preprod sert à figer / faire 
 | Micro-achat slot CV | **V3** (avec Stripe) |
 | Browserless / PDF ATS | **V3** |
 | Abo + QR + page web CV | **V4** |
-| Plafonds 2 crédits (free + payant) | **Réfléchir fin V3** → implémenter avec **abos V4** (modèle à figer ; pas de code avant) |
-| CRON / plafond IA abo | **V5+** (min V4) |
+| Plafonds 2 crédits (free + payant) | **Réfléchir fin V3** → implémenter avec **abos V4** (stock abo distinct déjà acté ; plafond soldes à figer ; pas de code avant) |
+| Plafond IA 30/mois + CRON | **Abandonné** — IA via crédits ; `PREMIUM_PLUS_IA` → `PREMIUM_PLUS` (V4) |
+| Abonnements | **V4** — paiement unique 1/3/6 mois, sans reconduction, DL sans logo inclus (plafond 3/24 h), crédits mensuels distincts, cadeaux slots + jeton template (readme §4) |
+| CV en ligne | **V4** — réservé aux abonnés, privé par défaut, `noindex` |
 | Tracker candidatures | **Parking** (après V3) |
 | RGPD min (delete + CGU) | **V1** |
 | OAuth Google/GitHub + acceptation CGU | **Avant activation réelle des providers** (case actuelle = register email only) |
