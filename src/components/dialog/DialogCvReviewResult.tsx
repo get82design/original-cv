@@ -1,6 +1,11 @@
 import { Dialog } from "primereact/dialog";
 import { Button } from "primereact/button";
-import type { CvReview } from "@/services/schemas/cvReview.schema";
+import {
+	CV_REVIEW_CRITERIA,
+	CV_REVIEW_CRITERIA_LABELS,
+	isEvidenceAbsent,
+	type CvReview,
+} from "@/services/schemas/cvReview.schema";
 
 interface DialogCvReviewResultProps {
 	visible: boolean;
@@ -77,6 +82,32 @@ export const DialogCvReviewResult = ({
 							</p>
 						) : null}
 
+						{review.scores ? (
+							<Section title="Notes détaillées">
+								<ul className="m-0 flex list-none flex-col gap-2 p-0">
+									{CV_REVIEW_CRITERIA.map((key) => {
+										const criterion = review.scores?.[key];
+										if (typeof criterion?.score !== "number") return null;
+										return (
+											<li key={key} className="text-sm">
+												<p className="m-0 font-semibold">
+													{CV_REVIEW_CRITERIA_LABELS[key]}
+													<span className="ml-2 font-medium text-zinc-500 dark:text-zinc-400">
+														{criterion.score} / 10
+													</span>
+												</p>
+												{criterion.comment ? (
+													<p className="m-0 mt-0.5 text-zinc-700 dark:text-zinc-300">
+														{criterion.comment}
+													</p>
+												) : null}
+											</li>
+										);
+									})}
+								</ul>
+							</Section>
+						) : null}
+
 						<Section title="Synthèse">
 							<p className="m-0 whitespace-pre-wrap text-sm leading-relaxed">{review.summary}</p>
 						</Section>
@@ -104,7 +135,18 @@ export const DialogCvReviewResult = ({
 													</span>
 												) : null}
 											</p>
-											<p className="m-0 mt-0.5 text-zinc-700 dark:text-zinc-300">
+											<p className="m-0 mt-0.5 text-zinc-700 dark:text-zinc-300">{item.finding}</p>
+											{isEvidenceAbsent(item.evidence) ? (
+												<p className="m-0 mt-0.5 text-xs italic text-zinc-500 dark:text-zinc-400">
+													Absent du CV après vérification de toutes les sections.
+												</p>
+											) : (
+												<blockquote className="m-0 mt-1 border-l-2 border-zinc-300 pl-2 text-xs italic text-zinc-500 dark:border-zinc-600 dark:text-zinc-400">
+													« {item.evidence} »
+												</blockquote>
+											)}
+											<p className="m-0 mt-1 text-zinc-900 dark:text-zinc-100">
+												<span className="font-semibold">→ </span>
 												{item.suggestion}
 											</p>
 										</li>

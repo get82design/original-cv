@@ -9,9 +9,23 @@ import type { AppProps } from "next/app";
 import { SessionProvider } from "next-auth/react";
 import AppLayout from "../src/components/layout/AppLayout";
 import {
+	fontAmaticSc,
+	fontBricolage,
+	fontCaveat,
+	fontCinzel,
 	fontCormorantGaramond,
+	fontDancingScript,
 	fontDmSans,
 	fontEbGaramond,
+	fontFraunces,
+	fontGreatVibes,
+	fontJosefinSans,
+	fontMarcellus,
+	fontOswald,
+	fontSatisfy,
+	fontShadowsIntoLight,
+	fontUnbounded,
+	fontYesevaOne,
 	fontIbmPlexSans,
 	fontInter,
 	fontLato,
@@ -28,6 +42,7 @@ import {
 	fontRoboto,
 	fontSourceSans,
 	fontSourceSerif,
+	fontSyne,
 	fontWorkSans,
 } from "../src/styles/cvFonts";
 
@@ -54,6 +69,21 @@ const cvFontVariables = [
 	fontMulish.variable,
 	fontSourceSerif.variable,
 	fontCormorantGaramond.variable,
+	fontFraunces.variable,
+	fontSyne.variable,
+	fontBricolage.variable,
+	fontCinzel.variable,
+	fontCaveat.variable,
+	fontDancingScript.variable,
+	fontGreatVibes.variable,
+	fontSatisfy.variable,
+	fontAmaticSc.variable,
+	fontShadowsIntoLight.variable,
+	fontYesevaOne.variable,
+	fontMarcellus.variable,
+	fontJosefinSans.variable,
+	fontUnbounded.variable,
+	fontOswald.variable,
 ].join(" ");
 
 export default function App({ Component, pageProps }: AppProps) {

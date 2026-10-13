@@ -11,7 +11,7 @@ function toDbMethod(method: UnlockPaymentMethod) {
 	return "GIFT" as const;
 }
 
-function unlockGrantReason(templateId: string) {
+export function unlockGrantReason(templateId: string) {
 	return `TEMPLATE_UNLOCK:${templateId}`;
 }
 

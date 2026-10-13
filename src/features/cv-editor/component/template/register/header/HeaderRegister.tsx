@@ -3,8 +3,13 @@ import type { TemplateDefaultStyles } from "@/services/schemas/cvTemplate.schema
 import { HeaderFour } from "../../components/headers/HeaderFour";
 import { HeaderOne } from "../../components/headers/HeaderOne";
 import { HeaderSidebarOne } from "../../components/headers/HeaderSidebarOne";
+import { HeaderSidebarThree } from "../../components/headers/HeaderSidebarThree";
 import { HeaderSidebarTwo } from "../../components/headers/HeaderSidebarTwo";
 import { HeaderSplitOneMain, HeaderSplitOneSidebar } from "../../components/headers/HeaderSplitOne";
+import {
+	HeaderSplitThreeMain,
+	HeaderSplitThreeSidebar,
+} from "../../components/headers/HeaderSplitThree";
 import { HeaderSplitTwoMain, HeaderSplitTwoSidebar } from "../../components/headers/HeaderSplitTwo";
 import { HeaderThree } from "../../components/headers/HeaderThree";
 import { HeaderTwo } from "../../components/headers/HeaderTwo";
@@ -39,11 +44,17 @@ export const HeaderRegister: Record<string, HeaderEntry> = {
 	HeaderFour: { kind: "mono", Component: HeaderFour },
 	HeaderSidebarOne: { kind: "mono", Component: HeaderSidebarOne },
 	HeaderSidebarTwo: { kind: "mono", Component: HeaderSidebarTwo },
+	HeaderSidebarThree: { kind: "mono", Component: HeaderSidebarThree },
 	HeaderSplitOne: DefaultSplit,
 	HeaderSplitTwo: {
 		kind: "split",
 		Sidebar: HeaderSplitTwoSidebar,
 		Main: HeaderSplitTwoMain,
+	},
+	HeaderSplitThree: {
+		kind: "split",
+		Sidebar: HeaderSplitThreeSidebar,
+		Main: HeaderSplitThreeMain,
 	},
 };
 

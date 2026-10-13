@@ -4,7 +4,8 @@ import {
 	type StripeBillingClient,
 	StripeCheckoutService,
 } from "../../../src/services/billing/stripeCheckoutService";
-import { NotFoundError, ValidationError } from "../../../src/services/errors";
+import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
+import { createTestTemplate } from "../../utils/create-test-template";
 import { createTestUser } from "../../utils/create-test-user";
 
 function mockStripe(): StripeBillingClient {
@@ -475,5 +476,305 @@ describe("stripeCheckoutService", () => {
 		});
 		const ignored = await service.handleWebhook(Buffer.from("{}"), "sig");
 		expect(ignored).toEqual({ ignored: true });
+	});
+
+	describe("unlock template premium", () => {
+		async function createPremiumTemplate(
+			input: {
+				stripePriceId?: string | null;
+				isPremium?: boolean;
+				isActive?: boolean;
+				priceCents?: number | null;
+			} = {},
+		) {
+			const base = await createTestTemplate("Premium");
+			return prismaTest.cVTemplate.update({
+				where: { id: base.id },
+				data: {
+					isPremium: input.isPremium ?? true,
+					isActive: input.isActive ?? true,
+					priceCents: input.priceCents === undefined ? 290 : input.priceCents,
+					stripePriceId: input.stripePriceId === undefined ? "price_tpl" : input.stripePriceId,
+					unlockGifts: { downloadCredits: 2, freeDownloads: 1 },
+				},
+			});
+		}
+
+		it("createTemplateUnlockCheckout ouvre le Checkout et enregistre une commande PENDING", async () => {
+			const user = await createTestUser();
+			const template = await createPremiumTemplate();
+
+			const { url } = await service.createTemplateUnlockCheckout(user.id, template.id);
+			expect(url).toBe("https://checkout.stripe.test/cs_test");
+
+			const createSession = stripe.checkout.sessions.create as ReturnType<typeof vi.fn>;
+			expect(createSession.mock.calls[0]?.[0]).toMatchObject({
+				mode: "payment",
+				line_items: [{ price: "price_tpl", quantity: 1 }],
+				metadata: { userId: user.id, templateId: template.id },
+			});
+			expect(createSession.mock.calls[0]?.[0].success_url).toContain(
+				`/modeles/${template.slug}?checkout=success`,
+			);
+
+			const order = await prismaTest.order.findUnique({ where: { stripeSessionId: "cs_test_1" } });
+			expect(order).toMatchObject({
+				status: "PENDING",
+				kind: "TEMPLATE_UNLOCK",
+				templateId: template.id,
+				productLabel: template.name,
+				amountCents: 290,
+				stripePriceId: "price_tpl",
+				downloadCredits: 2,
+				freeDownloads: 1,
+			});
+			expect(await prismaTest.unlockedTemplate.count()).toBe(0);
+		});
+
+		it("createTemplateUnlockCheckout renvoie vers returnPath, et refuse un chemin externe", async () => {
+			const user = await createTestUser();
+			const template = await createPremiumTemplate();
+
+			await service.createTemplateUnlockCheckout(user.id, template.id, "/cv/abc123");
+			const createSession = stripe.checkout.sessions.create as ReturnType<typeof vi.fn>;
+			const params = createSession.mock.calls[0]?.[0];
+			expect(params.success_url).toMatch(/\/cv\/abc123\?checkout=success$/);
+			expect(params.cancel_url).toMatch(/\/cv\/abc123\?checkout=cancel$/);
+
+			for (const bad of ["//evil.com", "https://evil.com", "/ok?x=1", "cv/abc"]) {
+				await expect(
+					service.createTemplateUnlockCheckout(user.id, template.id, bad),
+				).rejects.toBeInstanceOf(ValidationError);
+			}
+			expect(createSession).toHaveBeenCalledTimes(1);
+		});
+
+		it("createTemplateUnlockCheckout refuse un modèle non premium, inactif ou non tarifé", async () => {
+			const user = await createTestUser();
+			const free = await createPremiumTemplate({ isPremium: false });
+			const inactive = await createPremiumTemplate({ isActive: false });
+			const noPrice = await createPremiumTemplate({ stripePriceId: null });
+			const noCents = await createPremiumTemplate({ priceCents: null });
+
+			for (const t of [free, inactive]) {
+				await expect(service.createTemplateUnlockCheckout(user.id, t.id)).rejects.toMatchObject({
+					message: "Ce modèle n'est pas disponible à l'achat",
+				});
+			}
+			for (const t of [noPrice, noCents]) {
+				await expect(service.createTemplateUnlockCheckout(user.id, t.id)).rejects.toMatchObject({
+					message: "Ce modèle n'est pas encore en vente",
+				});
+			}
+			expect(await prismaTest.order.count()).toBe(0);
+		});
+
+		it("createTemplateUnlockCheckout refuse un modèle déjà débloqué", async () => {
+			const user = await createTestUser();
+			const template = await createPremiumTemplate();
+			await prismaTest.unlockedTemplate.create({
+				data: { userId: user.id, templateId: template.id, method: "GIFT" },
+			});
+
+			await expect(
+				service.createTemplateUnlockCheckout(user.id, template.id),
+			).rejects.toBeInstanceOf(ConflictError);
+			expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+		});
+
+		it("fulfillPaidTemplateSession débloque, offre les cadeaux et passe la commande PAID", async () => {
+			const user = await createTestUser();
+			const template = await createPremiumTemplate();
+			await service.createTemplateUnlockCheckout(user.id, template.id);
+
+			const result = await service.fulfillPaidTemplateSession({
+				stripeSessionId: "cs_test_1",
+				userId: user.id,
+				templateId: template.id,
+				paidPriceId: "price_tpl",
+				amountCents: 290,
+				paymentIntentId: "pi_tpl",
+			});
+
+			expect(result.alreadyFulfilled).toBe(false);
+			const unlock = await prismaTest.unlockedTemplate.findUnique({
+				where: { userId_templateId: { userId: user.id, templateId: template.id } },
+			});
+			expect(unlock?.method).toBe("STRIPE");
+			const updated = await prismaTest.user.findUnique({ where: { id: user.id } });
+			expect(updated?.downloadCredits).toBe(2);
+			expect(updated?.freeDownloadsRemaining).toBe(1);
+			expect(await prismaTest.downloadGrant.count({ where: { userId: user.id } })).toBe(1);
+			expect(await prismaTest.order.count()).toBe(1);
+			const order = await prismaTest.order.findUnique({ where: { stripeSessionId: "cs_test_1" } });
+			expect(order).toMatchObject({ status: "PAID", stripePaymentIntentId: "pi_tpl" });
+		});
+
+		it("fulfillPaidTemplateSession ne débloque ni ne crédite deux fois la même session", async () => {
+			const user = await createTestUser();
+			const template = await createPremiumTemplate();
+			const input = {
+				stripeSessionId: "cs_dup_tpl",
+				userId: user.id,
+				templateId: template.id,
+				paidPriceId: "price_tpl",
+			};
+
+			await service.fulfillPaidTemplateSession(input);
+			const second = await service.fulfillPaidTemplateSession(input);
+
+			expect(second.alreadyFulfilled).toBe(true);
+			expect(await prismaTest.unlockedTemplate.count()).toBe(1);
+			const updated = await prismaTest.user.findUnique({ where: { id: user.id } });
+			expect(updated?.downloadCredits).toBe(2);
+			expect(updated?.freeDownloadsRemaining).toBe(1);
+			expect(await prismaTest.order.count()).toBe(1);
+		});
+
+		it("fulfillPaidTemplateSession refuse un prix différent du modèle", async () => {
+			const user = await createTestUser();
+			const template = await createPremiumTemplate();
+
+			await expect(
+				service.fulfillPaidTemplateSession({
+					stripeSessionId: "cs_bad_tpl",
+					userId: user.id,
+					templateId: template.id,
+					paidPriceId: "price_other",
+				}),
+			).rejects.toBeInstanceOf(ValidationError);
+			expect(await prismaTest.unlockedTemplate.count()).toBe(0);
+			expect(await prismaTest.order.count()).toBe(0);
+		});
+
+		it("fulfillPaidTemplateSession sur un modèle déjà débloqué paie sans redonner de cadeaux", async () => {
+			const user = await createTestUser();
+			const template = await createPremiumTemplate();
+			await prismaTest.unlockedTemplate.create({
+				data: { userId: user.id, templateId: template.id, method: "GIFT" },
+			});
+
+			const result = await service.fulfillPaidTemplateSession({
+				stripeSessionId: "cs_twice",
+				userId: user.id,
+				templateId: template.id,
+				paidPriceId: "price_tpl",
+			});
+
+			expect(result.alreadyFulfilled).toBe(false);
+			expect(await prismaTest.unlockedTemplate.count()).toBe(1);
+			const updated = await prismaTest.user.findUnique({ where: { id: user.id } });
+			expect(updated?.downloadCredits).toBe(0);
+			expect(updated?.freeDownloadsRemaining).toBe(0);
+			const order = await prismaTest.order.findUnique({ where: { stripeSessionId: "cs_twice" } });
+			expect(order).toMatchObject({ status: "PAID", downloadCredits: 0, freeDownloads: 0 });
+		});
+
+		it("applyChargeRefund intégral révoque l'unlock payé et reprend les cadeaux", async () => {
+			const user = await createTestUser();
+			const template = await createPremiumTemplate();
+			await service.fulfillPaidTemplateSession({
+				stripeSessionId: "cs_ref_tpl",
+				userId: user.id,
+				templateId: template.id,
+				paidPriceId: "price_tpl",
+				amountCents: 290,
+				paymentIntentId: "pi_ref_tpl",
+			});
+
+			await service.applyChargeRefund({
+				paymentIntentId: "pi_ref_tpl",
+				amountRefundedCents: 290,
+				fullyRefunded: true,
+			});
+
+			expect(await prismaTest.unlockedTemplate.count()).toBe(0);
+			const updated = await prismaTest.user.findUnique({ where: { id: user.id } });
+			expect(updated?.downloadCredits).toBe(0);
+			expect(updated?.freeDownloadsRemaining).toBe(0);
+			const order = await prismaTest.order.findUnique({
+				where: { stripePaymentIntentId: "pi_ref_tpl" },
+			});
+			expect(order?.status).toBe("REFUNDED");
+		});
+
+		it("applyChargeRefund partiel garde l'unlock", async () => {
+			const user = await createTestUser();
+			const template = await createPremiumTemplate();
+			await service.fulfillPaidTemplateSession({
+				stripeSessionId: "cs_part_tpl",
+				userId: user.id,
+				templateId: template.id,
+				paidPriceId: "price_tpl",
+				amountCents: 290,
+				paymentIntentId: "pi_part_tpl",
+			});
+
+			await service.applyChargeRefund({
+				paymentIntentId: "pi_part_tpl",
+				amountRefundedCents: 100,
+				fullyRefunded: false,
+			});
+
+			expect(await prismaTest.unlockedTemplate.count()).toBe(1);
+		});
+
+		it("applyChargeRefund intégral ne retire pas un unlock cadeau préexistant", async () => {
+			const user = await createTestUser();
+			const template = await createPremiumTemplate();
+			await prismaTest.unlockedTemplate.create({
+				data: { userId: user.id, templateId: template.id, method: "GIFT" },
+			});
+			await service.fulfillPaidTemplateSession({
+				stripeSessionId: "cs_gift_tpl",
+				userId: user.id,
+				templateId: template.id,
+				paidPriceId: "price_tpl",
+				amountCents: 290,
+				paymentIntentId: "pi_gift_tpl",
+			});
+
+			await service.applyChargeRefund({
+				paymentIntentId: "pi_gift_tpl",
+				amountRefundedCents: 290,
+				fullyRefunded: true,
+			});
+
+			expect(await prismaTest.unlockedTemplate.count()).toBe(1);
+		});
+
+		it("handleWebhook route un paiement template vers l'unlock", async () => {
+			process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
+			const user = await createTestUser();
+			const template = await createPremiumTemplate();
+			await service.createTemplateUnlockCheckout(user.id, template.id);
+
+			(stripe.checkout.sessions.retrieve as ReturnType<typeof vi.fn>).mockResolvedValue({
+				id: "cs_test_1",
+				amount_total: 290,
+				currency: "eur",
+				payment_intent: "pi_tpl_wh",
+				customer: "cus_wh",
+				line_items: { data: [{ price: { id: "price_tpl" } }] },
+			});
+			(stripe.webhooks.constructEvent as ReturnType<typeof vi.fn>).mockReturnValueOnce({
+				type: "checkout.session.completed",
+				data: {
+					object: {
+						id: "cs_test_1",
+						payment_status: "paid",
+						metadata: { userId: user.id, templateId: template.id },
+					},
+				},
+			});
+
+			const res = await service.handleWebhook(Buffer.from("{}"), "sig");
+			expect(res).toEqual({ ignored: false, alreadyFulfilled: false });
+			expect(
+				await prismaTest.unlockedTemplate.findUnique({
+					where: { userId_templateId: { userId: user.id, templateId: template.id } },
+				}),
+			).toMatchObject({ method: "STRIPE" });
+		});
 	});
 });

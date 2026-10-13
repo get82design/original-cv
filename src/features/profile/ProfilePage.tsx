@@ -11,6 +11,7 @@ import {
 } from "@/components/dialog/DialogRecentDownloadWarn";
 import { TitleAppOne } from "@/components/title/TitleAppOne";
 import { getClientErrorMessage } from "@/utils/clientError";
+import { useTemplateUnlockCheckout } from "../billing/useTemplateUnlockCheckout";
 import {
 	downloadVariantFromMode,
 	waitForPdfJobAndDownload,
@@ -63,6 +64,15 @@ export const ProfilePage = () => {
 	}, [downloadCv, unlockedIds]);
 	const pdfStartMutation = trpc.pdf.start.useMutation();
 	const unlockTemplateMutation = trpc.unlockedTemplate.unlock.useMutation();
+	const { startCheckout: startUnlockCheckout, isPending: unlockCheckoutPending } =
+		useTemplateUnlockCheckout((detail) => {
+			toast.current?.show({
+				severity: "error",
+				summary: "Paiement impossible",
+				detail,
+				life: 5000,
+			});
+		});
 
 	const downloadPreviewWithLogo = downloadCv
 		? (downloadCv.previewUrl ??
@@ -150,12 +160,9 @@ export const ProfilePage = () => {
 	};
 
 	const onUnlockWithStripe = () => {
-		toast.current?.show({
-			severity: "info",
-			summary: "Bientôt",
-			detail: "Le paiement Stripe sera disponible prochainement.",
-			life: 3500,
-		});
+		const templateId = downloadCv?.templateId;
+		if (!templateId) return;
+		startUnlockCheckout(templateId, "/profile");
 	};
 
 	return (
@@ -176,7 +183,12 @@ export const ProfilePage = () => {
 				premiumLocked={premiumLocked}
 				unlockPriceCredits={downloadCv?.template?.priceCredits ?? null}
 				unlockPriceCents={downloadCv?.template?.priceCents ?? null}
-				loading={pdfExporting || pdfStartMutation.isPending || unlockTemplateMutation.isPending}
+				loading={
+					pdfExporting ||
+					pdfStartMutation.isPending ||
+					unlockTemplateMutation.isPending ||
+					unlockCheckoutPending
+				}
 				onDownloadFree={() => {
 					requestDownload("free");
 				}}

@@ -55,12 +55,12 @@ export interface DialogDownloadCvProps {
 	premiumLocked?: boolean;
 	/** Prix unlock en crédits (catalogue) */
 	unlockPriceCredits?: number | null;
-	/** Prix unlock en centimes (catalogue) — Stripe plus tard */
+	/** Prix unlock en centimes (catalogue) — affichage ; le montant encaissé est celui du Price Stripe */
 	unlockPriceCents?: number | null;
 	/** Plafond 3 DL / 24 h atteint pour ce CV */
 	dailyLimitReached?: boolean;
 	onUnlockWithCredits?: () => void;
-	/** Placeholder Stripe — pas encore branché */
+	/** Ouvre le Checkout Stripe pour débloquer le modèle en € */
 	onUnlockWithStripe?: () => void;
 	/** Habillage de la signature (export gratuit) — sélecteur masqué si non fourni */
 	signatureVariant?: CvSignatureVariantId;
@@ -304,7 +304,7 @@ export const DialogDownloadCv = ({
 								<div className="rounded-lg border border-zinc-200 bg-white px-3.5 py-3 dark:border-zinc-700 dark:bg-zinc-900">
 									<p className="m-0 text-sm font-semibold">Payer en euros</p>
 									<p className="m-0 mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-										{formatEuros(unlockPriceCents!)} — paiement sécurisé (bientôt).
+										{formatEuros(unlockPriceCents!)} — paiement sécurisé par Stripe.
 									</p>
 									<Button
 										type="button"

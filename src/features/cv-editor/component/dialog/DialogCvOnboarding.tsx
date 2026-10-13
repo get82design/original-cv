@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { Dialog } from "primereact/dialog";
 import { Button } from "primereact/button";
-import { Steps } from "primereact/steps";
 import { Checkbox } from "primereact/checkbox";
+import { Dialog } from "primereact/dialog";
+import { Steps } from "primereact/steps";
+import { useState } from "react";
 import { CV_ONBOARDING_STEPS } from "./cvOnboarding";
 
 interface DialogCvOnboardingProps {
@@ -21,8 +21,13 @@ export const DialogCvOnboarding = ({
 	const [dontShowAgain, setDontShowAgain] = useState(false);
 
 	const lastIndex = CV_ONBOARDING_STEPS.length - 1;
-	const step = CV_ONBOARDING_STEPS[activeIndex] ?? CV_ONBOARDING_STEPS[0];
+	const safeIndex = Math.min(Math.max(activeIndex, 0), lastIndex);
+	const step = CV_ONBOARDING_STEPS[safeIndex] ?? CV_ONBOARDING_STEPS[0];
 	const isLast = activeIndex >= lastIndex;
+
+	if (!step) {
+		return null;
+	}
 
 	const stepsModel = CV_ONBOARDING_STEPS.map((s) => ({
 		label: s.title,

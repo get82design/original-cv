@@ -37,6 +37,7 @@ import { resolveSidebarFg } from "../shared/ColumnFgContext";
 import { CvPageShell } from "../shared/CvPageShell";
 import type { SectionItem } from "../shared/SectionCatalog";
 import { SectionSortableContext } from "../shared/SectionSortableContext";
+import { SIDEBAR_FOOTER_HEIGHT_PX, SidebarFooterShape } from "../shared/SidebarFooterShape";
 import { useCvPageDnd } from "../shared/useCvPageDnd";
 import {
 	useCvPageScrollLock,
@@ -99,6 +100,7 @@ export function TwoColumnSideBar({ deleteSection }: TwoColumnSideBarProps) {
 				? `${hue}${sidebarShadeBgColor ?? ""}`
 				: undefined;
 	const columnFg = resolveSidebarFg(sidebarFg, sidebarShadeBgColor);
+	const sidebarFooter = Boolean(watch(FieldNameLayoutGeneral.sidebarFooter));
 
 	const headerKey = watch("layoutGeneral.defaultStyles")?.components?.sectionHeader ?? "HeaderOne";
 	const HeaderComponent = resolveMonoHeaderEntry(headerKey).Component;
@@ -148,9 +150,10 @@ export function TwoColumnSideBar({ deleteSection }: TwoColumnSideBarProps) {
 				sectionIds: sidebarIds,
 				heights: heightsForPack,
 				headerHeight: headerHeights.sidebar,
-				contentHeight: columnBodyHeight,
+				// le décor de bas de sidebar (dernière page) ne doit jamais recouvrir une section
+				contentHeight: columnBodyHeight - (sidebarFooter ? SIDEBAR_FOOTER_HEIGHT_PX : 0),
 			}),
-		[sidebarIds, heightsForPack, headerHeights.sidebar, columnBodyHeight],
+		[sidebarIds, heightsForPack, headerHeights.sidebar, columnBodyHeight, sidebarFooter],
 	);
 
 	const mainPages = useMemo(
@@ -259,7 +262,7 @@ export function TwoColumnSideBar({ deleteSection }: TwoColumnSideBarProps) {
 										<ColumnDropZone
 											column={0}
 											pageIndex={pageIndex}
-											className={`col-span-3 ${
+											className={`relative col-span-3 ${
 												sidebarSide === "right" ? "order-2" : "order-1"
 											} ${columnPadding}`}
 											fg={columnFg}
@@ -293,6 +296,12 @@ export function TwoColumnSideBar({ deleteSection }: TwoColumnSideBarProps) {
 												const item = sidebarById.get(id);
 												return item ? renderSection(item, "sections-container-left") : null;
 											})}
+											{sidebarFooter && pageIndex === pages.length - 1 && (
+												<SidebarFooterShape
+													color={`var(--${primaryColor})`}
+													columnBg={cssToken ? `var(--${cssToken})` : "#fff"}
+												/>
+											)}
 										</ColumnDropZone>
 
 										<ColumnDropZone

@@ -91,7 +91,7 @@ Modifier un `Cv*` ne doit pas écraser silencieusement le Profile (et inversemen
 
 ## Templates & unlock
 
-- `CVTemplate` : catalogue (`isPremium`, `priceCents`, `priceCredits`, `unlockGifts`, `isActive`, `sortOrder`…).
+- `CVTemplate` : catalogue (`isPremium`, `priceCents`, `priceCredits`, `stripePriceId`, `unlockGifts`, `capabilities`, `isActive`, `sortOrder`…). `capabilities` (JSON) = options premium autorisées ; `null` = toutes pour un premium.
 - `UnlockedTemplate` : accès user ↔ template (`UnlockMethod` : `GIFT` \| `CREDITS` \| `STRIPE`), unique `(userId, templateId)`.
 - Règles d’accès produit : voir `docs/business-rules.md`.
 
@@ -106,7 +106,7 @@ Résumé — détail quotas / monétisation : [`business-rules.md`](./business-r
 | Downloads | `DownloadGrant`, `DownloadEvent`, `DownloadVariant` |
 | PDF export | `PdfJob`, `PdfJobStatus` (async ; débit au `READY`) |
 | IA | `AiEvent`, `AiFeature`, `AiFeaturePrice`, `AiPaymentMethod` |
-| Crédits admin | `CreditPack`, `Order` (`OrderStatus`, `OrderKind` — idempotence webhook + CA), `AdminCreditLog`, `AdminCreditKind` / `Reason` |
+| Crédits admin | `CreditPack`, `Order` (`OrderStatus`, `OrderKind` = `CREDIT_PACK` \| `TEMPLATE_UNLOCK`, `templateId` en snapshot — idempotence webhook + CA), `AdminCreditLog`, `AdminCreditKind` / `Reason` |
 | Observabilité | `ApiErrorEvent` |
 | UI couleurs | `Color` |
 

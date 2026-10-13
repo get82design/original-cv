@@ -67,7 +67,7 @@ Réutiliser un input existant avant d’en créer un nouveau.
 |---------|--------|--------|
 | Profile | `features/profile` (`FormProfile`, `compo/*`) | Données `Profile*` — **pas** le CV édité |
 | CV editor | `features/cv-editor` | Voir `cv-editor.md` |
-| Templates | `features/models-list` | Catalogue / preview ; unlock via tRPC |
+| Templates | `features/models-list` | Catalogue / preview ; unlock via tRPC (crédits) ou Checkout Stripe (`useTemplateUnlockCheckout`) |
 | Auth | `features/auth` + pages `login` / `register` / reset | NextAuth session |
 | Admin | `features/admin` + `pages/admin/*` | `trpc.admin.*` + `UserRole.ADMIN` uniquement |
 | Dialogs partagés | `components/dialog/*` | DL, paiement IA, review, rewrite… |

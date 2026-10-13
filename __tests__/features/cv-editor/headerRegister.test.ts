@@ -55,4 +55,21 @@ describe("HeaderRegister resolve", () => {
 		expect(entry.kind).toBe("mono");
 		expect(entry.Component).toBe(resolveMonoHeaderEntry("HeaderOne").Component);
 	});
+
+	it("résout HeaderSidebarThree en mono distinct de HeaderSidebarTwo", () => {
+		const entry = resolveMonoHeaderEntry("HeaderSidebarThree");
+		expect(entry.kind).toBe("mono");
+		expect(entry.Component).not.toBe(resolveMonoHeaderEntry("HeaderSidebarTwo").Component);
+		expect(entry.Component).not.toBe(resolveMonoHeaderEntry("HeaderOne").Component);
+	});
+
+	it("résout HeaderSplitThree en split distinct de HeaderSplitOne", () => {
+		const entry = resolveHeaderEntry("HeaderSplitThree");
+		const splitOne = resolveHeaderEntry("HeaderSplitOne");
+		expect(entry.kind).toBe("split");
+		if (entry.kind === "split" && splitOne.kind === "split") {
+			expect(entry.Sidebar).not.toBe(splitOne.Sidebar);
+			expect(entry.Main).not.toBe(splitOne.Main);
+		}
+	});
 });

@@ -204,3 +204,57 @@ export const headerSplitTwoTokenDefaults: HeaderTokenPreset = {
 	},
 	headerContent: { sizeModel: "12px", textAlign: "left" },
 };
+
+/**
+ * HeaderSidebarThree — nom blanc centré sur le bandeau couleur ; intitulé noir sous la photo.
+ * Base catalogue : Seville.
+ */
+export const headerSidebarThreeTokenDefaults: HeaderTokenPreset = {
+	headerNom: {
+		textAlign: "center",
+		sizeModel: "22px",
+		weightModel: 700,
+		colorSelect: "white",
+	},
+	headerPrenom: {
+		textAlign: "center",
+		sizeModel: "22px",
+		weightModel: 500,
+		colorSelect: "white",
+	},
+	headerTitle: { sizeModel: "22px", weightModel: 700, colorSelect: "white", textAlign: "center" },
+	headerSubTitle: {
+		sizeModel: "14px",
+		weightModel: 600,
+		colorSelect: "black",
+		textAlign: "center",
+	},
+	headerContent: { sizeModel: "12px", textAlign: "left" },
+};
+
+/**
+ * HeaderSplitThree — grand nom gris clair + intitulé en pastille (main), photo + contacts (sidebar).
+ * Base catalogue : Valencia.
+ */
+export const headerSplitThreeTokenDefaults: HeaderTokenPreset = {
+	headerNom: {
+		textAlign: "left",
+		sizeModel: "38px",
+		weightModel: 400,
+		colorSelect: "gray",
+	},
+	headerPrenom: {
+		textAlign: "left",
+		sizeModel: "38px",
+		weightModel: 400,
+		colorSelect: "gray",
+	},
+	headerTitle: { sizeModel: "38px", weightModel: 400, colorSelect: "gray", textAlign: "left" },
+	headerSubTitle: {
+		sizeModel: "15px",
+		weightModel: 500,
+		colorSelect: "primaryColor",
+		textAlign: "left",
+	},
+	headerContent: { sizeModel: "12px", textAlign: "left" },
+};

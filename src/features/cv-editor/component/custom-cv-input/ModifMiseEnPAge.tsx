@@ -7,6 +7,7 @@ import { TitleSectionLigne } from "./mise-en-page/TitleSectionLigne";
 import { TitleSectionDecorSwitch } from "./mise-en-page/TitleSectionDecorSwitch";
 import { GeneralPhoto } from "./mise-en-page/GeneralPhoto";
 import { GeneralFont } from "./mise-en-page/GeneralFont";
+import { GeneralSecondaryFont } from "./mise-en-page/GeneralSecondaryFont";
 import { FieldNameLayoutGeneral } from "../../utils/fields/fieldNameLayoutGeneral";
 import { GeneralSidebar } from "./mise-en-page/GeneralSidebar";
 import { GeneralColor } from "./GeneralColor";
@@ -34,6 +35,7 @@ export const ModifMiseEnPage = () => {
 				watchLockPhotoSide={watchLockPhotoSide}
 			/>
 			<GeneralFont />
+			<GeneralSecondaryFont />
 			<GeneralSidebar />
 			<div className="grid grid-cols-2 gap-1 items-start">
 				<GeneralMarge watchMarge={watchMarge} />

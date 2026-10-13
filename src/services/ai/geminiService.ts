@@ -7,7 +7,9 @@ import {
 } from "../schemas/cvImportDraft.schema";
 import {
 	buildCvReviewSystemPrompt,
+	CV_REVIEW_EVIDENCE_ABSENT,
 	cvReviewSchema,
+	findUnverifiedImprovements,
 	type CvReview,
 } from "../schemas/cvReview.schema";
 import {
@@ -230,6 +232,8 @@ export class GeminiService {
 
 		const generativeModel = this.jsonModel(options.model ?? DEFAULT_MODEL);
 		let lastReason = "Unknown validation error";
+		/** Meilleure réponse valide au schéma, débarrassée des pistes sans preuve réelle. */
+		let fallback: CvReview | null = null;
 
 		for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
 			const prompt = buildCvReviewSystemPrompt({
@@ -240,9 +244,26 @@ export class GeminiService {
 			const result = await withTransientRetry(() => generativeModel.generateContent(prompt));
 			const outcome = parseJsonWithSchema(result.response.text(), cvReviewSchema);
 
-			if (outcome.ok) return outcome.data;
-			lastReason = outcome.reason;
+			if (!outcome.ok) {
+				lastReason = outcome.reason;
+				continue;
+			}
+
+			// Vérifie que chaque extrait cité existe réellement dans le CV.
+			const unverified = findUnverifiedImprovements(outcome.data, text);
+			if (unverified.length === 0) return outcome.data;
+
+			fallback = {
+				...outcome.data,
+				improvements: outcome.data.improvements.filter((item) => !unverified.includes(item)),
+			};
+			lastReason = `Les extraits suivants (evidence) sont introuvables dans le CV. Recopie-les mot pour mot, ou utilise « ${CV_REVIEW_EVIDENCE_ABSENT} », ou supprime la piste :\n${unverified
+				.map((item) => `- ${item.area} : « ${item.evidence} »`)
+				.join("\n")}`;
 		}
+
+		// Mieux vaut une relecture sans les pistes non prouvées qu’une erreur.
+		if (fallback) return fallback;
 
 		throw new ValidationError(`CV review validation failed after retry: ${lastReason}`);
 	}

@@ -27,7 +27,9 @@ export function defineTemplate(opts: {
 		| "HeaderSidebarOne"
 		| "HeaderSidebarTwo"
 		| "HeaderSplitOne"
-		| "HeaderSplitTwo";
+		| "HeaderSplitTwo"
+		| "HeaderSidebarThree"
+		| "HeaderSplitThree";
 	/** `1` = Section*One ; `2` = Section*Two — réservé aux OneColumnModel (jamais 2 cols). */
 	variant: 1 | 2;
 	pageLayout?: PageLayout;

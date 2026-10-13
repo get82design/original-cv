@@ -3,6 +3,7 @@ import { useFormContext } from "react-hook-form";
 import { GetPrimaryColor } from "@/features/cv-editor/utils/utilsCv/color";
 import type { TemplateLayout } from "@/services/schemas/cvTemplate.schema";
 import type { HeaderChrome } from "../utils/headerLayout";
+import { HeaderSubTitleFont, HeaderTitleFont } from "../utils/roleFont";
 
 interface HeaderContentProps {
 	modelGeneral: TemplateLayout;
@@ -54,10 +55,12 @@ export const HeaderFourContainer = ({
 			>
 				<div className={`min-w-0 flex-1 flex flex-col gap-0 ${chrome.textAlignClass}`}>
 					<div className={nameRowClass}>
-						{nomCompo}
-						{prenomCompo}
+						<HeaderTitleFont>
+							{nomCompo}
+							{prenomCompo}
+						</HeaderTitleFont>
 					</div>
-					{subTitleCompo}
+					<HeaderSubTitleFont>{subTitleCompo}</HeaderSubTitleFont>
 					<div className={`w-full flex flex-col gap-0 ${chrome.textAlignClass}`}>
 						{emailCompo}
 						{phoneCompo}

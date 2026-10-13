@@ -8,7 +8,7 @@ Sources code :
 Config layout / headers UI : `[cv-layout-config.md](./cv-layout-config.md)`.
 
 **Workflow actuel (pré-prod)** : on crée / itère les templates via **seeds** (`defineTemplate` + re-seed), pas via un builder admin.  
-**Admin** `/admin/templates` : flags catalogue seulement (`isActive`, `isPremium`, prix, featured, sort, unlock gifts) — **pas** de création de structure / layout / modules.
+**Admin** `/admin/templates` : flags catalogue seulement (`isActive`, `isPremium`, prix, `stripePriceId`, featured, sort, unlock gifts ; `capabilities` pas encore éditable en admin) — **pas** de création de structure / layout / modules.
 
 ### `variant` (sections)
 
@@ -56,6 +56,8 @@ export const kyotoTokens = defineTokens(
 | `headerSidebarTwoTokenDefaults` | HeaderSidebarTwo | Bilbao, Bruges, Brussels, Copenhagen, Glasgow, Porto                                    |
 | `headerSplitOneTokenDefaults`   | HeaderSplitOne   | Berlin, Bordeaux, Hamburg, Lyon, Munich, Seattle                                        |
 | `headerSplitTwoTokenDefaults`   | HeaderSplitTwo   | Amsterdam, Antwerp, Cologne, Dublin, Ghent, Rotterdam                                   |
+| `headerSidebarThreeTokenDefaults` | HeaderSidebarThree | Seville (premium) |
+| `headerSplitThreeTokenDefaults` | HeaderSplitThree | Valencia (premium) |
 
 
  Oslo : preset HeaderTwo + overrides historiques (`weightSelect: "md"` titre, sous-titre plus gros).  
@@ -72,12 +74,14 @@ Anciens thèmes de test **retirés** : `classique` / `moderne` / `minimal` (fich
 
 | Indicateur                                | Valeur                                                      |
 | ----------------------------------------- | ----------------------------------------------------------- |
-| Templates **actifs** dans `seedTemplates` | **50**                                                      |
-| Premium (`isPremium`) au seed             | **0** (défaut Prisma `false` ; seed ne pose jamais le flag) |
+| Templates **actifs** dans `seedTemplates` | **52**                                                      |
+| Premium (`isPremium`) au seed             | **2** (Valencia, Seville via `PREMIUM_SEED_TEMPLATE_NAMES`) ; prix + `stripePriceId` à poser en admin |
 | Hors seed                                 | —                                                           |
 
 
-Dernière revue : **2026-10-07** (+ **HeaderSidebarTwo** : Brussels / Copenhagen / Glasgow en SideBar claire, blanche, sombre ; Bruges / Porto / Bilbao les trois mêmes en Center).
+Dernière revue : **2026-10-13** (+ **2 premium** : Valencia = `HeaderSplitThree`, Seville = `HeaderSidebarThree` + décor de fin de sidebar `sidebarFooter`). Précédente : 2026-10-07 (`HeaderSidebarTwo`).
+
+**Premium au seed** : `PREMIUM_SEED_TEMPLATE_NAMES` (`cv-template/index.ts`) → `prisma/seed.ts` pose `isPremium: true` (`capabilities` = `null` : toutes les options premium). **Pas de prix ni de `stripePriceId` au seed** : à poser en admin pour qu’ils soient vendables.
 
 ---
 
@@ -89,7 +93,7 @@ Dernière revue : **2026-10-07** (+ **HeaderSidebarTwo** : Brussels / Copenhagen
 | pageLayout             | Nb  | Templates                                                                                                                                                         |
 | ---------------------- | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `OneColumnModel`       | 16  | Austin, Denver, Eindhoven, Geneva, Helsinki, Kyoto, Nara, Oslo, Oxford, Portland, Reykjavik, Seoul, Shenzhen, Stockholm, Tallinn, Zurich                          |
-| `TwoColumnSideBar`     | 17  | 1. Amsterdam, Berlin, Brussels, Chicago, Copenhagen, Dublin, Florence, Frankfurt, Glasgow, Hamburg, Krakow, Lisbon, Rotterdam, Seattle, Singapore, Tokyo, Toronto |
+| `TwoColumnSideBar`     | 19  | Amsterdam, Berlin, Brussels, Chicago, Copenhagen, Dublin, Florence, Frankfurt, Glasgow, Hamburg, Krakow, Lisbon, Rotterdam, Seattle, Seville, Singapore, Tokyo, Toronto, Valencia |
 | `TwoColumnCenter`      | 17  | Antwerp, Barcelona, Bilbao, Bordeaux, Bruges, Budapest, Cologne, Genoa, Ghent, Lyon, Madrid, Milan, Munich, Naples, Porto, Prague, Vienna                         |
 | `OneColumnWithLeftBar` | 0   | —                                                                                                                                                                 |
 
@@ -111,6 +115,8 @@ Dernière revue : **2026-10-07** (+ **HeaderSidebarTwo** : Brussels / Copenhagen
 | `HeaderSidebarTwo` | 6   | Bilbao, Bruges, Brussels, Copenhagen, Glasgow, Porto                                    |
 | `HeaderSplitOne`   | 6   | Berlin, Bordeaux, Hamburg, Lyon, Munich, Seattle                                        |
 | `HeaderSplitTwo`   | 6   | Amsterdam, Antwerp, Cologne, Dublin, Ghent, Rotterdam                                   |
+| `HeaderSidebarThree` | 1   | Seville (premium)                                                                      |
+| `HeaderSplitThree` | 1   | Valencia (premium)                                                                     |
 
 
 ---
@@ -125,8 +131,8 @@ Défaut seed (`sharedLayout`) : `top`. Effet réel surtout en layouts 2 colonnes
 | headerPlacement | Nb  | Templates                                                                                                                                                                                                                            |
 | --------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `top`           | 26  | Austin, Barcelona, Budapest, Chicago*, Denver, Eindhoven, Florence*, Geneva, Helsinki, Krakow*, Kyoto, Lisbon*, Madrid, Nara, Oslo, Oxford, Portland, Prague, Reykjavik, Seoul, Shenzhen, Stockholm, Tallinn, Tokyo*, Vienna, Zurich |
-| `sidebar`       | 12  | Bilbao, Bruges, Brussels, Copenhagen, Frankfurt, Genoa, Glasgow, Milan, Naples, Porto, Singapore, Toronto                                                                                                                            |
-| `split`         | 12  | Amsterdam, Antwerp, Berlin, Bordeaux, Cologne, Dublin, Ghent, Hamburg, Lyon, Munich, Rotterdam, Seattle                                                                                                                              |
+| `sidebar`       | 13  | Bilbao, Bruges, Brussels, Copenhagen, Frankfurt, Genoa, Glasgow, Milan, Naples, Porto, Seville, Singapore, Toronto                                                                                                                            |
+| `split`         | 13  | Amsterdam, Antwerp, Berlin, Bordeaux, Cologne, Dublin, Ghent, Hamburg, Lyon, Munich, Rotterdam, Seattle, Valencia                                                                                                                              |
 
 
  Chicago, Florence, Krakow, Lisbon, Tokyo : `TwoColumnSideBar` + `headerPlacement: "top"` hérité (pas de `sidebar` / `split` explicite).
@@ -190,6 +196,8 @@ Défaut seed (`sharedLayout`) : `top`. Effet réel surtout en layouts 2 colonnes
 | 48  | Bruges     | TwoColumnCenter  | HeaderSidebarTwo | sidebar         | orange-600  | non (sidebar light)          |
 | 49  | Porto      | TwoColumnCenter  | HeaderSidebarTwo | sidebar         | purple-700  | non (sidebar blanche)        |
 | 50  | Bilbao     | TwoColumnCenter  | HeaderSidebarTwo | sidebar         | green-700   | non (sidebar sombre Hamburg) |
+| 51  | Valencia   | TwoColumnSideBar | HeaderSplitThree   | split           | green-600   | **oui** (photo + contacts sidebar, grand nom + pastille) |
+| 52  | Seville    | TwoColumnSideBar | HeaderSidebarThree | sidebar         | teal-600    | **oui** (bandeau couleur, photo à cheval, sidebar claire) |
 
 
 ---

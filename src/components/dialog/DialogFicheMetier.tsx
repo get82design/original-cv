@@ -198,19 +198,20 @@ export const DialogFicheMetier = ({
 							inputClassName="w-full"
 							placeholder="Ex. développeur, infirmier…"
 							onChange={(e) => {
-								if (typeof e.value === "string") {
-									setQuery(e.value);
+								// PrimeReact type e.value as T (hit), alors que la saisie libre envoie un string
+								const next = e.value as string | RomeAppellationHitDto | null;
+								if (typeof next === "string") {
+									setQuery(next);
 									if (selected) setSelected(null);
-									if (e.value.trim().length < 2) {
+									if (next.trim().length < 2) {
 										setDebouncedQ("");
 										setSuggestions([]);
 									}
 									return;
 								}
-								const hit = e.value as RomeAppellationHitDto | null;
-								if (hit?.codeRome) {
-									setSelected(hit);
-									setQuery(hit.appellationLibelle);
+								if (next?.codeRome) {
+									setSelected(next);
+									setQuery(next.appellationLibelle);
 								}
 							}}
 							onSelect={(e) => {

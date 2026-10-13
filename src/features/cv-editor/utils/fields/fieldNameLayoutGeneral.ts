@@ -9,6 +9,7 @@ export enum FieldNameLayoutGeneral {
 	photoSide = "layoutGeneral.layout.photoSide",
 	sidebarSide = "layoutGeneral.layout.sidebarSide",
 	headerPlacement = "layoutGeneral.layout.headerPlacement",
+	sidebarFooter = "layoutGeneral.layout.sidebarFooter",
 	stylePhoto = "layoutGeneral.layout.stylePhoto",
 	lockPhotoSide = "layoutGeneral.layout.lockPhotoSide",
 	titleSection = "layoutGeneral.layout.titleSection",
@@ -29,4 +30,6 @@ export enum FieldNameLayoutGeneral {
 	sectionHeaderNom = "layoutGeneral.defaultStyles.components.sectionHeader.nom",
 	sectionHeaderPrenom = "layoutGeneral.defaultStyles.components.sectionHeader.prenom",
 	fontFamily = "layoutGeneral.layout.typography.fontFamily",
+	secondaryFont = "layoutGeneral.layout.typography.secondaryFont",
+	secondaryFontTargets = "layoutGeneral.layout.typography.secondaryFontTargets",
 }

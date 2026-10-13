@@ -257,6 +257,8 @@ describe("ai.router", () => {
 					{
 						area: "description",
 						priority: "haute",
+						finding: "Aucun résultat chiffré.",
+						evidence: "absent après vérification de toutes les sections",
 						suggestion: "Chiffrer les résultats.",
 					},
 				],

@@ -17,6 +17,7 @@ const catalogSelect = {
 	styleCategory: true,
 	priceCents: true,
 	priceCredits: true,
+	capabilities: true,
 } as const;
 
 /** Champs publics page marketing `/modeles/[slug]` (sans structure lourde). */
@@ -31,6 +32,7 @@ const publicDetailSelect = {
 	styleCategory: true,
 	priceCents: true,
 	priceCredits: true,
+	stripePriceId: true,
 } as const;
 
 export type PublicTemplateDetail = {
@@ -42,6 +44,8 @@ export type PublicTemplateDetail = {
 	styleCategory: TemplateStyleCategory;
 	priceCents: number | null;
 	priceCredits: number | null;
+	/** Premium vendable en € (Price Stripe lié) — le Price lui-même n'est jamais exposé. */
+	isPurchasable: boolean;
 	columns: number;
 };
 
@@ -124,6 +128,11 @@ export class CvTemplateService {
 			styleCategory: template.styleCategory,
 			priceCents: template.priceCents,
 			priceCredits: template.priceCredits,
+			isPurchasable:
+				template.isPremium &&
+				template.stripePriceId != null &&
+				template.priceCents != null &&
+				template.priceCents > 0,
 			columns: columnsFromStructure(template.structure),
 		};
 	}

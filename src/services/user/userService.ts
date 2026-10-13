@@ -1,18 +1,15 @@
+import { createHash, randomBytes } from "node:crypto";
 import { hash } from "bcrypt";
 import type { User } from "../../../generated/prisma/client";
 import { PlanRole } from "../../../generated/prisma/enums";
 import { prisma } from "../../../lib/prisma";
-import { ConflictError, NotFoundError, ValidationError } from "../errors";
-import type { UpdateUserInput } from "../schemas/user.schema";
-import { createHash, randomBytes } from "node:crypto";
-import { sendPasswordResetEmail } from "../mail/mailService";
 import { templateAccessService } from "../commons/templateAccessService";
-import {
-	assertCvDailyDownloadLimit,
-	getCvDownloadGuardStatus,
-} from "./downloadGuards";
+import { ConflictError, NotFoundError, ValidationError } from "../errors";
+import { sendPasswordResetEmail } from "../mail/mailService";
+import type { UpdateUserInput } from "../schemas/user.schema";
 import { getPreviewStorage } from "../storage/previewStorage";
 import { DELETE_ACCOUNT_CONFIRMATION } from "./deleteAccount.constants";
+import { assertCvDailyDownloadLimit, getCvDownloadGuardStatus } from "./downloadGuards";
 
 /** Raisons de cadeau free download — one-shot par user */
 export const FREE_DOWNLOAD_GRANT_REASONS = [
@@ -64,9 +61,7 @@ export class UserService {
 			data: {
 				...(data.name !== undefined ? { name: data.name } : {}),
 				...(data.image !== undefined ? { image: data.image } : {}),
-				...(data.hideCvOnboarding !== undefined
-					? { hideCvOnboarding: data.hideCvOnboarding }
-					: {}),
+				...(data.hideCvOnboarding !== undefined ? { hideCvOnboarding: data.hideCvOnboarding } : {}),
 			},
 		});
 	}
@@ -88,7 +83,7 @@ export class UserService {
 	}
 
 	/** Statut pour la modal de téléchargement (+ garde-fous si cvId fourni) */
-	async getDownloadStatus(id: string, options?: { cvId?: string }) {
+	async getDownloadStatus(id: string, options?: { cvId?: string | undefined }) {
 		const user = await this.findById(id);
 		const base = {
 			freeDownloadsRemaining: user.freeDownloadsRemaining,
@@ -116,9 +111,9 @@ export class UserService {
 	async consumeFreeDownload(
 		id: string,
 		meta?: {
-			cvId?: string;
-			templateId?: string;
-			primaryColorName?: string;
+			cvId?: string | undefined;
+			templateId?: string | undefined;
+			primaryColorName?: string | undefined;
 		},
 	) {
 		const user = await this.findById(id);
@@ -156,9 +151,9 @@ export class UserService {
 	async consumePaidDownload(
 		id: string,
 		meta?: {
-			cvId?: string;
-			templateId?: string;
-			primaryColorName?: string;
+			cvId?: string | undefined;
+			templateId?: string | undefined;
+			primaryColorName?: string | undefined;
 		},
 	) {
 		const user = await this.findById(id);
@@ -195,7 +190,7 @@ export class UserService {
 	/** Premium template : unlock requis avant export. */
 	private async assertPremiumDownloadAllowed(
 		userId: string,
-		meta?: { cvId?: string; templateId?: string },
+		meta?: { cvId?: string | undefined; templateId?: string | undefined },
 	) {
 		let templateId = meta?.templateId;
 		if (!templateId && meta?.cvId) {
@@ -427,7 +422,7 @@ export class UserService {
 	 */
 	async deleteAccount(userId: string, confirmation: string) {
 		if (confirmation.trim() !== DELETE_ACCOUNT_CONFIRMATION) {
-			throw new ValidationError('Pour confirmer, saisissez exactement « SUPPRIMER ».');
+			throw new ValidationError("Pour confirmer, saisissez exactement « SUPPRIMER ».");
 		}
 
 		const user = await this.findById(userId);

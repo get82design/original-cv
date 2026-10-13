@@ -2,8 +2,8 @@ import type { Prisma } from "../../../generated/prisma/client";
 import { Prisma as PrismaNS } from "../../../generated/prisma/client";
 import type { TemplateStyleCategory } from "../../../generated/prisma/enums";
 import { prisma } from "../../../lib/prisma";
-import { NotFoundError, ValidationError } from "../errors";
 import { parseUnlockGifts, type TemplateUnlockGifts } from "../commons/templateAccess";
+import { NotFoundError, ValidationError } from "../errors";
 
 export type AdminTemplateListItem = {
 	id: string;
@@ -12,6 +12,7 @@ export type AdminTemplateListItem = {
 	isPremium: boolean;
 	priceCents: number | null;
 	priceCredits: number | null;
+	stripePriceId: string | null;
 	isFeatured: boolean;
 	styleCategory: TemplateStyleCategory;
 	sortOrder: number;
@@ -32,6 +33,8 @@ export type AdminTemplateCatalogPatch = {
 	isPremium?: boolean | undefined;
 	priceCents?: number | null | undefined;
 	priceCredits?: number | null | undefined;
+	/** null ou vide = retirer le lien Stripe */
+	stripePriceId?: string | null | undefined;
 	isFeatured?: boolean | undefined;
 	styleCategory?: TemplateStyleCategory | undefined;
 	sortOrder?: number | undefined;
@@ -46,6 +49,7 @@ const catalogSelect = {
 	isPremium: true,
 	priceCents: true,
 	priceCredits: true,
+	stripePriceId: true,
 	isFeatured: true,
 	styleCategory: true,
 	sortOrder: true,
@@ -65,6 +69,7 @@ function toListItem(t: {
 	isPremium: boolean;
 	priceCents: number | null;
 	priceCredits: number | null;
+	stripePriceId: string | null;
 	isFeatured: boolean;
 	styleCategory: TemplateStyleCategory;
 	sortOrder: number;
@@ -78,6 +83,7 @@ function toListItem(t: {
 		isPremium: t.isPremium,
 		priceCents: t.priceCents,
 		priceCredits: t.priceCredits,
+		stripePriceId: t.stripePriceId,
 		isFeatured: t.isFeatured,
 		styleCategory: t.styleCategory,
 		sortOrder: t.sortOrder,
@@ -157,6 +163,7 @@ export class AdminTemplateService {
 		const hasIsPremium = typeof patch.isPremium === "boolean";
 		const hasPrice = patch.priceCents !== undefined;
 		const hasPriceCredits = patch.priceCredits !== undefined;
+		const hasStripePrice = patch.stripePriceId !== undefined;
 		const hasFeatured = typeof patch.isFeatured === "boolean";
 		const hasStyle = typeof patch.styleCategory === "string";
 		const hasSort = typeof patch.sortOrder === "number";
@@ -167,6 +174,7 @@ export class AdminTemplateService {
 			!hasIsPremium &&
 			!hasPrice &&
 			!hasPriceCredits &&
+			!hasStripePrice &&
 			!hasFeatured &&
 			!hasStyle &&
 			!hasSort &&
@@ -195,6 +203,7 @@ export class AdminTemplateService {
 		if (hasIsPremium) data.isPremium = patch.isPremium!;
 		if (hasPrice) data.priceCents = patch.priceCents ?? null;
 		if (hasPriceCredits) data.priceCredits = patch.priceCredits ?? null;
+		if (hasStripePrice) data.stripePriceId = patch.stripePriceId?.trim() || null;
 		if (hasFeatured) data.isFeatured = patch.isFeatured!;
 		if (hasStyle) data.styleCategory = patch.styleCategory!;
 		if (hasSort) data.sortOrder = patch.sortOrder!;

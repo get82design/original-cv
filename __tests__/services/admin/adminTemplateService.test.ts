@@ -44,6 +44,20 @@ describe("adminTemplateService", () => {
 		expect(updated.styleCategory).toBe(TemplateStyleCategory.CREATIVE);
 	});
 
+	it("updateCatalog lie puis délie le Price Stripe", async () => {
+		const template = await createTestTemplate();
+
+		const linked = await adminTemplateService.updateCatalog(template.id, {
+			stripePriceId: "  price_abc  ",
+		});
+		expect(linked.stripePriceId).toBe("price_abc");
+
+		const unlinked = await adminTemplateService.updateCatalog(template.id, {
+			stripePriceId: "   ",
+		});
+		expect(unlinked.stripePriceId).toBeNull();
+	});
+
 	it("updateCatalog rejects empty patch", async () => {
 		const template = await createTestTemplate();
 		await expect(adminTemplateService.updateCatalog(template.id, {})).rejects.toBeInstanceOf(

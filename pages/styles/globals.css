@@ -427,6 +427,14 @@ html.dark #panel-modif-cv.cv-modif-tabview {
         width: 1.75rem;
     }
 
+    /* Croix « vider » : centrée sur la hauteur compacte (le thème la place avec un margin-top fixe). */
+    .p-dropdown-clear-icon {
+        display: block;
+        top: 50%;
+        margin-top: 0;
+        transform: translateY(-50%);
+    }
+
     .p-dropdown-panel {
         .p-dropdown-items {
             padding: 0.25rem 0;
@@ -1584,15 +1592,24 @@ html.dark .admin-user-actions-panel.p-panel .p-panel-content {
     color: #f4f4f5;
 }
 
-/* Admin user actions — InputNumber light & dark */
-.admin-user-actions .p-inputnumber .p-inputtext {
+/* Admin user actions — InputText / InputNumber light & dark */
+.admin-user-actions .p-inputtext {
     background: #ffffff;
     color: #18181b;
     border-color: #d4d4d8;
 }
 
-.admin-user-actions .p-inputnumber .p-inputtext:enabled:hover {
+.admin-user-actions .p-inputtext:enabled:hover {
     border-color: #a1a1aa;
+}
+
+.admin-user-actions .p-inputtext:enabled:focus {
+    border-color: #71717a;
+    box-shadow: none;
+}
+
+.admin-user-actions .p-inputtext::placeholder {
+    color: #a1a1aa;
 }
 
 .admin-user-actions .p-inputnumber .p-button.admin-inputnumber-btn {
@@ -1613,14 +1630,23 @@ html.dark .admin-user-actions-panel.p-panel .p-panel-content {
     border-color: #a1a1aa;
 }
 
-html.dark .admin-user-actions .p-inputnumber .p-inputtext {
+html.dark .admin-user-actions .p-inputtext {
     background: #18181b;
     color: #f4f4f5;
     border-color: #3f3f46;
 }
 
-html.dark .admin-user-actions .p-inputnumber .p-inputtext:enabled:hover {
+html.dark .admin-user-actions .p-inputtext:enabled:hover {
     border-color: #52525b;
+}
+
+html.dark .admin-user-actions .p-inputtext:enabled:focus {
+    border-color: #71717a;
+    box-shadow: none;
+}
+
+html.dark .admin-user-actions .p-inputtext::placeholder {
+    color: #71717a;
 }
 
 html.dark .admin-user-actions .p-inputnumber .p-button.admin-inputnumber-btn {

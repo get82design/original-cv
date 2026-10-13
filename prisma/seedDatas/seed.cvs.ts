@@ -786,6 +786,8 @@ export async function buildCvClaraDelorme(userId: string, templateId: string) {
 		email: "clara.delorme@email.com",
 		phone: "06 78 90 12 34",
 		location: "Paris, France",
+		drivingLicenses: [],
+		hasVehicle: false,
 		stats: [...demoStats],
 	});
 }

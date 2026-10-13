@@ -1,5 +1,6 @@
 // src/services/cv/cvSaveService.ts
 import { prisma } from "../../../lib/prisma";
+import { templateAccessService } from "../commons/templateAccessService";
 import { compactActiveOrders } from "../../utils/moduleOrder";
 import { validateTimeline } from "../../utils/validateTimeline";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
@@ -11,6 +12,18 @@ import { extractPrimaryColorName } from "./extractPrimaryColorName";
 
 export class CvSaveService {
 	async save(userId: string, input: CvSaveInput) {
+		// Options premium : contrôlées sur le layout envoyé, ou sur celui déjà stocké si le client
+		// ne le renvoie pas (changement de template sans layoutGeneral).
+		let layoutToCheck: unknown = input.layoutGeneral;
+		if (layoutToCheck === undefined && input.cvId) {
+			const stored = await prisma.cV.findFirst({
+				where: { id: input.cvId, userId },
+				select: { layoutGeneral: true },
+			});
+			layoutToCheck = stored?.layoutGeneral;
+		}
+		await templateAccessService.assertLayoutAllowed(input.templateId, layoutToCheck);
+
 		const cvId = await prisma.$transaction(async (tx) => {
 			// ——— 1. CV ———
 			let id = input.cvId;

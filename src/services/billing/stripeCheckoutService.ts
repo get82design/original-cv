@@ -1,6 +1,8 @@
 import type Stripe from "stripe";
 import { prisma } from "../../../lib/prisma";
-import { NotFoundError, ValidationError } from "../errors";
+import { parseUnlockGifts } from "../commons/templateAccess";
+import { unlockGrantReason } from "../commons/unlockedTemplateService";
+import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import { getStripe } from "./stripeClient";
 
 export type PurchasableCreditPack = {
@@ -19,6 +21,18 @@ export type FulfillPaidPackInput = {
 	paidPriceId: string;
 	customerId?: string | null | undefined;
 	/** amount_total Stripe ; à défaut, le prix d'affichage du pack */
+	amountCents?: number | null | undefined;
+	paymentIntentId?: string | null | undefined;
+	currency?: string | null | undefined;
+};
+
+export type FulfillPaidTemplateInput = {
+	stripeSessionId: string;
+	userId: string;
+	templateId: string;
+	paidPriceId: string;
+	customerId?: string | null | undefined;
+	/** amount_total Stripe ; à défaut, le prix catalogue du template */
 	amountCents?: number | null | undefined;
 	paymentIntentId?: string | null | undefined;
 	currency?: string | null | undefined;
@@ -52,6 +66,9 @@ export type StripeBillingClient = {
 		constructEvent: (payload: Buffer, header: string, secret: string) => Stripe.Event;
 	};
 };
+
+/** Chemin relatif interne seulement (pas de //, pas de query) : évite une redirection ouverte. */
+export const SAFE_RETURN_PATH = /^\/(?!\/)[\w\-/]{0,199}$/;
 
 const SETTLED_STATUSES = ["PAID", "REFUNDED", "PARTIALLY_REFUNDED"] as const;
 
@@ -128,18 +145,7 @@ export class StripeCheckoutService {
 		if (!user) throw new NotFoundError("Utilisateur", userId);
 
 		const stripe = this.stripeFactory();
-		let customerId = user.customerId;
-		if (!customerId) {
-			const customer = await stripe.customers.create({
-				email: user.email,
-				metadata: { userId: user.id },
-			});
-			customerId = customer.id;
-			await prisma.user.update({
-				where: { id: user.id },
-				data: { customerId },
-			});
-		}
+		const customerId = await this.ensureCustomerId(stripe, user);
 
 		const base = appBaseUrl();
 		const session = await stripe.checkout.sessions.create({
@@ -172,6 +178,224 @@ export class StripeCheckoutService {
 		});
 
 		return { url: session.url };
+	}
+
+	/** Client Stripe rattaché au compte (créé au premier achat). */
+	private async ensureCustomerId(
+		stripe: StripeBillingClient,
+		user: { id: string; email: string; customerId: string | null },
+	): Promise<string> {
+		if (user.customerId) return user.customerId;
+		const customer = await stripe.customers.create({
+			email: user.email,
+			metadata: { userId: user.id },
+		});
+		await prisma.user.update({
+			where: { id: user.id },
+			data: { customerId: customer.id },
+		});
+		return customer.id;
+	}
+
+	/** Ouvre un Checkout hébergé pour débloquer un template premium (prix unique, compte connecté). */
+	async createTemplateUnlockCheckout(
+		userId: string,
+		templateId: string,
+		returnPath?: string,
+	): Promise<{ url: string }> {
+		if (returnPath !== undefined && !SAFE_RETURN_PATH.test(returnPath)) {
+			throw new ValidationError("Chemin de retour invalide");
+		}
+		const template = await prisma.cVTemplate.findUnique({
+			where: { id: templateId },
+			select: {
+				id: true,
+				name: true,
+				slug: true,
+				isActive: true,
+				isPremium: true,
+				priceCents: true,
+				stripePriceId: true,
+				unlockGifts: true,
+			},
+		});
+		if (!template?.isActive || !template.isPremium) {
+			throw new ValidationError("Ce modèle n'est pas disponible à l'achat");
+		}
+		if (!template.stripePriceId || !template.priceCents || template.priceCents < 1) {
+			throw new ValidationError("Ce modèle n'est pas encore en vente");
+		}
+
+		const user = await prisma.user.findUnique({ where: { id: userId } });
+		if (!user) throw new NotFoundError("Utilisateur", userId);
+
+		const already = await prisma.unlockedTemplate.findUnique({
+			where: { userId_templateId: { userId, templateId } },
+			select: { id: true },
+		});
+		if (already) {
+			throw new ConflictError("TEMPLATE_ALREADY_UNLOCKED", "Template already unlocked");
+		}
+
+		const stripe = this.stripeFactory();
+		const customerId = await this.ensureCustomerId(stripe, user);
+		const gifts = parseUnlockGifts(template.unlockGifts);
+
+		const base = appBaseUrl();
+		const backPath = returnPath ?? `/modeles/${template.slug}`;
+		const session = await stripe.checkout.sessions.create({
+			mode: "payment",
+			customer: customerId,
+			client_reference_id: user.id,
+			line_items: [{ price: template.stripePriceId, quantity: 1 }],
+			metadata: { userId: user.id, templateId: template.id },
+			success_url: `${base}${backPath}?checkout=success`,
+			cancel_url: `${base}${backPath}?checkout=cancel`,
+		});
+		if (!session.id || !session.url) {
+			throw new ValidationError("Impossible d'ouvrir le paiement");
+		}
+
+		await prisma.order.create({
+			data: {
+				userId: user.id,
+				status: "PENDING",
+				kind: "TEMPLATE_UNLOCK",
+				templateId: template.id,
+				productLabel: template.name,
+				amountCents: template.priceCents,
+				currency: "eur",
+				stripeSessionId: session.id,
+				stripePriceId: template.stripePriceId,
+				downloadCredits: gifts?.downloadCredits ?? 0,
+				freeDownloads: gifts?.freeDownloads ?? 0,
+			},
+		});
+
+		return { url: session.url };
+	}
+
+	/**
+	 * Passe la commande en payée et débloque le template une seule fois, avec ses cadeaux.
+	 * Le prix payé doit être celui du template. Déjà débloqué (cadeau admin, double achat) :
+	 * la commande est payée mais aucun cadeau n'est redonné.
+	 */
+	async fulfillPaidTemplateSession(
+		input: FulfillPaidTemplateInput,
+	): Promise<{ alreadyFulfilled: boolean }> {
+		const sessionId = input.stripeSessionId.trim();
+		if (!sessionId) {
+			throw new ValidationError("Session Stripe manquante");
+		}
+
+		const template = await prisma.cVTemplate.findUnique({
+			where: { id: input.templateId },
+			select: { id: true, name: true, priceCents: true, stripePriceId: true, unlockGifts: true },
+		});
+		if (!template) throw new NotFoundError("CV_TEMPLATE", input.templateId);
+		if (!template.stripePriceId || template.stripePriceId !== input.paidPriceId) {
+			throw new ValidationError("Le prix payé ne correspond pas au modèle");
+		}
+
+		const user = await prisma.user.findUnique({
+			where: { id: input.userId },
+			select: { id: true, customerId: true },
+		});
+		if (!user) throw new NotFoundError("Utilisateur", input.userId);
+
+		const customerId = input.customerId?.trim() || null;
+		const amountCents =
+			input.amountCents != null && input.amountCents >= 0
+				? input.amountCents
+				: (template.priceCents ?? 0);
+		const paymentIntentId = input.paymentIntentId?.trim() || null;
+		const currency = input.currency?.trim() || "eur";
+		const gifts = parseUnlockGifts(template.unlockGifts);
+
+		try {
+			const outcome = await prisma.$transaction(async (tx) => {
+				const existing = await tx.order.findUnique({ where: { stripeSessionId: sessionId } });
+				if (existing && isSettledStatus(existing.status)) {
+					return "already" as const;
+				}
+				if (existing?.templateId && existing.templateId !== template.id) {
+					throw new ValidationError("Le modèle payé ne correspond pas à la commande");
+				}
+
+				const alreadyUnlocked = await tx.unlockedTemplate.findUnique({
+					where: { userId_templateId: { userId: user.id, templateId: template.id } },
+					select: { id: true },
+				});
+				const freeGift = alreadyUnlocked ? 0 : (gifts?.freeDownloads ?? 0);
+				const creditGift = alreadyUnlocked ? 0 : (gifts?.downloadCredits ?? 0);
+
+				const paidData = {
+					status: "PAID" as const,
+					amountCents,
+					currency,
+					stripePriceId: input.paidPriceId,
+					downloadCredits: creditGift,
+					freeDownloads: freeGift,
+					paidAt: new Date(),
+					...(paymentIntentId ? { stripePaymentIntentId: paymentIntentId } : {}),
+				};
+
+				if (existing) {
+					const updated = await tx.order.updateMany({
+						where: { id: existing.id, status: { in: ["PENDING", "EXPIRED"] } },
+						data: paidData,
+					});
+					if (updated.count === 0) return "already" as const;
+				} else {
+					await tx.order.create({
+						data: {
+							...paidData,
+							userId: user.id,
+							kind: "TEMPLATE_UNLOCK",
+							templateId: template.id,
+							productLabel: template.name,
+							stripeSessionId: sessionId,
+						},
+					});
+				}
+
+				if (!alreadyUnlocked) {
+					await tx.unlockedTemplate.create({
+						data: { userId: user.id, templateId: template.id, method: "STRIPE" },
+					});
+				}
+
+				if (creditGift > 0 || freeGift > 0 || (!user.customerId && customerId)) {
+					await tx.user.update({
+						where: { id: user.id },
+						data: {
+							...(creditGift > 0 ? { downloadCredits: { increment: creditGift } } : {}),
+							...(freeGift > 0 ? { freeDownloadsRemaining: { increment: freeGift } } : {}),
+							...(!user.customerId && customerId ? { customerId } : {}),
+						},
+					});
+				}
+
+				if (freeGift > 0) {
+					await tx.downloadGrant.create({
+						data: {
+							userId: user.id,
+							reason: unlockGrantReason(template.id),
+							amount: freeGift,
+						},
+					});
+				}
+
+				return "unlocked" as const;
+			});
+			return { alreadyFulfilled: outcome === "already" };
+		} catch (err) {
+			if (err instanceof ValidationError) throw err;
+			if (!isUniqueConstraint(err)) throw err;
+			const existing = await prisma.order.findUnique({ where: { stripeSessionId: sessionId } });
+			if (existing && isSettledStatus(existing.status)) return { alreadyFulfilled: true };
+			throw err;
+		}
 	}
 
 	/**
@@ -347,7 +571,17 @@ export class StripeCheckoutService {
 					freeReclaimed: freeToTake,
 				},
 			});
-			if (won.count !== 1 || !user) return;
+			if (won.count !== 1) return;
+
+			// Remboursement intégral d'un unlock : on retire l'accès acquis par ce paiement
+			// (un unlock cadeau / crédits préexistant n'est pas touché).
+			if (current.kind === "TEMPLATE_UNLOCK" && current.templateId && current.userId) {
+				await tx.unlockedTemplate.deleteMany({
+					where: { userId: current.userId, templateId: current.templateId, method: "STRIPE" },
+				});
+			}
+
+			if (!user) return;
 			if (creditsToTake === 0 && freeToTake === 0) return;
 
 			await tx.user.update({
@@ -418,7 +652,8 @@ export class StripeCheckoutService {
 
 		const userId = session.metadata?.userId?.trim();
 		const creditPackId = session.metadata?.creditPackId?.trim();
-		if (!session.id || !userId || !creditPackId) {
+		const templateId = session.metadata?.templateId?.trim();
+		if (!session.id || !userId || (!creditPackId && !templateId)) {
 			throw new ValidationError("Session Stripe incomplète");
 		}
 
@@ -431,16 +666,18 @@ export class StripeCheckoutService {
 			throw new ValidationError("Prix Stripe manquant sur la session");
 		}
 
-		const result = await this.fulfillPaidPackSession({
+		const common = {
 			stripeSessionId: session.id,
 			userId,
-			creditPackId,
 			paidPriceId,
 			customerId: customerIdFromSession(full),
 			amountCents: typeof full.amount_total === "number" ? full.amount_total : null,
 			paymentIntentId: paymentIntentIdFromSession(full),
 			currency: full.currency,
-		});
+		};
+		const result = templateId
+			? await this.fulfillPaidTemplateSession({ ...common, templateId })
+			: await this.fulfillPaidPackSession({ ...common, creditPackId: creditPackId as string });
 		return { ignored: false, alreadyFulfilled: result.alreadyFulfilled };
 	}
 }

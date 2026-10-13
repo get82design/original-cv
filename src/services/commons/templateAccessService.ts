@@ -9,6 +9,11 @@ import {
 	reasonCannotUseTemplate,
 	type TemplateAccessFields,
 } from "./templateAccess";
+import {
+	findLockedOptions,
+	getTemplateCapabilities,
+	lockedOptionsMessage,
+} from "./premiumOptions";
 import { unlockedTemplateService } from "./unlockedTemplateService";
 
 export class TemplateAccessService {
@@ -48,6 +53,26 @@ export class TemplateAccessService {
 		const reason = reasonCannotDownloadTemplate(template, { hasUnlock });
 		if (reason === "PREMIUM_LOCKED") {
 			throw new ForbiddenError("TEMPLATE_PREMIUM_LOCKED", denialMessage(reason));
+		}
+	}
+
+	/**
+	 * Options premium du layoutGeneral : refusées si le template ne les autorise pas
+	 * (template gratuit, ou premium dont `capabilities` ne les liste pas).
+	 * `layoutGeneral` absent = rien à contrôler.
+	 */
+	async assertLayoutAllowed(templateId: string, layoutGeneral: unknown): Promise<void> {
+		if (layoutGeneral === undefined || layoutGeneral === null) return;
+		const template = await prisma.cVTemplate.findUnique({
+			where: { id: templateId },
+			select: { isPremium: true, capabilities: true },
+		});
+		if (!template) {
+			throw new NotFoundError("CV_TEMPLATE", templateId);
+		}
+		const locked = findLockedOptions(layoutGeneral, getTemplateCapabilities(template));
+		if (locked.length > 0) {
+			throw new ForbiddenError("OPTION_PREMIUM_LOCKED", lockedOptionsMessage(locked));
 		}
 	}
 

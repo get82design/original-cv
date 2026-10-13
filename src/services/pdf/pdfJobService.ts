@@ -48,6 +48,7 @@ export class PdfJobService {
 				title: true,
 				templateId: true,
 				primaryColorName: true,
+				layoutGeneral: true,
 			},
 		});
 		if (!cv) {
@@ -55,6 +56,7 @@ export class PdfJobService {
 		}
 
 		await templateAccessService.assertCanDownloadTemplate(userId, cv.templateId);
+		await templateAccessService.assertLayoutAllowed(cv.templateId, cv.layoutGeneral);
 		await assertCvDailyDownloadLimit(userId, cvId);
 
 		const user = await prisma.user.findUnique({

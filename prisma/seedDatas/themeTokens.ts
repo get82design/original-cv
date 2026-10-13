@@ -2,8 +2,10 @@ import {
 	headerFourTokenDefaults,
 	headerOneTokenDefaults,
 	headerSidebarOneTokenDefaults,
+	headerSidebarThreeTokenDefaults,
 	headerSidebarTwoTokenDefaults,
 	headerSplitOneTokenDefaults,
+	headerSplitThreeTokenDefaults,
 	headerSplitTwoTokenDefaults,
 	headerThreeTokenDefaults,
 	headerTwoTokenDefaults,
@@ -454,4 +456,14 @@ export const portoTokens = defineTokens(
 /** Bilbao — HeaderSidebarTwo Center, sidebar sombre type Hamburg. */
 export const bilbaoTokens = defineTokens(
 	mergeTokenOverrides(headerSidebarTwoTokenDefaults, denseBody),
+);
+
+/** Seville — HeaderSidebarThree (bandeau couleur en sidebar) + corps dense. */
+export const sevilleTokens = defineTokens(
+	mergeTokenOverrides(headerSidebarThreeTokenDefaults, denseBody),
+);
+
+/** Valencia — HeaderSplitThree (grand nom + pastille) + corps dense. */
+export const valenciaTokens = defineTokens(
+	mergeTokenOverrides(headerSplitThreeTokenDefaults, denseBody),
 );

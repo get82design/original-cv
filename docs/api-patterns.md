@@ -63,7 +63,7 @@ Assemblage : `server/api/root.ts` → type `AppRouter`.
 | Entités `profile*` | `profileExperience`, … | Contenu vivier |
 | Catalogues | `skillBase`, `competenceBase`, `tagBase` | Libellés partagés |
 | IA | `ai` | Import, review, rewrite… — quotas serveur |
-| Billing | `billing` | Packs Stripe (Checkout, compte connecté) |
+| Billing | `billing` | Packs Stripe et unlock template € (Checkout, compte connecté) |
 | Admin | `admin` | `adminProcedure` uniquement |
 
 Nouvelle ressource → schema Zod + service + router mince + enregistrement dans `root.ts` + **test**.

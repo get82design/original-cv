@@ -1,24 +1,39 @@
 import {
+	Amatic_SC,
+	Bricolage_Grotesque,
+	Caveat,
+	Cinzel,
 	Cormorant_Garamond,
+	Dancing_Script,
 	DM_Sans,
 	EB_Garamond,
+	Fraunces,
+	Great_Vibes,
 	IBM_Plex_Sans,
 	Inter,
+	Josefin_Sans,
 	Lato,
 	Libre_Baskerville,
 	Lora,
+	Marcellus,
 	Merriweather,
 	Montserrat,
 	Mulish,
 	Nunito_Sans,
 	Open_Sans,
+	Oswald,
 	Playfair_Display,
 	Poppins,
 	Raleway,
 	Roboto,
+	Satisfy,
+	Shadows_Into_Light,
 	Source_Sans_3,
 	Source_Serif_4,
+	Syne,
+	Unbounded,
 	Work_Sans,
+	Yeseva_One,
 } from "next/font/google";
 
 export const fontInter = Inter({
@@ -145,5 +160,103 @@ export const fontCormorantGaramond = Cormorant_Garamond({
 	subsets: ["latin"],
 	weight: ["400", "500", "600", "700"],
 	variable: "--font-cormorantGaramond",
+	display: "swap",
+});
+
+// Polices « originales » : deuxième police (option premium), voir SECONDARY_FONT_CATALOG.
+export const fontFraunces = Fraunces({
+	subsets: ["latin"],
+	variable: "--font-fraunces",
+	display: "swap",
+});
+
+export const fontSyne = Syne({
+	subsets: ["latin"],
+	variable: "--font-syne",
+	display: "swap",
+});
+
+export const fontBricolage = Bricolage_Grotesque({
+	subsets: ["latin"],
+	variable: "--font-bricolage",
+	display: "swap",
+});
+
+export const fontCinzel = Cinzel({
+	subsets: ["latin"],
+	variable: "--font-cinzel",
+	display: "swap",
+});
+
+export const fontCaveat = Caveat({
+	subsets: ["latin"],
+	variable: "--font-caveat",
+	display: "swap",
+});
+
+// Manuscrites et titrages originaux (deuxième police, option premium).
+export const fontDancingScript = Dancing_Script({
+	subsets: ["latin"],
+	variable: "--font-dancingScript",
+	display: "swap",
+});
+
+export const fontGreatVibes = Great_Vibes({
+	subsets: ["latin"],
+	weight: "400",
+	variable: "--font-greatVibes",
+	display: "swap",
+});
+
+export const fontSatisfy = Satisfy({
+	subsets: ["latin"],
+	weight: "400",
+	variable: "--font-satisfy",
+	display: "swap",
+});
+
+export const fontAmaticSc = Amatic_SC({
+	subsets: ["latin"],
+	weight: ["400", "700"],
+	variable: "--font-amaticSc",
+	display: "swap",
+});
+
+export const fontShadowsIntoLight = Shadows_Into_Light({
+	subsets: ["latin"],
+	weight: "400",
+	variable: "--font-shadowsIntoLight",
+	display: "swap",
+});
+
+export const fontYesevaOne = Yeseva_One({
+	subsets: ["latin"],
+	weight: "400",
+	variable: "--font-yesevaOne",
+	display: "swap",
+});
+
+export const fontMarcellus = Marcellus({
+	subsets: ["latin"],
+	weight: "400",
+	variable: "--font-marcellus",
+	display: "swap",
+});
+
+export const fontJosefinSans = Josefin_Sans({
+	subsets: ["latin"],
+	variable: "--font-josefinSans",
+	display: "swap",
+});
+
+export const fontUnbounded = Unbounded({
+	subsets: ["latin"],
+	variable: "--font-unbounded",
+	display: "swap",
+});
+
+export const fontOswald = Oswald({
+	subsets: ["latin"],
+	variable: "--font-oswald",
 	display: "swap",
 });

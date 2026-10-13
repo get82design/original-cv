@@ -43,10 +43,11 @@ export const ProfileCreditPacks = () => {
 		if (flag === "success") {
 			void utils.user.getDownloadStatus.invalidate();
 			void utils.billing.listPurchasablePacks.invalidate();
+			void utils.unlockedTemplate.findAll.invalidate();
 			toast.current?.show({
 				severity: "success",
 				summary: "Paiement reçu",
-				detail: "Vos crédits seront ajoutés dans un instant.",
+				detail: "Votre achat sera pris en compte dans un instant.",
 				life: 4000,
 			});
 		} else {

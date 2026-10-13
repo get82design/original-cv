@@ -60,6 +60,9 @@ export const TEMPLATE_STYLE_BY_NAME: Record<string, TemplateStyleCategory> = {
 	Bruges: TemplateStyleCategory.BOLD,
 	Porto: TemplateStyleCategory.BOLD,
 	Bilbao: TemplateStyleCategory.BOLD,
+	// Premium
+	Valencia: TemplateStyleCategory.CREATIVE,
+	Seville: TemplateStyleCategory.PROFESSIONAL,
 };
 
 export function styleCategoryForTemplateName(name: string): TemplateStyleCategory {

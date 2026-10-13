@@ -65,6 +65,8 @@ Registre unifié (`HeaderRegister`) : chaque clé = `{ kind: "mono", Component }
 | `HeaderSidebarTwo` | mono | Colonne : photo → nom → intitulé → contacts | `sidebar` (Bilbao, Bruges, Brussels, Copenhagen, Glasgow, Porto) |
 | `HeaderSplitOne` | **split** | Sidebar : photo + contacts · Main : nom/prénom + intitulé + trait | **`split`** (Berlin) |
 | `HeaderSplitTwo` | **split** | Sidebar : photo seule · Main : nom/prénom + intitulé + trait + contacts | **`split`** (Amsterdam, Rotterdam, Dublin, Antwerp, Cologne, Ghent) |
+| `HeaderSidebarThree` | mono | Colonne : bandeau couleur pleine largeur de colonne (nom blanc, bas bombé, fond élargi + masqué, annule le padding de colonne) → photo cerclée à cheval → intitulé → contacts | `sidebar` (Seville, premium) |
+| `HeaderSplitThree` | **split** | Sidebar : photo sur formes décoratives (cercles) + contacts · Main : grand nom + intitulé en pastille ajustée au texte (largeur mesurée ligne par ligne, `SubTitlePill`) | **`split`** (Valencia, premium) |
 
 Helpers :
 
@@ -84,8 +86,20 @@ Ainsi un mismatch seed (clé mono + `split`, ex. `HeaderSidebarOne`) ne casse pa
 | `sidebarTheme` | Fond + fg de la **colonne 0** (2 cols) via CSS token — omis = pas de fond teinté |
 | `marge` / `space` | Padding page / espacement sections |
 | `pageAccent` | Ex. `leftBand` → dégradé fond page |
+| `sidebarFooter` | `boolean` (défaut `false`) — décor de fin de CV en bas de la **sidebar**, **dernière page seulement** (`SidebarFooterShape` : fond foncé creusé par un arc de la couleur de la colonne). `TwoColumnSideBar` uniquement. Réserve `SIDEBAR_FOOTER_HEIGHT_PX` (96) dans la pagination de la colonne 0 (toutes pages). Seville |
 | `titleSection.*` | Style des titres de sections |
-| `typography` | Familles de polices (rôles) |
+| `typography` | Familles de polices (rôles) + deuxième police premium — voir §4b |
+
+### 4b. Typographie et deuxième police
+
+Chemin : `layoutGeneral.layout.typography`. Variables CSS : `getCvTypographyVars` (`utils/utilsCv/font.ts`).
+
+- `fontFamily` : police choisie par l’utilisateur (catalogue `FONT_CATALOG`, 20 polices) → `--cv-font-body`.
+- `roles.*` (`headerTitle`, `headerSubTitle`, `sectionTitle`, `accent`) : polices propres au template ; un rôle garde sa police s’il diffère du corps du template, sinon il suit celle de l’utilisateur.
+- **Deuxième police (option premium)** : `secondaryFont` (catalogue `SECONDARY_FONT_CATALOG`, 15 polices originales dont manuscrites) + `secondaryFontTargets` (`headerTitle` = le nom seul, `headerSubTitle`, `sectionTitle`). Elle remplace la police des seuls rôles ciblés, **jamais** le corps. Sans cible : appliquée nulle part.
+- Les headers appliquent les rôles via `HeaderTitleFont` / `HeaderSubTitleFont` (`headers/utils/roleFont.tsx`, `display: contents`, sans effet de mise en page) ; `TitleSectionContainer` utilise `--cv-font-sectionTitle`.
+- Ajouter une police : l’ajouter au schéma (`secondaryFontSlugSchema`), au catalogue (`font.ts`), à `src/styles/cvFonts.ts` et à `pages/_app.tsx` (un test vérifie que catalogue et schéma concordent).
+- Gating : `secondaryFont` n’est permis que si le template l’autorise — voir [`business-rules.md`](./business-rules.md) « Options premium ».
 
 Modules : `column: 0 | 1` = sidebar | main.
 

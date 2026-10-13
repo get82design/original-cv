@@ -1,6 +1,7 @@
 import { trpc } from "@utils/trpc";
 import type { ItemGeneralProps } from "@utils/type";
 import { useMediaQuery } from "@utils/useWindowWidth";
+import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 import { Button } from "primereact/button";
 import { SpeedDial } from "primereact/speeddial";
@@ -39,6 +40,7 @@ import type { RomeFicheDto } from "@/services/schemas/romeFiche.schema";
 import { formatRomeFicheForPrompt } from "@/services/schemas/romeFiche.schema";
 import { getClientErrorMessage, isTooManyRequestsError } from "@/utils/clientError";
 import { compactActiveOrders, nextActiveOrderInColumn } from "@/utils/moduleOrder";
+import { useTemplateUnlockCheckout } from "../billing/useTemplateUnlockCheckout";
 import { useAiAdvice } from "./component/context/AiAdviceContext";
 import { clearEditorSelection, useCreateCvContext } from "./component/context/CreateCvContext";
 import { useCvSignatureVariant } from "./component/context/CvSignatureVariantContext";
@@ -153,6 +155,42 @@ export const CvEditor = () => {
 	const [pdfExporting, setPdfExporting] = useState(false);
 	const pdfStartMutation = trpc.pdf.start.useMutation();
 	const unlockTemplateMutation = trpc.unlockedTemplate.unlock.useMutation();
+	const { startCheckout: startUnlockCheckout, isPending: unlockCheckoutPending } =
+		useTemplateUnlockCheckout((detail) => {
+			toast.current?.show({
+				severity: "error",
+				summary: "Paiement impossible",
+				detail,
+				life: 5000,
+			});
+		});
+	const router = useRouter();
+	const checkoutHandled = useRef<string | null>(null);
+
+	// Retour de Stripe (unlock €) : le webhook peut arriver quelques secondes après la redirection.
+	useEffect(() => {
+		if (!router.isReady) return;
+		const flag = router.query.checkout;
+		if (flag !== "success" && flag !== "cancel") return;
+		if (checkoutHandled.current === flag) return;
+		checkoutHandled.current = flag;
+
+		if (flag === "success") {
+			void utils.unlockedTemplate.findAll.invalidate();
+			// Second passage : inoffensif si le composant est démonté entre-temps.
+			setTimeout(() => void utils.unlockedTemplate.findAll.invalidate(), 4000);
+			toast.current?.show({
+				severity: "success",
+				summary: "Paiement reçu",
+				detail: "Le modèle sera débloqué dans un instant.",
+				life: 4000,
+			});
+		} else {
+			toast.current?.show({ severity: "info", summary: "Paiement annulé", life: 3000 });
+		}
+		void router.replace(router.asPath.split("?")[0] ?? "/", undefined, { shallow: true });
+	}, [router, utils]);
+
 	const { pushAdvice } = useAiAdvice();
 	const {
 		getValues,
@@ -524,12 +562,10 @@ export const CvEditor = () => {
 	};
 
 	const onUnlockWithStripe = () => {
-		toast.current?.show({
-			severity: "info",
-			summary: "Bientôt",
-			detail: "Le paiement Stripe sera disponible prochainement.",
-			life: 3500,
-		});
+		const templateId = (getValues("templateId") as string | undefined)?.trim();
+		const cvId = (getValues("cvId") as string | undefined)?.trim();
+		if (!templateId) return;
+		startUnlockCheckout(templateId, cvId && cvId !== "0" ? `/cv/${cvId}` : undefined);
 	};
 
 	const runCvReview = async () => {
@@ -989,7 +1025,12 @@ export const CvEditor = () => {
 					premiumLocked={premiumLocked}
 					unlockPriceCredits={unlockPricing.priceCredits}
 					unlockPriceCents={unlockPricing.priceCents}
-					loading={pdfExporting || pdfStartMutation.isPending || unlockTemplateMutation.isPending}
+					loading={
+						pdfExporting ||
+						pdfStartMutation.isPending ||
+						unlockTemplateMutation.isPending ||
+						unlockCheckoutPending
+					}
 					onDownloadFree={() => {
 						requestDownload("free");
 					}}

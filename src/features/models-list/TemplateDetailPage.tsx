@@ -1,11 +1,19 @@
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { useSession } from "next-auth/react";
+import { Button } from "primereact/button";
+import { useState } from "react";
 import { TemplateCatalogBadges } from "@/components/badge/TemplateCatalogBadges";
 import { buildTemplateMarketingCopy } from "@/features/models-list/templateMarketingCopy";
 import type { PublicTemplateDetail } from "@/services/cv/cvTemplateService";
 import type { TemplateNavItem } from "@/services/cv/templateNeighbors";
 import { templateStyleLabel } from "@/utils/templateStyleCategory";
-import Image from "next/image";
-import Link from "next/link";
-import { Button } from "primereact/button";
+import { useTemplateUnlockCheckout } from "../billing/useTemplateUnlockCheckout";
+
+function formatEuros(cents: number) {
+	return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(cents / 100);
+}
 
 type TemplateDetailPageProps = {
 	template: PublicTemplateDetail;
@@ -17,6 +25,12 @@ type TemplateDetailPageProps = {
  * Fiche marketing légère d’un modèle (SSR) — texte + grande vignette + CTA + nav.
  */
 export const TemplateDetailPage = ({ template, prev, next }: TemplateDetailPageProps) => {
+	const { status } = useSession();
+	const isAuthenticated = status === "authenticated";
+	const router = useRouter();
+	const checkoutFlag = typeof router.query.checkout === "string" ? router.query.checkout : null;
+	const [checkoutError, setCheckoutError] = useState<string | null>(null);
+	const { startCheckout, isPending } = useTemplateUnlockCheckout(setCheckoutError);
 	const { blurb } = buildTemplateMarketingCopy(template);
 	const colsLabel = template.columns > 1 ? "2 colonnes" : "1 colonne";
 	const useHref = `/cv/0?template=${encodeURIComponent(template.name)}`;
@@ -59,10 +73,41 @@ export const TemplateDetailPage = ({ template, prev, next }: TemplateDetailPageP
 						{blurb}
 					</p>
 
+					{checkoutFlag === "success" ? (
+						<p className="m-0 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+							Paiement reçu : le modèle sera débloqué dans un instant.
+						</p>
+					) : checkoutFlag === "cancel" ? (
+						<p className="m-0 text-sm text-zinc-500 dark:text-zinc-400">Paiement annulé.</p>
+					) : null}
+					{checkoutError ? (
+						<p className="m-0 text-sm text-red-600 dark:text-red-400">{checkoutError}</p>
+					) : null}
+
 					<div className="mt-2 flex flex-wrap gap-3">
 						<Link href={useHref}>
 							<Button type="button" label="Utiliser ce modèle" />
 						</Link>
+						{template.isPurchasable && template.priceCents != null ? (
+							isAuthenticated ? (
+								<Button
+									type="button"
+									label={`Débloquer pour ${formatEuros(template.priceCents)}`}
+									outlined
+									loading={isPending}
+									disabled={isPending}
+									onClick={() => startCheckout(template.id)}
+								/>
+							) : (
+								<Link href="/login">
+									<Button
+										type="button"
+										label={`Débloquer pour ${formatEuros(template.priceCents)} (connexion)`}
+										outlined
+									/>
+								</Link>
+							)
+						) : null}
 						<Link href="/modeles">
 							<Button type="button" label="Voir le catalogue" outlined />
 						</Link>

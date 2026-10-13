@@ -44,9 +44,11 @@ import { porto } from "./two-columns/porto";
 import { prague } from "./two-columns/prague";
 import { rotterdam } from "./two-columns/rotterdam";
 import { seattle } from "./two-columns/seattle";
+import { seville } from "./two-columns/seville";
 import { singapore } from "./two-columns/singapore";
 import { tokyo } from "./two-columns/tokyo";
 import { toronto } from "./two-columns/toronto";
+import { valencia } from "./two-columns/valencia";
 import { vienna } from "./two-columns/vienna";
 
 export const seedTemplates = [
@@ -100,4 +102,12 @@ export const seedTemplates = [
 	bruges,
 	porto,
 	bilbao,
+	valencia,
+	seville,
 ];
+
+/** Templates seedés en premium (`isPremium: true`) — prix / Stripe à poser ensuite via l’admin. */
+export const PREMIUM_SEED_TEMPLATE_NAMES: ReadonlySet<string> = new Set([
+	valencia.name,
+	seville.name,
+]);

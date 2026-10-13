@@ -32,4 +32,5 @@ export const sharedLayout = {
 		},
 	},
 	listStyle: "none",
+	sidebarFooter: false,
 } satisfies TemplateLayout;

@@ -1,24 +1,15 @@
-import { TemplateDetailPage } from "@/features/models-list/TemplateDetailPage";
-import { buildTemplateMarketingCopy } from "@/features/models-list/templateMarketingCopy";
-import { cvTemplateService } from "@/services/cv/cvTemplateService";
-import type { TemplateNavItem } from "@/services/cv/templateNeighbors";
-import { NotFoundError } from "@/services/errors";
 import type { GetServerSideProps } from "next";
 import Head from "next/head";
+import { TemplateDetailPage } from "@/features/models-list/TemplateDetailPage";
+import { buildTemplateMarketingCopy } from "@/features/models-list/templateMarketingCopy";
+import { cvTemplateService, type PublicTemplateDetail } from "@/services/cv/cvTemplateService";
+import type { TemplateNavItem } from "@/services/cv/templateNeighbors";
+import { NotFoundError } from "@/services/errors";
 
 const SITE_NAME = "OriginalCV";
 
 type Props = {
-	template: {
-		id: string;
-		name: string;
-		slug: string;
-		isPremium: boolean;
-		isFeatured: boolean;
-		priceCents: number | null;
-		priceCredits: number | null;
-		columns: number;
-	};
+	template: PublicTemplateDetail;
 	prev: TemplateNavItem | null;
 	next: TemplateNavItem | null;
 };

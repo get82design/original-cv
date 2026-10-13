@@ -67,6 +67,7 @@ export function AdminTemplatesPage() {
 	const [draftSort, setDraftSort] = useState(0);
 	const [draftPriceEuros, setDraftPriceEuros] = useState<number | null>(null);
 	const [draftPriceCredits, setDraftPriceCredits] = useState<number | null>(null);
+	const [draftStripePriceId, setDraftStripePriceId] = useState("");
 	const [draftGiftCredits, setDraftGiftCredits] = useState<number | null>(null);
 	const [draftGiftFree, setDraftGiftFree] = useState<number | null>(null);
 
@@ -129,6 +130,7 @@ export function AdminTemplatesPage() {
 		setDraftSort(row.sortOrder);
 		setDraftPriceEuros(row.priceCents != null ? row.priceCents / 100 : null);
 		setDraftPriceCredits(row.priceCredits);
+		setDraftStripePriceId(row.stripePriceId ?? "");
 		setDraftGiftCredits(row.unlockGifts?.downloadCredits ?? null);
 		setDraftGiftFree(row.unlockGifts?.freeDownloads ?? null);
 	};
@@ -149,6 +151,7 @@ export function AdminTemplatesPage() {
 			sortOrder: draftSort,
 			priceCents: draftPriceEuros == null ? null : Math.round(draftPriceEuros * 100),
 			priceCredits: draftPriceCredits,
+			stripePriceId: draftStripePriceId.trim() || null,
 			unlockGifts: hasGifts
 				? {
 						...(draftGiftCredits != null && draftGiftCredits > 0
@@ -293,6 +296,7 @@ export function AdminTemplatesPage() {
 							<th className="px-3 py-3 font-semibold">Style</th>
 							<th className="px-3 py-3 font-semibold">€</th>
 							<th className="px-3 py-3 font-semibold">Crédits</th>
+							<th className="px-3 py-3 font-semibold">Stripe</th>
 							<th className="px-3 py-3 font-semibold">Ordre</th>
 							<th className="px-3 py-3 font-semibold">CV</th>
 							<th className="px-3 py-3 font-semibold">Unlocks</th>
@@ -302,13 +306,13 @@ export function AdminTemplatesPage() {
 					<tbody>
 						{listQuery.isLoading ? (
 							<tr>
-								<td colSpan={10} className="px-4 py-8 text-center text-zinc-500">
+								<td colSpan={11} className="px-4 py-8 text-center text-zinc-500">
 									Chargement…
 								</td>
 							</tr>
 						) : (listQuery.data?.items.length ?? 0) === 0 ? (
 							<tr>
-								<td colSpan={10} className="px-4 py-8 text-center text-zinc-500">
+								<td colSpan={11} className="px-4 py-8 text-center text-zinc-500">
 									Aucun modèle.
 								</td>
 							</tr>
@@ -349,6 +353,15 @@ export function AdminTemplatesPage() {
 									</td>
 									<td className="px-3 py-3 text-zinc-700 dark:text-zinc-300">
 										{formatCredits(t.priceCredits)}
+									</td>
+									<td className="px-3 py-3 text-xs">
+										{t.stripePriceId ? (
+											<span className="font-medium text-emerald-600 dark:text-emerald-400">Lié</span>
+										) : t.isPremium ? (
+											<span className="text-amber-600 dark:text-amber-400">Non lié</span>
+										) : (
+											<span className="text-zinc-500">—</span>
+										)}
 									</td>
 									<td className="px-3 py-3 text-zinc-600 dark:text-zinc-400">{t.sortOrder}</td>
 									<td className="px-3 py-3 text-zinc-600 dark:text-zinc-400">{t.cvCount}</td>
@@ -496,6 +509,24 @@ export function AdminTemplatesPage() {
 									inputClassName="w-full"
 								/>
 							</div>
+						</div>
+
+						<div>
+							<label htmlFor="admin-templates-stripe-price" className="mb-1 block text-xs text-zinc-500">
+								Price Stripe (unlock €)
+							</label>
+							<InputText
+								id="admin-templates-stripe-price"
+								value={draftStripePriceId}
+								onChange={(e) => setDraftStripePriceId(e.target.value)}
+								placeholder="price_…"
+								maxLength={120}
+								className="w-full"
+							/>
+							<p className="mt-1 mb-0 text-xs text-zinc-500">
+								Le montant encaissé est celui du Price Stripe ; le prix (€) ci-dessus sert à
+								l’affichage. Vide = modèle non vendable.
+							</p>
 						</div>
 
 						<div>

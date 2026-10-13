@@ -18,6 +18,8 @@ const validReviewJson = JSON.stringify({
 		{
 			area: "description",
 			priority: "haute",
+			finding: "La description ne mentionne aucun résultat.",
+			evidence: "Analyste chez Analytical Engine",
 			suggestion: "Ajouter des résultats chiffrés.",
 		},
 	],
@@ -61,12 +63,65 @@ describe("geminiService.reviewCv", () => {
 
 		const { geminiService } = await import("../../../src/services/ai/geminiService");
 
-		const review = await geminiService.reviewCv("CV minimal");
+		const review = await geminiService.reviewCv("Ada Lovelace — Analyste chez Analytical Engine");
 		expect(review.summary).toContain("clair");
 		expect(generateContent).toHaveBeenCalledTimes(2);
 
 		const retryPrompt = generateContent.mock.calls[1]![0] as string;
 		expect(retryPrompt).toContain("La réponse précédente était invalide");
+	});
+
+	it("retente quand un extrait cité est introuvable, puis accepte", async () => {
+		const hallucinated = JSON.stringify({
+			...JSON.parse(validReviewJson),
+			improvements: [
+				{
+					area: "expériences",
+					finding: "Mission floue.",
+					evidence: "Responsable de la fusée Ariane",
+					suggestion: "Préciser.",
+				},
+			],
+		});
+		generateContent
+			.mockResolvedValueOnce({ response: { text: () => hallucinated } })
+			.mockResolvedValueOnce({ response: { text: () => validReviewJson } });
+
+		const { geminiService } = await import("../../../src/services/ai/geminiService");
+
+		const review = await geminiService.reviewCv("Ada Lovelace — Analyste chez Analytical Engine");
+		expect(review.improvements[0]?.evidence).toBe("Analyste chez Analytical Engine");
+		expect(generateContent).toHaveBeenCalledTimes(2);
+		const retryPrompt = generateContent.mock.calls[1]![0] as string;
+		expect(retryPrompt).toContain("Responsable de la fusée Ariane");
+	});
+
+	it("supprime les pistes sans preuve réelle si le retry échoue encore", async () => {
+		const hallucinated = JSON.stringify({
+			...JSON.parse(validReviewJson),
+			improvements: [
+				{
+					area: "expériences",
+					finding: "Mission floue.",
+					evidence: "Responsable de la fusée Ariane",
+					suggestion: "Préciser.",
+				},
+				{
+					area: "langues",
+					finding: "Aucune langue indiquée.",
+					evidence: "absent après vérification de toutes les sections",
+					suggestion: "Ajouter les langues.",
+				},
+			],
+		});
+		generateContent.mockResolvedValue({ response: { text: () => hallucinated } });
+
+		const { geminiService } = await import("../../../src/services/ai/geminiService");
+
+		const review = await geminiService.reviewCv("Ada Lovelace — Analyste");
+		expect(review.improvements).toHaveLength(1);
+		expect(review.improvements[0]?.area).toBe("langues");
+		expect(generateContent).toHaveBeenCalledTimes(2);
 	});
 
 	it("rejects empty CV text", async () => {
@@ -101,7 +156,7 @@ describe("geminiService.reviewCv", () => {
 
 		const { geminiService } = await import("../../../src/services/ai/geminiService");
 
-		const review = await geminiService.reviewCv("CV minimal");
+		const review = await geminiService.reviewCv("Ada Lovelace — Analyste chez Analytical Engine");
 		expect(review.score).toBe(7);
 		expect(generateContent).toHaveBeenCalledTimes(2);
 	});

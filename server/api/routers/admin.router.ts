@@ -43,6 +43,7 @@ const updateTemplateCatalogSchema = z
 		isPremium: z.boolean().optional(),
 		priceCents: z.number().int().min(0).max(100_000_000).nullable().optional(),
 		priceCredits: z.number().int().min(0).max(10_000).nullable().optional(),
+		stripePriceId: z.string().trim().max(120).nullable().optional(),
 		isFeatured: z.boolean().optional(),
 		styleCategory: z.nativeEnum(TemplateStyleCategory).optional(),
 		sortOrder: z.number().int().min(0).max(10_000).optional(),
@@ -54,6 +55,7 @@ const updateTemplateCatalogSchema = z
 			typeof v.isPremium === "boolean" ||
 			v.priceCents !== undefined ||
 			v.priceCredits !== undefined ||
+			v.stripePriceId !== undefined ||
 			typeof v.isFeatured === "boolean" ||
 			typeof v.styleCategory === "string" ||
 			typeof v.sortOrder === "number" ||

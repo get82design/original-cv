@@ -43,11 +43,16 @@ export const useChangeTextFormat = (dataInput: {
 	return { getSize, getWeight };
 };
 
+/** Rôles que la deuxième police peut cibler (le nom, le sous-titre, les titres de sections). */
+export type SecondaryFontTarget = "headerTitle" | "headerSubTitle" | "sectionTitle";
+
 export function getCvTypographyVars(typography?: {
 	fontFamily?: FontSlug;
 	roles?: Partial<
 		Record<"body" | "headerTitle" | "headerSubTitle" | "sectionTitle" | "accent", FontSlug>
 	>;
+	secondaryFont?: SecondaryFontSlug;
+	secondaryFontTargets?: readonly SecondaryFontTarget[];
 }) {
 	const toVar = (slug: FontSlug) => `var(${FONT_CATALOG[slug].cssVar})`;
 	const userFont = typography?.fontFamily ?? "inter";
@@ -56,14 +61,46 @@ export function getCvTypographyVars(typography?: {
 
 	const resolve = (role?: FontSlug) => toVar(role && role !== templateBody ? role : userFont);
 
+	// Deuxième police : uniquement sur les rôles ciblés, jamais sur le corps du CV.
+	const secondary = typography?.secondaryFont
+		? `var(${SECONDARY_FONT_CATALOG[typography.secondaryFont].cssVar})`
+		: null;
+	const targets = typography?.secondaryFontTargets ?? [];
+	const resolveRole = (target: SecondaryFontTarget, templateRole?: FontSlug) =>
+		secondary && targets.includes(target) ? secondary : resolve(templateRole);
+
 	return {
 		"--cv-font-body": toVar(userFont),
-		"--cv-font-headerTitle": resolve(roles.headerTitle),
-		"--cv-font-headerSubTitle": resolve(roles.headerSubTitle),
-		"--cv-font-sectionTitle": resolve(roles.sectionTitle),
+		"--cv-font-headerTitle": resolveRole("headerTitle", roles.headerTitle),
+		"--cv-font-headerSubTitle": resolveRole("headerSubTitle", roles.headerSubTitle),
+		"--cv-font-sectionTitle": resolveRole("sectionTitle", roles.sectionTitle),
 		"--cv-font-accent": resolve(roles.accent ?? roles.headerTitle),
 	};
 }
+
+/**
+ * Polices « originales » proposées en deuxième police (option premium).
+ * Clés = `secondaryFontSlugSchema` ; variables chargées dans `src/styles/cvFonts.ts`.
+ */
+export const SECONDARY_FONT_CATALOG = {
+	fraunces: { label: "Fraunces", cssVar: "--font-fraunces" },
+	syne: { label: "Syne", cssVar: "--font-syne" },
+	bricolage: { label: "Bricolage Grotesque", cssVar: "--font-bricolage" },
+	cinzel: { label: "Cinzel", cssVar: "--font-cinzel" },
+	caveat: { label: "Caveat", cssVar: "--font-caveat" },
+	dancingScript: { label: "Dancing Script", cssVar: "--font-dancingScript" },
+	greatVibes: { label: "Great Vibes", cssVar: "--font-greatVibes" },
+	satisfy: { label: "Satisfy", cssVar: "--font-satisfy" },
+	amaticSc: { label: "Amatic SC", cssVar: "--font-amaticSc" },
+	shadowsIntoLight: { label: "Shadows Into Light", cssVar: "--font-shadowsIntoLight" },
+	yesevaOne: { label: "Yeseva One", cssVar: "--font-yesevaOne" },
+	marcellus: { label: "Marcellus", cssVar: "--font-marcellus" },
+	josefinSans: { label: "Josefin Sans", cssVar: "--font-josefinSans" },
+	unbounded: { label: "Unbounded", cssVar: "--font-unbounded" },
+	oswald: { label: "Oswald", cssVar: "--font-oswald" },
+} as const;
+
+export type SecondaryFontSlug = keyof typeof SECONDARY_FONT_CATALOG;
 
 export const FONT_CATALOG = {
 	inter: { label: "Inter", cssVar: "--font-inter" },

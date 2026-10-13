@@ -500,6 +500,28 @@ const fontSlugSchema = z.enum([
 	"cormorantGaramond",
 ]);
 
+/** Polices « originales » : réservées à la deuxième police (option premium). */
+export const secondaryFontSlugSchema = z.enum([
+	"fraunces",
+	"syne",
+	"bricolage",
+	"cinzel",
+	"caveat",
+	"dancingScript",
+	"greatVibes",
+	"satisfy",
+	"amaticSc",
+	"shadowsIntoLight",
+	"yesevaOne",
+	"marcellus",
+	"josefinSans",
+	"unbounded",
+	"oswald",
+]);
+
+/** Rôles que la deuxième police peut cibler : nom, sous-titre du CV, titres de sections. */
+export const secondaryFontTargetSchema = z.enum(["headerTitle", "headerSubTitle", "sectionTitle"]);
+
 export const templateLayoutSchema = z.object({
 	columns: z.number().min(1),
 	marge: elmSizeSchema,
@@ -509,6 +531,8 @@ export const templateLayoutSchema = z.object({
 	sidebarSide: z.enum(["left", "right"]).default("left"),
 	headerPlacement: z.enum(["top", "sidebar", "split"]).default("top"),
 	lockPhotoSide: z.boolean().default(false),
+	/** Décor de fin de CV en bas de la sidebar (dernière page) — TwoColumnSideBar uniquement. */
+	sidebarFooter: z.boolean().default(false),
 	typography: z
 		.object({
 			fontFamily: fontSlugSchema.default("inter"), // niveau 1 : choix user (plus tard)
@@ -526,6 +550,9 @@ export const templateLayoutSchema = z.object({
 					headerSubTitle: "inter",
 					sectionTitle: "inter",
 				}),
+			/** Option premium : deuxième police, limitée aux rôles de `secondaryFontTargets`. */
+			secondaryFont: secondaryFontSlugSchema.optional(),
+			secondaryFontTargets: z.array(secondaryFontTargetSchema).optional(),
 		})
 		.default({
 			fontFamily: "inter",
@@ -621,6 +648,8 @@ export const templateDefaultStylesSchema = z.object({
 				"HeaderSidebarTwo",
 				"HeaderSplitOne",
 				"HeaderSplitTwo",
+				"HeaderSidebarThree",
+				"HeaderSplitThree",
 			]),
 			sectionExperience: z.object({
 				component: z.enum(["SectionExperienceOne", "SectionExperienceTwo"]),

@@ -62,11 +62,7 @@ describe("CvTemplateService.findAll", () => {
 		);
 
 		await cvTemplateService.create(
-			stubInput(
-				"Template Classique",
-				{ sections: ["header", "experience"] },
-				{ color: "#FFFFFF" },
-			),
+			stubInput("Template Classique", { sections: ["header", "experience"] }, { color: "#FFFFFF" }),
 		);
 
 		const templates = await cvTemplateService.findAll();
@@ -112,6 +108,29 @@ describe("CvTemplateService.findPublicBySlug", () => {
 		expect(detail.columns).toBe(2);
 		expect(detail.isPremium).toBe(false);
 		expect(detail.styleCategory).toBe("CLASSIC");
+	});
+
+	it("isPurchasable : premium tarifé avec Price Stripe seulement, sans exposer le Price", async () => {
+		const created = await cvTemplateService.create(
+			stubInput("Oslo", { layout: { columns: 1 } }, { color: "black" }),
+		);
+		const { prismaTest } = await import("../../../lib/prismaTest");
+
+		expect((await cvTemplateService.findPublicBySlug("oslo")).isPurchasable).toBe(false);
+
+		await prismaTest.cVTemplate.update({
+			where: { id: created.id },
+			data: { isPremium: true, priceCents: 290 },
+		});
+		expect((await cvTemplateService.findPublicBySlug("oslo")).isPurchasable).toBe(false);
+
+		await prismaTest.cVTemplate.update({
+			where: { id: created.id },
+			data: { stripePriceId: "price_oslo" },
+		});
+		const detail = await cvTemplateService.findPublicBySlug("oslo");
+		expect(detail.isPurchasable).toBe(true);
+		expect(detail).not.toHaveProperty("stripePriceId");
 	});
 
 	it("throws if slug unknown", async () => {

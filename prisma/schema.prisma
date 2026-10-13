@@ -259,9 +259,10 @@ enum OrderStatus {
   PARTIALLY_REFUNDED
 }
 
-/** Produit vendu. Seul CREDIT_PACK est branché pour l'instant. */
+/** Produit vendu : pack de crédits ou unlock d'un template premium. */
 enum OrderKind {
   CREDIT_PACK
+  TEMPLATE_UNLOCK
 }
 
 /** Commande Stripe. stripeSessionId empêche un double crédit. */
@@ -273,7 +274,9 @@ model Order {
   kind                  OrderKind   @default(CREDIT_PACK)
   /** Snapshot : le pack peut être modifié ou supprimé ensuite */
   creditPackId          String?
-  productLabel          String
+  /** Snapshot (TEMPLATE_UNLOCK) : le template peut être modifié ou supprimé ensuite */
+  templateId            String?
+  productLabel         String
   /** Affichage du pack tant que PENDING ; amount_total Stripe une fois payé */
   amountCents           Int
   currency              String      @default("eur")
@@ -1333,6 +1336,8 @@ model CVTemplate {
   priceCents Int?
   /** Prix catalogue en crédits DL (null = non achetable en crédits) */
   priceCredits Int?
+  /** Price Stripe de l'unlock € (null = pas encore en vente) */
+  stripePriceId String?
   /** Mis en avant dans le catalogue */
   isFeatured Boolean @default(false)
   /** Ordre d’affichage (plus petit = plus haut) */
@@ -1345,6 +1350,11 @@ model CVTemplate {
    * Stripe / admin unlock liront ce contrat plus tard.
    */
   unlockGifts Json?
+  /**
+   * Options premium autorisées (liste de clés, ex. ["secondaryFont"]).
+   * null = toutes les options premium (template premium) ; ignoré si le template est gratuit.
+   */
+  capabilities Json?
   cvs           CV[]                           // CVs utilisant ce template
   unlockedTemplates UnlockedTemplate[]         // Table de liaison pour savoir quel utilisateur a acheté quel Template Premium
 

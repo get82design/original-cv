@@ -109,7 +109,7 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 	- placeholders mentions + bandeau amber OK jusqu’à la prod
 - [x] Sync canvas + ce fichier
 	- carte `avancement-v1.canvas.tsx` recalée **2026-10-09** : V1–V2 100 % · V3 Stripe packs + PDF Browserless livrés · reste unlock / guest / premium / RGPD prod
-	- rapport `templates-catalog-report.canvas.tsx` aligné sur l’inventaire 50 seeds (0 premium)
+	- rapport `templates-catalog-report.canvas.tsx` aligné sur l’inventaire 50 seeds (0 premium) — **à recaler : 52 seeds, 2 premium**
 
 ---
 
@@ -184,7 +184,7 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 1. Stripe pack (compte connecté) + webhook → `downloadCredits` — **livré**
 2. Admin ventes / commandes / refunds (socle)
 3. Browserless PDF ATS + jobs / timeouts — **socle livré** (Fake + jobs async) ; Chrome réel quand clé dispo
-4. Templates `isPremium` + unlock € + gating options
+4. Templates `isPremium` + unlock € + gating options — **code livré** (2026-10-13) ; **2 templates premium seedés** (Valencia, Seville) ; reste leur Price Stripe + prix en admin
 5. Micro-achat slot CV (3 €)
 6. Guest / localStorage + paywall
 7. Vignettes PNG + illustrations Tips (parallèle possible avec 3)
@@ -200,7 +200,12 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 - [x] Stripe pack crédits (compte connecté) + webhook → crédits
 	- Checkout hébergé depuis le profil ; Price Stripe collé sur le pack en admin (le prix € reste l’affichage)
 	- `checkout.session.completed` crédite `downloadCredits` et `freeDownloadsRemaining` une seule fois (`Order`)
-- [ ] Unlock € template — suit le choix `isPremium` (étape 4) ; webhook de déblocage pas encore en place
+- [x] Unlock € template (compte connecté, prix unique — pas de prix visiteur différent)
+	- `billing.createTemplateUnlockCheckout` : Price Stripe collé sur le template en admin (`CVTemplate.stripePriceId`), commande `TEMPLATE_UNLOCK` en `PENDING`
+	- webhook `checkout.session.completed` : `UnlockedTemplate` (`STRIPE`) + cadeaux `unlockGifts`, une seule fois (idempotent par session) ; déjà débloqué = payé sans re-cadeau
+	- refund intégral : unlock `STRIPE` révoqué + cadeaux repris (plancher 0) ; partiel = statut seulement ; unlock `GIFT` / `CREDITS` préexistant jamais touché
+	- UI : « Débloquer pour X € » sur `/modeles/[slug]`, « Payer X € » dans le dialogue de téléchargement (éditeur + profil) ; retour via `returnPath` (chemin interne validé)
+- [ ] Mise en vente des 2 templates premium (**Valencia**, **Seville** — `isPremium` déjà posé au seed) : choisir le prix, créer Product / Price Stripe, poser `priceCents` + `stripePriceId` en admin (**refaire après chaque re-seed**), smoke bout en bout en mode test
 - [x] Admin ventes / commandes / refunds (socle)
 	- commande dès l’ouverture du Checkout (`PENDING` → `PAID` / `EXPIRED` / `REFUNDED`)
 	- liste `/admin/orders` + cartes CA / commandes / remboursements
@@ -243,20 +248,36 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 
 Catalogue V2 = **gratuit** (50 seeds). Le choix des modèles `isPremium` et les options réservées aux payants arrivent avec le chemin d’achat (Stripe), pas avant : le download premium est déjà refusé sans `UnlockedTemplate`.
 
-V1 = split partagé ; **gating options = chantier V3**.
+V1 = split partagé ; **gating options = chantier V3** (socle livré, voir ci-dessous).
 
-- [ ] Premiers templates **premium** (`isPremium`) sur header split / layouts riches — en même temps que l’achat, pas de lock avant
-- [ ] Modèle produit : options `free` vs `premium` (liste figée)
-- [ ] Données catalogue : flags / capabilities par template
-- [ ] UI éditeur : masquer ou teaser options premium
-- [ ] Serveur : assert capabilities au save / download
-- [ ] 1–2 templates premium seedés avec options exclusives
-- [ ] Tests gating
+- [x] Modèle produit : options premium (liste figée dans `premiumOptions.ts`)
+	- **livrée** : deuxième police (`typography.secondaryFont` + cibles `secondaryFontTargets` : nom, sous-titre, titres de sections — jamais le corps) ; catalogue dédié de 15 polices originales dont 6 manuscrites
+	- **écartée** : décoration des titres (reste gratuite)
+	- **à venir** (à ajouter au catalogue quand développées) : nouveaux headers, compositions inédites, image de fond
+- [x] Données catalogue : `CVTemplate.capabilities` (JSON, `null` = toutes les options premium ; gratuit = aucune ; liste = restriction)
+- [x] UI éditeur : « Police des titres » (choix + cibles), cadenas « Réservée aux modèles premium » sinon ; option retirée au changement de template
+- [x] Serveur : `assertLayoutAllowed` au save (layout envoyé, ou stocké si absent) et au download (`pdfJobService`) → `OPTION_PREMIUM_LOCKED`
+- [x] Tests gating (fonctions pures, save, pdf job, rendu des variables de police)
+- [x] Premiers templates **premium** seedés : **Valencia** (`HeaderSplitThree`, 2-col sidebar, pastille) et **Seville** (`HeaderSidebarThree`, bandeau couleur + décor `sidebarFooter`)
+	- `PREMIUM_SEED_TEMPLATE_NAMES` → `isPremium` au seed ; `capabilities` = `null` (toutes les options)
+	- 2 nouveaux headers (`HeaderSplitThree`, `HeaderSidebarThree`) + réglage layout `sidebarFooter` ; tests registre / seed
+	- `(?)` options **exclusives** propres à ces 2 templates (au-delà de la deuxième police) : à trancher
+- [ ] Vérif visuelle Seville : PDF, signature vs décor de bas, CV sur 2 pages (le décor n’est que sur la dernière), réserve 96 px de la pagination sidebar sur toutes les pages
+- [ ] Écran admin pour éditer `capabilities` par template (aujourd’hui seed / base seulement)
+- [ ] Développer puis protéger : nouveaux headers, compositions inédites, image de fond
+
+### Headers CV
+
+- [ ] Ajouter l’**âge** ou la **date de naissance** dans les headers du CV
+	- champ profil (date de naissance) → affichage au choix : âge calculé ou date, dans les headers (éditeur + print PDF)
+	- `(?)` option activable / masquable par l’utilisateur (donnée perso, RGPD : jamais affichée par défaut)
+	- test obligatoire (calcul de l’âge, rendu header)
 
 ### Acquisition (optionnel V3)
 
 - [ ] Funnel produit sans GA complet *(reporté depuis V2)*
 - [ ] GA4 / Search Console `(?)`
+	- Préférer un outil de mesure d’audience **exempté de consentement**. La CNIL autorise certains outils configurés de façon respectueuse de la vie privée (Matomo en mode exempté, par exemple) à fonctionner sans bandeau, et donc à compter tout le monde. Vérifier la liste à jour sur le site de la CNIL avant de choisir. Bonus : site sans bandeau, plus agréable pour l’utilisateur.
 - [ ] Croisement trafic ↔ signups / downloads `(?)`
 
 ### Clôture V3

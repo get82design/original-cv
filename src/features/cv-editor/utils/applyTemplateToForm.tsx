@@ -3,6 +3,7 @@ import {
 	templateDefaultStylesSchema,
 	templateStructureSchema,
 } from "@/services/schemas/cvTemplate.schema";
+import { getTemplateCapabilities, stripLockedOptions } from "@/services/commons/premiumOptions";
 import type { TemplateCv } from "@utils/trpc.types";
 import {
 	loadTemplateSnapshot,
@@ -563,6 +564,10 @@ export function switchTemplate(
 	});
 	// 3. Restaurer le cache du nouveau s’il existe
 	const cached = loadTemplateSnapshot(model.id);
-	if (!cached) return withNewTemplate;
-	return mergeSnapshot(withNewTemplate, cached);
+	const next = cached ? mergeSnapshot(withNewTemplate, cached) : withNewTemplate;
+	// 4. Options premium : on retire celles que le nouveau template n'autorise pas.
+	return {
+		...next,
+		layoutGeneral: stripLockedOptions(next.layoutGeneral, getTemplateCapabilities(model)),
+	};
 }

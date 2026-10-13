@@ -2,6 +2,7 @@ import { ChangeSpaceDocumentApercu } from "@/features/cv-editor/utils/utilsCv/ma
 import type { TemplateLayout } from "@/services/schemas/cvTemplate.schema";
 import type { JSX } from "react";
 import type { HeaderChrome } from "../utils/headerLayout";
+import { HeaderSubTitleFont, HeaderTitleFont } from "../utils/roleFont";
 
 interface HeaderThreeContainerProps {
 	modelGeneral: TemplateLayout;
@@ -37,9 +38,11 @@ export const HeaderThreeContainer = ({
 			)}
 			<div className={`w-4/5 flex flex-col gap-3 px-4 ${chrome.textAlignClass}`}>
 				<div className={`w-full flex flex-col gap-1 ${chrome.textAlignClass}`}>
-					{nomCompo}
-					{prenomCompo}
-					{subTitleCompo}
+					<HeaderTitleFont>
+						{nomCompo}
+						{prenomCompo}
+					</HeaderTitleFont>
+					<HeaderSubTitleFont>{subTitleCompo}</HeaderSubTitleFont>
 				</div>
 				<div className={`w-full flex flex-col gap-0 ${chrome.textAlignClass}`}>
 					{phoneCompo}

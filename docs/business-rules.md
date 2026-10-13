@@ -63,11 +63,36 @@ Flux serveur (**async** via `pdfJobService` + tRPC `pdf.start` / `pdf.status`) :
 - Suppression de compte : `Order.userId` en `SetNull` (la vente reste dans le CA ; la liste affiche « Anonyme »).
 - Admin : liste `/admin/orders`. Dashboard : CA net = commandes payées sur la période (`paidAt`, y compris remboursées) moins leurs remboursements. `PENDING` et `EXPIRED` ne comptent pas. Écart vs la fenêtre précédente (comme les autres cartes) ; `null` si période = toujours. Une hausse des remboursements est une alerte.
 
+### Unlock d’un template premium en € (Stripe)
+
+- Compte connecté uniquement, **prix unique** (pas de prix visiteur différent). Guest plus tard : prix normal, impression unique, **sans crédit ni cadeau** — produit distinct (pas d’`UnlockedTemplate`).
+- Catalogue : `CVTemplate.priceCents` = affichage ; le montant encaissé est le Price Stripe (`CVTemplate.stripePriceId`). Vendable = actif + premium + `priceCents > 0` + `stripePriceId`.
+- Checkout : `billing.createTemplateUnlockCheckout` (`templateId`, `returnPath?` = chemin interne validé par regex, défaut `/modeles/[slug]`). Refus si déjà débloqué (`TEMPLATE_ALREADY_UNLOCKED`). Commande `Order` `kind = TEMPLATE_UNLOCK`, `templateId` en snapshot, cadeaux (`unlockGifts`) figés sur la commande.
+- Webhook `checkout.session.completed` (metadata `templateId`) : vérifie que le prix payé = `stripePriceId`, puis dans une transaction : `Order` → `PAID`, `UnlockedTemplate` (`STRIPE`), `downloadCredits` / `freeDownloadsRemaining` + `DownloadGrant` (`TEMPLATE_UNLOCK:<templateId>`). Idempotent par `stripeSessionId`. Déjà débloqué (cadeau admin, double achat) : commande payée, aucun cadeau redonné.
+- Remboursement intégral : l’`UnlockedTemplate` de méthode `STRIPE` est supprimé et les cadeaux encore disponibles repris (plancher 0). Un unlock `GIFT` / `CREDITS` préexistant n’est jamais retiré. Partiel : statut et montant seulement.
+
 ### Templates premium au téléchargement
 
 - Création / édition d’un CV sur template premium **actif** : autorisée
 - **Download** d’un premium sans `UnlockedTemplate` : refusé (`PREMIUM_LOCKED`)
 - Détail règles catalogue : `src/services/commons/templateAccess.ts` + `templateAccessService`
+
+### Templates premium au seed
+
+- Seedés premium : **Valencia**, **Seville** (`PREMIUM_SEED_TEMPLATE_NAMES`). Le seed pose `isPremium` seulement : `priceCents`, `stripePriceId` (et `unlockGifts`) se posent en admin — sans eux, non vendables.
+- Un re-seed repasse prix / Price Stripe à zéro (`deleteMany` + `createMany`) : à refaire en admin après chaque seed.
+
+### Options premium (gating)
+
+Certaines options de mise en page sont réservées aux templates premium. Source : `src/services/commons/premiumOptions.ts` (fonctions pures).
+
+- Capabilities d’un template : gratuit → aucune ; premium avec `capabilities = null` → toutes les options premium ; premium avec une liste → seulement celles de la liste ; valeur illisible → aucune (refus par défaut).
+- Options actuelles : `secondaryFont` (deuxième police, cibles nom / sous-titre / titres de sections ; catalogue `SECONDARY_FONT_CATALOG`). Décoration des titres : **non** premium.
+- Serveur (source de vérité) : `templateAccessService.assertLayoutAllowed(templateId, layoutGeneral)` → `ForbiddenError` `OPTION_PREMIUM_LOCKED`.
+  - **Save** (`cvSaveService`) : contrôle le `layoutGeneral` envoyé, ou celui déjà stocké si le client ne le renvoie pas (changement de template).
+  - **Download** (`pdfJobService.start`) : contrôle le layout stocké du CV, après `assertCanDownloadTemplate`.
+- Éditeur : `GeneralSecondaryFont` (cadenas si non autorisé) ; `switchTemplate` retire les options interdites (`stripLockedOptions`). Ce n’est qu’un confort : le serveur refuse de toute façon.
+- Futures options (nouveaux headers, compositions inédites, image de fond) : à ajouter au catalogue `premiumOptions.ts` (clé + détecteur + nettoyage) quand elles seront développées.
 
 ## IA (live)
 
@@ -107,6 +132,8 @@ Features (`AiFeature`) : `IMPORT_CV` \| `REVIEW_CV` \| `REWRITE_SECTION` \| `COV
 - `isActive` — catalogue / création vers ce modèle
 - `isPremium` — unlock requis au **download**
 - `priceCents` / `priceCredits` / `unlockGifts` (JSON cadeaux)
+- `stripePriceId` — Price Stripe de l’unlock € (null = pas en vente)
+- `capabilities` — options premium autorisées (JSON ; `null` = toutes pour un premium) — voir « Options premium (gating) »
 - `isFeatured` / `sortOrder`
 
 Unlock : `UnlockedTemplate` + `UnlockMethod` (`GIFT` \| `CREDITS` \| `STRIPE`)  
@@ -129,10 +156,11 @@ Noms produit (Kyoto, Berlin…) : vision / catalogue — voir `readme.md`, pas d
 |---------|-----|
 | Quotas CV / DL / grants | `src/services/user/userService.ts` |
 | Accès template | `templateAccess.ts`, `templateAccessService.ts`, `unlockedTemplateService.ts` |
+| Options premium | `src/services/commons/premiumOptions.ts` (pures), `templateAccessService.assertLayoutAllowed` |
 | Billing IA | `src/services/ai/aiBillingService.ts` |
 | Quota import | `src/services/ai/cvImportQuota.ts` |
 | Admin crédits / users | `src/services/admin/*` |
-| Packs Stripe / commandes | `src/services/billing/stripeCheckoutService.ts`, `src/services/admin/adminOrderService.ts` |
+| Packs Stripe / unlock template / commandes | `src/services/billing/stripeCheckoutService.ts`, `src/services/admin/adminOrderService.ts` |
 
 ## Cibles produit (non garanties par le code)
 
@@ -145,15 +173,15 @@ Ne pas implémenter / affirmer comme déjà vrai sans re-vérifier :
 | Modale si re-DL &lt; 10 min | **Live** — `DialogRecentDownloadWarn` + `recentDownloadWarn` |
 | ~3 DL / jour / CV anti-abus | **Live** — 3 / 24 h glissantes (`downloadGuards`) |
 | Renommage `PREMIUM_PLUS_IA` → `PREMIUM_PLUS` (migration Prisma) ; **abandon** du plafond 30 req/mois et du CRON de reset : l'IA passe par les crédits mensuels | **V4** |
-| Webhooks Stripe (unlock template, abo) | Packs crédits **live** (Checkout, commande locale, webhooks paid / expired / refund) ; unlock € reste **V3** ; abos **V4** |
+| Webhooks Stripe (unlock template, abo) | Packs crédits et unlock template € **live** (Checkout, commande locale, webhooks paid / expired / refund) ; abos **V4** |
 | Abonnement payé en une fois (1, 3 ou 6 mois ; −10 % / −25 % ; sans reconduction auto) → `subscriptionEnd = now + durée` ; aucune formule ne donne d'accès libre aux templates premium — grille : `readme` 4.2 | **V4** — paiement Checkout unique, comme les packs |
 | Cadeau emplacements à l'ouverture d'un abo : `maxCvs` porté à la cible (1 mois : Standard 1, Premium 2, Plus 2 ; 3–6 mois : Standard 2, Premium 2, Plus 3) **à vie** ; + 2 `downloadCredits` par emplacement déjà possédé au-delà du premier ; one-shot **par formule** (grant `@@unique([userId, reason])` recommandé) | **V4** |
 | Jeton template offert : Premium / Plus engagés 3–6 mois → 1 jeton **par abonnement**, valable jusqu'à `subscriptionEnd` ; utilisé au download d'un premium non débloqué → `UnlockedTemplate` (`GIFT`) **à vie** | **V4** |
 | Remboursement intégral d'un abo : aucun remboursement en argent des cadeaux, mais reprise maximale sans suppression de données — `plan` → `FREE` + crédits mensuels à 0 ; emplacements offerts repris avec `maxCvs >= cvCount` ; crédits de compensation repris (plancher 0) ; jeton non utilisé annulé ; `UnlockedTemplate` obtenu par jeton retiré ; grant one-shot annulé (re-cadeau possible plus tard). Remboursement partiel : rien de repris | **V4** |
 | CV en ligne réservé aux abonnés (toutes formules) ; bonus par formule (URL perso, QR perso, boutons…) à définir | **V4** |
 | Finition V1 (header split, tips, footers logo, cover letter, freeze admin, RGPD min, 3 DL/j, modale 10 min) | Voir `docs/v1-roadmap.md` + `TODO.md` — hors scope tant que non demandé |
-| Options / layouts **exclusifs** aux templates premium (vs gratuits) | Cible **avant fin V3** — voir `TODO.md` ; V1 = split partagé, pas de gating options |
-| Quels templates sont `isPremium` | **V3** — avec le chemin d’achat Stripe ; catalogue V2 entièrement gratuit |
+| Nouveaux headers, compositions inédites, image de fond **exclusifs** aux templates premium | **V3** — socle de gating **live** (deuxième police) ; ces options restent à développer puis à ajouter à `premiumOptions.ts` |
+| Quels templates sont `isPremium` | **V3** — choix produit en attente ; catalogue entièrement gratuit tant qu’aucun n’est flaggé (le chemin d’achat est prêt) |
 | Guest / localStorage + paywall | **V3** avec Stripe |
 | Tracker candidatures | Parking — après que l’app vive |
 
