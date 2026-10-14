@@ -882,6 +882,39 @@ html.dark .p-overlaypanel.cv-driving-license-overlay .p-checkbox.p-highlight .p-
 	color: #18181b;
 }
 
+/* Overlay édition âge / date de naissance dans le header CV */
+.p-overlaypanel.cv-birth-date-overlay {
+	color-scheme: light;
+	background: #ffffff;
+	color: #18181b;
+	border: 1px solid #d4d4d8;
+}
+
+.p-overlaypanel.cv-birth-date-overlay .p-overlaypanel-content {
+	padding: 0.75rem;
+}
+
+.p-overlaypanel.cv-birth-date-overlay input[type="date"] {
+	background: #ffffff;
+	color: #18181b;
+	border-color: #d4d4d8;
+	color-scheme: light;
+}
+
+html.dark .p-overlaypanel.cv-birth-date-overlay {
+	color-scheme: dark;
+	background: #18181b;
+	color: #f4f4f5;
+	border-color: #3f3f46;
+}
+
+html.dark .p-overlaypanel.cv-birth-date-overlay input[type="date"] {
+	background: #18181b;
+	color: #f4f4f5;
+	border-color: #3f3f46;
+	color-scheme: dark;
+}
+
 /* Overlay MultiSelect permis (portal body) */
 .p-multiselect-panel.profile-identite-permis-panel {
 	background: #ffffff;

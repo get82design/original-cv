@@ -151,6 +151,8 @@ describe("mapCvToSaveInput", () => {
 			prenom: "John",
 			drivingLicenses: [],
 			hasVehicle: false,
+			birthDate: null,
+			birthDateDisplay: "none",
 		});
 		expect(input.datas.description).toEqual({
 			id: "d1",
@@ -240,6 +242,8 @@ describe("mapCvToSaveInput", () => {
 			title: "Only title",
 			drivingLicenses: [],
 			hasVehicle: false,
+			birthDate: null,
+			birthDateDisplay: "none",
 		});
 	});
 

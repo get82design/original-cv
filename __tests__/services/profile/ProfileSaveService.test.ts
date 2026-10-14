@@ -43,6 +43,8 @@ function identity(overrides: Partial<ProfileSaveInput> = {}): ProfileSaveInput {
 		location: "Paris",
 		email: "john@test.com",
 		photo: "photo.png",
+		drivingLicenses: [],
+		hasVehicle: false,
 		...overrides,
 	};
 }
@@ -252,6 +254,19 @@ describe("ProfileSaveService.save", () => {
 
 		expect(cleared!.drivingLicenses).toEqual([]);
 		expect(cleared!.hasVehicle).toBe(false);
+	});
+
+	it("persists birthDate on create and update, null by default", async () => {
+		const user = await createTestUser();
+
+		const created = await profileSaveService.save(user.id, identity());
+		expect(created!.birthDate).toBeNull();
+
+		const updated = await profileSaveService.save(user.id, identity({ birthDate: "1991-03-12" }));
+		expect(updated!.birthDate).toBe("1991-03-12");
+
+		const cleared = await profileSaveService.save(user.id, identity({ birthDate: null }));
+		expect(cleared!.birthDate).toBeNull();
 	});
 
 	it("defaults drivingLicenses to empty and hasVehicle to false", async () => {

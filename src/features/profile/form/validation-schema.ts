@@ -27,6 +27,7 @@ export const validationSchema = z
 		lastName: z.string().min(1, { message: "Le nom est requis" }),
 		drivingLicenses: z.array(DrivingLicenseSchema).optional().default([]),
 		hasVehicle: z.boolean().optional().default(false),
+		birthDate: z.string().nullish(),
 		experiences: z
 			.array(z.any())
 			.optional()

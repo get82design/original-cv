@@ -41,6 +41,9 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 	- `headerPlacement` figé par le template : pas d’UI utilisateur (cf. décisions)
 	- doc : [`docs/cv-layout-config.md`](./docs/cv-layout-config.md)
 - [x] Tests pagination impactés (`cvPage` / packing 2-col) — `cvHeaderPlacement.test.ts`
+- [x] Headers split / sidebar supplémentaires (V3, premium) : `HeaderSplitThree` (grand nom + pastille ajustée au texte, formes derrière la photo) et `HeaderSidebarThree` (bandeau couleur pleine largeur de colonne, photo à cheval)
+	- réglage layout `sidebarFooter` : décor de fin de CV en bas de sidebar, dernière page seulement (`SidebarFooterShape`, réserve 96 px en pagination)
+	- doc : [`docs/cv-layout-config.md`](./docs/cv-layout-config.md) §3–§4
 
 ### Éditeur CV — dock / UX
 
@@ -119,7 +122,7 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 
 1. DnD / layouts 2 cols (`TwoColumnCenter` 50/50 + preuve Vienna) → smoke
 2. CRUD couleurs / catalogue admin *(// possible avec 1)*
-3. Volume templates — **livré** (50 seeds, tous gratuits) ; logos palette — **livré** ; favicon brand — **livré** ; templates `isPremium` → **V3**
+3. Volume templates — **livré** (50 seeds gratuits en V2 ; **+2 premium en V3** → 52) ; logos palette — **livré** ; favicon brand — **livré** ; templates `isPremium` → **V3**
 4. Onboarding stepper + opt-out compte · Tips (guide dans `DialogCvTips`) — **livré** ; illustrations → **V3**
 5. `match-job` → fiche métier France Travail
 6. Smoke + checklist légal light
@@ -131,10 +134,10 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 	- template preuve **Vienna** (`HeaderOne` + `headerPlacement: "top"`, sans `sidebarTheme`)
 	- doc config : [`docs/cv-layout-config.md`](./docs/cv-layout-config.md)
 - [x] Headers split branchés sur `sectionHeader` (`HeaderSplitOne` + registre mono|split) — Berlin corrigé
-- [x] Volume templates — **50** seeds, tous gratuits (cible ~25 dépassée)
+- [x] Volume templates — **50** seeds gratuits (cible ~25 dépassée) ; **52** depuis les 2 premium V3 (Valencia, Seville)
 	- inventaire vivant : [`docs/cv-templates-catalog.md`](./docs/cv-templates-catalog.md) (à tenir à jour à chaque seed)
 	- création structure = **seeds** pré-prod ; admin = flags catalogue seulement (pas de builder)
-	- quels modèles sont `isPremium` → **V3**, avec le chemin d’achat Stripe
+	- modèles `isPremium` : **Valencia**, **Seville** (V3, 2026-10-13) — prix + Price Stripe en admin
 - [x] Logos couleurs — signature CV teintée sur toute la palette (`logoTokensForCv`) ; logo site figé teal
 - [x] Favicon brand — `public/favicon.ico` + `public/favicon.svg` + `public/apple-touch-icon.png` (180×180, nom exigé par iOS) ; liens dans `_document`
 - [x] Onboarding guidé « première utilisation » (stepper) — **≠** modal Tips
@@ -184,7 +187,7 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 1. Stripe pack (compte connecté) + webhook → `downloadCredits` — **livré**
 2. Admin ventes / commandes / refunds (socle)
 3. Browserless PDF ATS + jobs / timeouts — **socle livré** (Fake + jobs async) ; Chrome réel quand clé dispo
-4. Templates `isPremium` + unlock € + gating options — **code livré** (2026-10-13) ; **2 templates premium seedés** (Valencia, Seville) ; reste leur Price Stripe + prix en admin
+4. Templates `isPremium` + unlock € + gating options — **code livré** (2026-10-13) ; **2 templates premium seedés** (Valencia, Seville) et **mis en vente** (prix + Price Stripe en admin, smoke test validé 2026-10-13)
 5. Micro-achat slot CV (3 €)
 6. Guest / localStorage + paywall
 7. Vignettes PNG + illustrations Tips (parallèle possible avec 3)
@@ -205,7 +208,8 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 	- webhook `checkout.session.completed` : `UnlockedTemplate` (`STRIPE`) + cadeaux `unlockGifts`, une seule fois (idempotent par session) ; déjà débloqué = payé sans re-cadeau
 	- refund intégral : unlock `STRIPE` révoqué + cadeaux repris (plancher 0) ; partiel = statut seulement ; unlock `GIFT` / `CREDITS` préexistant jamais touché
 	- UI : « Débloquer pour X € » sur `/modeles/[slug]`, « Payer X € » dans le dialogue de téléchargement (éditeur + profil) ; retour via `returnPath` (chemin interne validé)
-- [ ] Mise en vente des 2 templates premium (**Valencia**, **Seville** — `isPremium` déjà posé au seed) : choisir le prix, créer Product / Price Stripe, poser `priceCents` + `stripePriceId` en admin (**refaire après chaque re-seed**), smoke bout en bout en mode test
+- [x] Mise en vente des 2 templates premium (**Valencia**, **Seville** — `isPremium` posé au seed) : prix, Product / Price Stripe, `priceCents` + `stripePriceId` en admin, smoke bout en bout en mode test (achat, webhook, déblocage, PDF) — validé 2026-10-13
+	- à **refaire après chaque re-seed** : le seed repasse prix / Price Stripe à zéro
 - [x] Admin ventes / commandes / refunds (socle)
 	- commande dès l’ouverture du Checkout (`PENDING` → `PAID` / `EXPIRED` / `REFUNDED`)
 	- liste `/admin/orders` + cartes CA / commandes / remboursements
@@ -246,14 +250,15 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 
 ### Différenciation templates premium (V3)
 
-Catalogue V2 = **gratuit** (50 seeds). Le choix des modèles `isPremium` et les options réservées aux payants arrivent avec le chemin d’achat (Stripe), pas avant : le download premium est déjà refusé sans `UnlockedTemplate`.
+Catalogue V2 = **gratuit** (50 seeds) ; V3 ajoute **2 premium** (Valencia, Seville) et les options réservées aux payants : le download premium est refusé sans `UnlockedTemplate`.
 
 V1 = split partagé ; **gating options = chantier V3** (socle livré, voir ci-dessous).
 
 - [x] Modèle produit : options premium (liste figée dans `premiumOptions.ts`)
 	- **livrée** : deuxième police (`typography.secondaryFont` + cibles `secondaryFontTargets` : nom, sous-titre, titres de sections — jamais le corps) ; catalogue dédié de 15 polices originales dont 6 manuscrites
 	- **écartée** : décoration des titres (reste gratuite)
-	- **à venir** (à ajouter au catalogue quand développées) : nouveaux headers, compositions inédites, image de fond
+	- **à venir** (à ajouter au catalogue quand développées) : compositions inédites, image de fond
+	- nouveaux headers `HeaderSplitThree` / `HeaderSidebarThree` : livrés **dans les 2 templates premium** (le template premium porte la valeur) ; pas encore une option `premiumOptions` séparée pour un template gratuit
 - [x] Données catalogue : `CVTemplate.capabilities` (JSON, `null` = toutes les options premium ; gratuit = aucune ; liste = restriction)
 - [x] UI éditeur : « Police des titres » (choix + cibles), cadenas « Réservée aux modèles premium » sinon ; option retirée au changement de template
 - [x] Serveur : `assertLayoutAllowed` au save (layout envoyé, ou stocké si absent) et au download (`pdfJobService`) → `OPTION_PREMIUM_LOCKED`
@@ -262,13 +267,13 @@ V1 = split partagé ; **gating options = chantier V3** (socle livré, voir ci-de
 	- `PREMIUM_SEED_TEMPLATE_NAMES` → `isPremium` au seed ; `capabilities` = `null` (toutes les options)
 	- 2 nouveaux headers (`HeaderSplitThree`, `HeaderSidebarThree`) + réglage layout `sidebarFooter` ; tests registre / seed
 	- `(?)` options **exclusives** propres à ces 2 templates (au-delà de la deuxième police) : à trancher
-- [ ] Vérif visuelle Seville : PDF, signature vs décor de bas, CV sur 2 pages (le décor n’est que sur la dernière), réserve 96 px de la pagination sidebar sur toutes les pages
+- [x] Vérif visuelle Seville : PDF, signature vs décor de bas, CV sur 2 pages (le décor n’est que sur la dernière), réserve 96 px de la pagination sidebar sur toutes les pages — validé 2026-10-13
 - [ ] Écran admin pour éditer `capabilities` par template (aujourd’hui seed / base seulement)
-- [ ] Développer puis protéger : nouveaux headers, compositions inédites, image de fond
+- [ ] Développer puis protéger : compositions inédites, image de fond (et, si besoin, headers réservés comme option sur un template gratuit)
 
 ### Headers CV
 
-- [ ] Ajouter l’**âge** ou la **date de naissance** dans les headers du CV
+- [x] Ajouter l’**âge** ou la **date de naissance** dans les headers du CV
 	- champ profil (date de naissance) → affichage au choix : âge calculé ou date, dans les headers (éditeur + print PDF)
 	- `(?)` option activable / masquable par l’utilisateur (donnée perso, RGPD : jamais affichée par défaut)
 	- test obligatoire (calcul de l’âge, rendu header)
@@ -286,7 +291,7 @@ V1 = split partagé ; **gating options = chantier V3** (socle livré, voir ci-de
 	- partiellement tranché : abo = stock mensuel **distinct** (readme §4.5), prélevé en priorité, pas de « illimité »
 	- reste : plafond éventuel de solde sur les crédits achetés / offerts, interaction grants / packs
 	- doc cible → `docs/business-rules.md` + services ; **ne pas coder** tant que le modèle n’est pas figé
-- [ ] `(?)` Trancher les points ouverts du `readme` §9 : **pack Pro** vs Premium Plus 1 mois · **stratégie templates premium** (lesquels, prix 5–10 €, crédits inclus) · **CGV** (rétractation service numérique, remboursement)
+- [ ] `(?)` Trancher les points ouverts du `readme` §9 : **pack Pro** vs Premium Plus 1 mois · **stratégie templates premium** (lesquels = Valencia + Seville ; reste : prix 5–10 €, crédits inclus) · **CGV** (rétractation service numérique, remboursement)
 - [ ] Checklist légal **ouverture prod** (mentions remplies, URSSAF, CGU / privacy à jour, Stripe pro, cookies si GA)
 
 ---
@@ -365,11 +370,11 @@ Contexte : **pas de prod publique avant fin V3**. Preprod sert à figer / faire 
 
 | Sujet | Décision |
 |-------|----------|
-| Header split | Variantes `HeaderSplitOne`… via `sectionHeader` + `headerPlacement: "split"` (plus 1 composition hardcodée) |
+| Header split | Variantes `HeaderSplitOne`… `HeaderSplitThree` via `sectionHeader` + `headerPlacement: "split"` (plus 1 composition hardcodée) |
 | Nommage headers | Cible `Header[Placement]N` ; **pas** de rename massif `HeaderOne`…`Five` ; nouveaux = convention ; migration legacy plus tard si besoin — [`cv-layout-config.md`](./docs/cv-layout-config.md) §3 |
 | Placement header | **figé par le template** (seed) — pas de sélecteur utilisateur |
-| Options exclusives premium / gating | **V3** (catalogue V2 gratuit, sans gating serveur) |
-| Quels templates sont `isPremium` | **V3** — avec le chemin d’achat Stripe ; pas de lock avant |
+| Options exclusives premium / gating | **V3** — socle livré (`premiumOptions.ts`, gating serveur) ; catalogue V2 gratuit reste sans gating |
+| Quels templates sont `isPremium` | **Valencia** + **Seville** (2026-10-13) — posés au seed (`PREMIUM_SEED_TEMPLATE_NAMES`) ; prix + Price Stripe en admin, refaits après chaque re-seed |
 | Onboarding stepper V2 | **In** + opt-out checkbox compte |
 | Tips vs onboarding | **Complémentaires** — stepper 1ère fois ; même guide repris dans `DialogCvTips` (+ conseils) |
 | Tips illustrations | **V3** — captures `public/tips/` ; structure `media` déjà en place |

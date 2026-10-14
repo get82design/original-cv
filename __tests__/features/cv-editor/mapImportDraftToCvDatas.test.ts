@@ -163,13 +163,18 @@ describe("mapImportDraftToCvDatas", () => {
 	it("maps identity, experiences and flat skills into template modules", () => {
 		const datas = mapImportDraftToCvDatas(sampleDraft, minimalModel);
 
-		expect(datas.header?.prenom).toBe("Ada");
-		expect(datas.header?.email).toBe("ada@example.com");
-		expect(datas.experience?.content).toHaveLength(1);
-		expect(datas.experience?.content?.[0]?.content.title).toBe("Analyste");
-		expect(datas.experience?.content?.[0]?.content.missions).toHaveLength(1);
-		expect(datas.skillGroup?.content?.[0]?.content.skills).toHaveLength(2);
-		expect(datas.description?.content.description).toBe("Pionnière du calcul.");
+		expect(datas?.header?.prenom).toBe("Ada");
+		expect(datas?.header?.email).toBe("ada@example.com");
+		// RGPD : jamais de date de naissance importée, masquée par défaut
+		expect(datas?.header?.birthDate).toBeNull();
+		expect(datas?.header?.birthDateDisplay).toBe("none");
+		expect(datas?.experience?.content).toHaveLength(1);
+		expect(datas?.experience?.content?.[0]?.content.title).toBe("Analyste");
+		expect(datas?.experience?.content?.[0]?.content.missions).toHaveLength(1);
+		expect(datas?.skillGroup?.content?.[0]?.content.skills).toHaveLength(2);
+		expect(datas?.description?.content.description).toBe(
+			"Pionnière du calcul.",
+		);
 	});
 });
 
@@ -182,7 +187,7 @@ describe("applyImportDraftToForm", () => {
 
 		const next = applyImportDraftToForm(current, sampleDraft, minimalModel);
 		expect(next.title).toBe("CV - Ada Lovelace");
-		expect(next.datas.header?.prenom).toBe("Ada");
-		expect(next.datas.experience?.content).toHaveLength(1);
+		expect(next.datas?.header?.prenom).toBe("Ada");
+		expect(next.datas?.experience?.content).toHaveLength(1);
 	});
 });

@@ -52,6 +52,8 @@ export function mapProfileToCvDatas(
 			portfolio: "",
 			drivingLicenses: profile.drivingLicenses ?? [],
 			hasVehicle: profile.hasVehicle ?? false,
+			birthDate: profile.birthDate ?? null,
+			birthDateDisplay: "none",
 			settings: header.settings, // si tu veux aussi le header template
 		},
 		...(exp

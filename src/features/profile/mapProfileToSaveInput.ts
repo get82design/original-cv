@@ -20,6 +20,7 @@ export function mapProfileToSaveInput(
 		photo: profile.photo,
 		drivingLicenses: profile.drivingLicenses ?? [],
 		hasVehicle: profile.hasVehicle ?? false,
+		birthDate: profile.birthDate ?? null,
 		description: profile.description
 			? {
 					id: profile.description.id,

@@ -92,6 +92,34 @@ describe("CvHeaderService.create", () => {
 		expect(header.drivingLicenses).toEqual(["B", "C"]);
 		expect(header.hasVehicle).toBe(true);
 	});
+
+	it("masque la date de naissance par défaut (RGPD)", async () => {
+		const user = await createTestUser();
+		const template = await createTestTemplate();
+		const cv = await createCV(user.id, template.id);
+		const header = await cvHeaderService.create(cv.id, { title: "Mon CV" } as never);
+
+		expect(header.birthDate).toBeNull();
+		expect(header.birthDateDisplay).toBe("none");
+	});
+
+	it("persiste birthDate et birthDateDisplay à la création puis à la mise à jour", async () => {
+		const user = await createTestUser();
+		const template = await createTestTemplate();
+		const cv = await createCV(user.id, template.id);
+		const header = await cvHeaderService.create(cv.id, {
+			title: "Mon CV",
+			birthDate: "1991-03-12",
+			birthDateDisplay: "age",
+		} as never);
+
+		expect(header.birthDate).toBe("1991-03-12");
+		expect(header.birthDateDisplay).toBe("age");
+
+		const updated = await cvHeaderService.update(cv.id, { birthDateDisplay: "date" });
+		expect(updated.birthDate).toBe("1991-03-12");
+		expect(updated.birthDateDisplay).toBe("date");
+	});
 });
 
 describe("CvHeaderService.findByCvId", () => {

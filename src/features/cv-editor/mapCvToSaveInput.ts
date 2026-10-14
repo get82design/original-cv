@@ -503,6 +503,8 @@ export function mapCvToSaveInput(cv: CvFull): CvSaveInput {
 							...(cv.headerCv.prenom != null ? { prenom: cv.headerCv.prenom } : {}),
 							drivingLicenses: cv.headerCv.drivingLicenses ?? [],
 							hasVehicle: cv.headerCv.hasVehicle ?? false,
+							birthDate: cv.headerCv.birthDate ?? null,
+							birthDateDisplay: cv.headerCv.birthDateDisplay ?? "none",
 							...(cv.headerCv.settings != null
 								? {
 										settings: cv.headerCv.settings as NonNullable<

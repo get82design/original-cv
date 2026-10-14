@@ -20,6 +20,7 @@ export function mapCvToProfileFormValues(cv: NonNullCv): Omit<ProfileSaveInput, 
 		photo: cv.photo ?? null,
 		drivingLicenses: header?.drivingLicenses ?? [],
 		hasVehicle: header?.hasVehicle ?? false,
+		birthDate: header?.birthDate ?? null,
 		...(cv.description?.description?.trim()
 			? {
 					description: {

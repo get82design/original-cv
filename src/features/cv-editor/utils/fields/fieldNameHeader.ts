@@ -10,6 +10,8 @@ export enum FieldNameHeader {
 	location = "datas.header.location",
 	drivingLicenses = "datas.header.drivingLicenses",
 	hasVehicle = "datas.header.hasVehicle",
+	birthDate = "datas.header.birthDate",
+	birthDateDisplay = "datas.header.birthDateDisplay",
 	settings = "datas.header.settings",
 	settingsTitle = "datas.header.settings.title",
 	settingsSubTitle = "datas.header.settings.subTitle",

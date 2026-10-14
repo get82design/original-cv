@@ -32,6 +32,7 @@ export const ProfileIdentite = ({ cvs }: { cvs: CV[] }) => {
 			setValue("location", cvSelected?.headerCv?.location ?? "");
 			setValue("drivingLicenses", cvSelected?.headerCv?.drivingLicenses ?? []);
 			setValue("hasVehicle", cvSelected?.headerCv?.hasVehicle ?? false);
+			setValue("birthDate", cvSelected?.headerCv?.birthDate ?? null);
 			if (cvSelected.photo) {
 				setValue("photo", cvSelected.photo, { shouldDirty: true });
 			}
@@ -142,6 +143,33 @@ export const ProfileIdentite = ({ cvs }: { cvs: CV[] }) => {
 							textColor={"text-black dark:text-white"}
 							disabled={!edit}
 						/>
+						<div className="mt-2 flex flex-col gap-1">
+							<label
+								htmlFor="birthDate"
+								className="text-xs font-medium text-zinc-600 dark:text-zinc-400"
+							>
+								Date de naissance
+							</label>
+							<Controller
+								name="birthDate"
+								control={control}
+								render={({ field }) => (
+									<input
+										id="birthDate"
+										type="date"
+										max={new Date().toISOString().slice(0, 10)}
+										value={field.value ?? ""}
+										disabled={!edit}
+										onChange={(e) => field.onChange(e.target.value || null)}
+										onBlur={field.onBlur}
+										className="w-full rounded border border-zinc-300 bg-transparent px-2 py-1 text-sm dark:border-zinc-600"
+									/>
+								)}
+							/>
+							<span className="text-xs text-zinc-500">
+								Donnée personnelle : affichée sur un CV uniquement si vous l’activez dans son header.
+							</span>
+						</div>
 						<div className="profile-identite-permis mt-2 flex flex-col gap-2">
 							<label
 								htmlFor="drivingLicenses"

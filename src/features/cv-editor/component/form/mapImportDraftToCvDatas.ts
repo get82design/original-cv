@@ -65,6 +65,8 @@ export function mapImportDraftToCvDatas(
 			portfolio: "",
 			drivingLicenses: [],
 			hasVehicle: false,
+			birthDate: null,
+			birthDateDisplay: "none",
 			settings: header.settings,
 		},
 		...(exp

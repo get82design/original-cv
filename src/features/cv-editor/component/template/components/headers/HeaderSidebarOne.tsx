@@ -3,7 +3,7 @@ import { PhotoField } from "@/components/photo/PhotoField";
 import { FieldNameCv } from "@/features/cv-editor/utils/fields/fieldNameCv";
 import { FieldNameHeader } from "@/features/cv-editor/utils/fields/fieldNameHeader";
 import { FieldNameLayoutGeneral } from "@/features/cv-editor/utils/fields/fieldNameLayoutGeneral";
-import { DrivingLicenseCvInput } from "../input-cv/driving-license-input/DrivingLicenseCvInput";
+import { PersonalInfoCvInput } from "../input-cv/PersonalInfoCvInput";
 import { EmailInput } from "../input-cv/email-input/EmailCvInput";
 import { IntituleCvInput } from "../input-cv/intitule-input/IntituleCvInput";
 import { LocationInput } from "../input-cv/location-input/LocationCvInput";
@@ -35,7 +35,7 @@ export function HeaderSidebarOne() {
 			emailCompo={<EmailInput withIcon />}
 			phoneCompo={<PhoneInput withIcon />}
 			locationCompo={<LocationInput withIcon />}
-			drivingLicenseCompo={<DrivingLicenseCvInput withIcon />}
+			drivingLicenseCompo={<PersonalInfoCvInput withIcon />}
 			photo={
 				<PhotoField name={FieldNameCv.photo} stylePhoto={watchGeneral?.stylePhoto} size={150} />
 			}

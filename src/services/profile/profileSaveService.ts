@@ -27,6 +27,7 @@ export class ProfileSaveService {
 					photo: input.photo ?? null,
 					drivingLicenses: input.drivingLicenses ?? [],
 					hasVehicle: input.hasVehicle ?? false,
+					birthDate: input.birthDate ?? null,
 				},
 				update: {
 					firstName: input.firstName,
@@ -37,6 +38,7 @@ export class ProfileSaveService {
 					photo: input.photo ?? null,
 					drivingLicenses: input.drivingLicenses ?? [],
 					hasVehicle: input.hasVehicle ?? false,
+					birthDate: input.birthDate ?? null,
 				},
 			});
 

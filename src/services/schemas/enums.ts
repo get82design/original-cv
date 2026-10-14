@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidBirthDate } from "@/utils/birthDate";
 
 export const LevelSchema = z.enum(["Débutant", "Junior", "Intermédiaire", "Senior", "Expert"]);
 export type Level = z.infer<typeof LevelSchema>;
@@ -92,3 +93,18 @@ export const CVModuleTypeSchema = z.enum([
 	"stat",
 ]);
 export type CVModuleType = z.infer<typeof CVModuleTypeSchema>;
+
+/** Affichage de la date de naissance dans le header CV (RGPD : `none` par défaut) */
+/** Date de naissance « YYYY-MM-DD » : calendrier valide, passée, âge ≤ 120 ans */
+export const BirthDateSchema = z
+	.string()
+	.refine((v) => isValidBirthDate(v), { message: "Date de naissance invalide" });
+
+export const BirthDateDisplaySchema = z.enum(["none", "age", "date"]);
+export type BirthDateDisplay = z.infer<typeof BirthDateDisplaySchema>;
+
+export const BIRTH_DATE_DISPLAY_OPTIONS: { value: BirthDateDisplay; label: string }[] = [
+	{ value: "none", label: "Masquée" },
+	{ value: "age", label: "Âge (ex. 34 ans)" },
+	{ value: "date", label: "Date (ex. 12/03/1991)" },
+];

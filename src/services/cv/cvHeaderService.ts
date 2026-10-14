@@ -39,6 +39,8 @@ export class CvHeaderService {
 				settings: data?.settings ?? {},
 				drivingLicenses: data?.drivingLicenses ?? [],
 				hasVehicle: data?.hasVehicle ?? false,
+				birthDate: data?.birthDate ?? null,
+				birthDateDisplay: data?.birthDateDisplay ?? "none",
 			},
 		});
 	}
@@ -82,6 +84,8 @@ export class CvHeaderService {
 				...(data.settings !== undefined ? { settings: data.settings } : {}),
 				...(data.drivingLicenses !== undefined ? { drivingLicenses: data.drivingLicenses } : {}),
 				...(data.hasVehicle !== undefined ? { hasVehicle: data.hasVehicle } : {}),
+				...(data.birthDate !== undefined ? { birthDate: data.birthDate } : {}),
+				...(data.birthDateDisplay !== undefined ? { birthDateDisplay: data.birthDateDisplay } : {}),
 			},
 		});
 	}

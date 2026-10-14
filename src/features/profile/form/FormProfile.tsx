@@ -3,7 +3,7 @@ import { trpc } from "@utils/trpc";
 import type { ListItem } from "@utils/type";
 import { Toast } from "primereact/toast";
 import { type PropsWithChildren, useEffect, useRef } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, type Resolver, useForm } from "react-hook-form";
 import type {
 	AchievementInput,
 	CertificationInput,
@@ -59,7 +59,8 @@ export const FormProfile = ({ children }: PropsWithChildren) => {
 
 	// const methods = useForm<Profile>({
 	const methods = useForm<ProfileSaveInput & { id?: string }>({
-		resolver: zodResolver(validationSchema),
+		// Cast : l'input Zod a drivingLicenses/hasVehicle optionnels (.default), le formulaire les exige
+		resolver: zodResolver(validationSchema) as unknown as Resolver<ProfileSaveInput & { id?: string }>,
 		shouldFocusError: false, //! Régler l'erreur quand shouldFocus est à true
 		mode: "onSubmit",
 		// defaultValues: profileDefaultValue,
@@ -104,6 +105,7 @@ export const FormProfile = ({ children }: PropsWithChildren) => {
 			photo: rest.photo || null,
 			drivingLicenses: rest.drivingLicenses ?? [],
 			hasVehicle: rest.hasVehicle ?? false,
+			birthDate: rest.birthDate || null,
 			description,
 			philosophy,
 			experiences: (rest.experiences ?? [])

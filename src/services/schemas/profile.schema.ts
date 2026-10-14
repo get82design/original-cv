@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DrivingLicenseSchema } from "./enums";
+import { BirthDateSchema, DrivingLicenseSchema } from "./enums";
 
 export const createProfileSchema = z.object({
 	firstName: z.string(),
@@ -10,6 +10,7 @@ export const createProfileSchema = z.object({
 	photo: z.string().nullish(),
 	drivingLicenses: z.array(DrivingLicenseSchema).default([]),
 	hasVehicle: z.boolean().default(false),
+	birthDate: BirthDateSchema.nullish(),
 });
 export const updateProfileSchema = createProfileSchema.partial();
 export type CreateProfileInput = z.infer<typeof createProfileSchema>;

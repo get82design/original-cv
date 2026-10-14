@@ -8,7 +8,7 @@ import { FieldNameCv } from "@/features/cv-editor/utils/fields/fieldNameCv";
 import { FieldNameHeader } from "@/features/cv-editor/utils/fields/fieldNameHeader";
 import { FieldNameLayoutGeneral } from "@/features/cv-editor/utils/fields/fieldNameLayoutGeneral";
 import type { BaseTextSettings } from "@/services/schemas/cvTemplate.schema";
-import { DrivingLicenseCvInput } from "../input-cv/driving-license-input/DrivingLicenseCvInput";
+import { PersonalInfoCvInput } from "../input-cv/PersonalInfoCvInput";
 import { EmailInput } from "../input-cv/email-input/EmailCvInput";
 import { IntituleCvInput } from "../input-cv/intitule-input/IntituleCvInput";
 import { LocationInput } from "../input-cv/location-input/LocationCvInput";
@@ -59,7 +59,7 @@ export const HeaderSplitTwoMain = () => {
 			emailCompo={<EmailInput withIcon textAlign={contactAlign} />}
 			phoneCompo={<PhoneInput withIcon textAlign={contactAlign} />}
 			locationCompo={<LocationInput withIcon textAlign={contactAlign} />}
-			drivingLicenseCompo={<DrivingLicenseCvInput withIcon textAlign={contactAlign} />}
+			drivingLicenseCompo={<PersonalInfoCvInput withIcon textAlign={contactAlign} />}
 		/>
 	);
 };

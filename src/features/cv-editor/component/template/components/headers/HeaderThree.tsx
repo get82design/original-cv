@@ -5,7 +5,7 @@ import { FieldNameCv } from "@/features/cv-editor/utils/fields/fieldNameCv";
 import { FieldNameHeader } from "@/features/cv-editor/utils/fields/fieldNameHeader";
 import { FieldNameLayoutGeneral } from "@/features/cv-editor/utils/fields/fieldNameLayoutGeneral";
 import { useCreateCvContext } from "../../../context/CreateCvContext";
-import { DrivingLicenseCvInput } from "../input-cv/driving-license-input/DrivingLicenseCvInput";
+import { PersonalInfoCvInput } from "../input-cv/PersonalInfoCvInput";
 import { EmailInput } from "../input-cv/email-input/EmailCvInput";
 import { IntituleCvInput } from "../input-cv/intitule-input/IntituleCvInput";
 import { LocationInput } from "../input-cv/location-input/LocationCvInput";
@@ -59,7 +59,7 @@ export const HeaderThree = () => {
 			emailCompo={<EmailInput withIcon textAlign={chrome.textAlign} />}
 			phoneCompo={<PhoneInput withIcon textAlign={chrome.textAlign} />}
 			locationCompo={<LocationInput withIcon textAlign={chrome.textAlign} />}
-			drivingLicenseCompo={<DrivingLicenseCvInput withIcon textAlign={chrome.textAlign} />}
+			drivingLicenseCompo={<PersonalInfoCvInput withIcon textAlign={chrome.textAlign} />}
 			photo={
 				<PhotoField name={FieldNameCv.photo} stylePhoto={watchGeneral?.stylePhoto} size={160} />
 			}

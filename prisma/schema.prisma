@@ -383,6 +383,7 @@ model Profile {
   photo       String?
   drivingLicenses DrivingLicense[] @default([])
   hasVehicle      Boolean          @default(false)
+  birthDate       String?                       // YYYY-MM-DD (date civile, sans fuseau)
 
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   description Description?
@@ -405,6 +406,12 @@ model Profile {
   formations Formation[]
   competences ProfileCompetenceGroup[]
   tags ProfileTagGroup[]
+}
+
+enum BirthDateDisplay {
+  none
+  age
+  date
 }
 
 enum Level {
@@ -453,6 +460,8 @@ model CvHeader {
   settings    Json?
   drivingLicenses DrivingLicense[] @default([])
   hasVehicle      Boolean          @default(false)
+  birthDate       String?                       // YYYY-MM-DD (copie du profil)
+  birthDateDisplay BirthDateDisplay @default(none) // RGPD : masquée par défaut
 
   cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId        String @unique

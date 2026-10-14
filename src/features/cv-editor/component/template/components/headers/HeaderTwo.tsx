@@ -1,7 +1,7 @@
 import { useFormContext } from "react-hook-form";
 import { FieldNameHeader } from "@/features/cv-editor/utils/fields/fieldNameHeader";
 import type { BaseTextSettings } from "@/services/schemas/cvTemplate.schema";
-import { DrivingLicenseCvInput } from "../input-cv/driving-license-input/DrivingLicenseCvInput";
+import { PersonalInfoCvInput } from "../input-cv/PersonalInfoCvInput";
 import { EmailInput } from "../input-cv/email-input/EmailCvInput";
 import { IntituleCvInput } from "../input-cv/intitule-input/IntituleCvInput";
 import { LocationInput } from "../input-cv/location-input/LocationCvInput";
@@ -25,7 +25,7 @@ export const HeaderTwo = () => {
 			emailCompo={<EmailInput textAlign="center" inline />}
 			phoneCompo={<PhoneInput textAlign="center" />}
 			locationCompo={<LocationInput textAlign="center" inline />}
-			drivingLicenseCompo={<DrivingLicenseCvInput textAlign="right" />}
+			drivingLicenseCompo={<PersonalInfoCvInput textAlign="right" />}
 		/>
 	);
 };

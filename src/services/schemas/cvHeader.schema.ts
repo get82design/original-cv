@@ -1,6 +1,6 @@
 import z from "zod";
 import { templateHeaderSettingsSchema } from "./cvTemplate.schema";
-import { DrivingLicenseSchema } from "./enums";
+import { BirthDateDisplaySchema, BirthDateSchema, DrivingLicenseSchema } from "./enums";
 
 export const createCvHeaderSchema = z.object({
 	title: z.string(),
@@ -14,7 +14,9 @@ export const createCvHeaderSchema = z.object({
 	settings: templateHeaderSettingsSchema.optional(),
 	drivingLicenses: z.array(DrivingLicenseSchema).optional().default([]),
 	hasVehicle: z.boolean().optional().default(false),
+	birthDate: BirthDateSchema.nullish(),
+	birthDateDisplay: BirthDateDisplaySchema.optional().default("none"),
 });
 export const updateCvHeaderSchema = createCvHeaderSchema.partial();
-export type CreateCvHeaderInput = z.infer<typeof createCvHeaderSchema>;
-export type UpdateCvHeaderInput = z.infer<typeof updateCvHeaderSchema>;
+export type CreateCvHeaderInput = z.input<typeof createCvHeaderSchema>;
+export type UpdateCvHeaderInput = z.input<typeof updateCvHeaderSchema>;

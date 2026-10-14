@@ -95,6 +95,10 @@ export class CvSaveService {
 						? { drivingLicenses: headerData.drivingLicenses }
 						: {}),
 					...(headerData.hasVehicle !== undefined ? { hasVehicle: headerData.hasVehicle } : {}),
+					...(headerData.birthDate !== undefined ? { birthDate: headerData.birthDate } : {}),
+					...(headerData.birthDateDisplay !== undefined
+						? { birthDateDisplay: headerData.birthDateDisplay }
+						: {}),
 				};
 				if (headerData.title === undefined) {
 					throw new ValidationError("Header title is required to create or upsert a CV header.");
@@ -114,6 +118,8 @@ export class CvSaveService {
 						...(headerData.settings != null ? { settings: headerData.settings } : {}),
 						drivingLicenses: headerData.drivingLicenses ?? [],
 						hasVehicle: headerData.hasVehicle ?? false,
+						birthDate: headerData.birthDate ?? null,
+						birthDateDisplay: headerData.birthDateDisplay ?? "none",
 					},
 					update: headerUpdate,
 				});

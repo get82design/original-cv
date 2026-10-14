@@ -36,6 +36,7 @@ export class ProfileService {
 				...(data.photo !== undefined ? { photo: data.photo } : {}),
 				drivingLicenses: data.drivingLicenses ?? [],
 				hasVehicle: data.hasVehicle ?? false,
+				birthDate: data.birthDate ?? null,
 			},
 		});
 	}
@@ -141,6 +142,7 @@ export class ProfileService {
 				...(data.photo !== undefined ? { photo: data.photo } : {}),
 				...(data.drivingLicenses !== undefined ? { drivingLicenses: data.drivingLicenses } : {}),
 				...(data.hasVehicle !== undefined ? { hasVehicle: data.hasVehicle } : {}),
+				...(data.birthDate !== undefined ? { birthDate: data.birthDate } : {}),
 			},
 		});
 	}
