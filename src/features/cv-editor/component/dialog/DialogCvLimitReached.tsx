@@ -3,6 +3,7 @@ import { Button } from "primereact/button";
 import { useState } from "react";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "@server/api/root";
+import { CvSlotBuyPanel, type CvSlotBuyOptions } from "@/features/billing/CvSlotBuyPanel";
 
 type RouterOutputs = inferRouterOutputs<AppRouter>;
 export type CvListItem = NonNullable<RouterOutputs["cv"]["allByUser"]>[number];
@@ -14,7 +15,8 @@ interface DialogCvLimitReachedProps {
 	loading?: boolean;
 	replacing?: boolean;
 	onReplace: (cvId: string) => void;
-	onBuySlot: () => void;
+	/** Offre d'emplacement ; null tant qu'elle n'est pas chargée. */
+	slot: CvSlotBuyOptions | null;
 }
 
 const formatDate = (value: Date | string) =>
@@ -31,7 +33,7 @@ export const DialogCvLimitReached = ({
 	loading = false,
 	replacing = false,
 	onReplace,
-	onBuySlot,
+	slot,
 }: DialogCvLimitReachedProps) => {
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -49,14 +51,6 @@ export const DialogCvLimitReached = ({
 				onClick={handleHide}
 				disabled={replacing}
 				className="!text-zinc-600 dark:!text-zinc-300 !border-zinc-300 dark:!border-zinc-600 hover:!bg-zinc-100 dark:hover:!bg-zinc-800"
-			/>
-			<Button
-				type="button"
-				label="Acheter un emplacement"
-				outlined
-				onClick={onBuySlot}
-				disabled={replacing}
-				className="!border-primary !text-primary dark:!border-primary-dark dark:!text-primary-dark"
 			/>
 			<Button
 				type="button"
@@ -139,6 +133,13 @@ export const DialogCvLimitReached = ({
 							Le CV sélectionné sera définitivement remplacé par le contenu actuel.
 						</p>
 					)}
+				</div>
+
+				<div className="flex flex-col gap-2">
+					<p className="m-0 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+						Acheter un emplacement
+					</p>
+					<CvSlotBuyPanel slot={slot} disabled={replacing} />
 				</div>
 			</div>
 		</Dialog>

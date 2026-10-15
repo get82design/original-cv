@@ -91,6 +91,15 @@ describe("UnlockedTemplateService.unlockTemplate", () => {
 			},
 		});
 		expect(row.method).toBe("CREDITS");
+		const spends = await prismaTest.creditSpend.findMany({ where: { userId: user.id } });
+		expect(spends).toHaveLength(1);
+		expect(spends[0]).toMatchObject({
+			kind: "TEMPLATE_UNLOCK",
+			method: "PAID",
+			creditsSpent: 4,
+			label: template.name,
+			templateId: template.id,
+		});
 	});
 
 	it("credits unlock rejects insufficient credits", async () => {

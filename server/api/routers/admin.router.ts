@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
 	AdminCreditKind,
 	AiFeature,
+	CreditSpendKind,
+	CreditSpendMethod,
 	DownloadVariant,
 	OrderStatus,
 	PlanRole,
@@ -12,6 +14,8 @@ import { adminAiService } from "../../../src/services/admin/adminAiService";
 import { adminApiErrorService } from "../../../src/services/admin/adminApiErrorService";
 import { adminCreditLogService } from "../../../src/services/admin/adminCreditLogService";
 import { adminCreditPackService } from "../../../src/services/admin/adminCreditPackService";
+import { adminCreditSpendService } from "../../../src/services/admin/adminCreditSpendService";
+import { adminCvSlotOfferService } from "../../../src/services/admin/adminCvSlotOfferService";
 import { adminCvService } from "../../../src/services/admin/adminCvService";
 import {
 	adminDashboardPeriodSchema,
@@ -328,6 +332,19 @@ export const adminRouter = router({
 			return { ok: true as const };
 		}),
 
+	getCvSlotOffer: adminProcedure.query(() => adminCvSlotOfferService.getOffer()),
+
+	updateCvSlotOffer: adminProcedure
+		.input(
+			z.object({
+				priceCents: z.number().int().min(1).max(100_000).nullable(),
+				stripePriceId: z.string().trim().max(120).nullable(),
+				costPaidCredits: z.number().int().min(1).max(1_000).nullable(),
+				costFreeCredits: z.number().int().min(1).max(1_000).nullable(),
+			}),
+		)
+		.mutation(({ input }) => adminCvSlotOfferService.updateOffer(input)),
+
 	listApiErrors: adminProcedure
 		.input(
 			z.object({
@@ -352,6 +369,19 @@ export const adminRouter = router({
 			}),
 		)
 		.query(({ input }) => adminOrderService.listOrders(input)),
+
+	listCreditSpends: adminProcedure
+		.input(
+			z.object({
+				period: adminDashboardPeriodSchema.default("7d"),
+				kind: z.nativeEnum(CreditSpendKind).optional(),
+				method: z.nativeEnum(CreditSpendMethod).optional(),
+				search: z.string().trim().max(120).optional(),
+				page: z.number().int().min(1).default(1),
+				pageSize: z.number().int().min(1).max(50).default(20),
+			}),
+		)
+		.query(({ input }) => adminCreditSpendService.listSpends(input)),
 
 	listCreditLogs: adminProcedure
 		.input(

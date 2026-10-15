@@ -4,6 +4,7 @@ import { parseDataImageUrl } from "../storage/parseDataImageUrl";
 import { getPreviewStorage } from "../storage/previewStorage";
 import { AppError } from "../errors/AppError";
 import type { CreateCvInput, UpdateCvInput } from "../schemas/cv.schema";
+import { cvLimit } from "../commons/cvSlots";
 import { templateAccessService } from "../commons/templateAccessService";
 import { userService } from "../user/userService";
 import { extractPrimaryColorName } from "./extractPrimaryColorName";
@@ -23,7 +24,7 @@ export class CvService {
 
 		const canCreate = await userService.canCreateCv(data.userId);
 		if (!canCreate) {
-			throw new ValidationError(`Limite de CV atteinte (${user.maxCvs})`);
+			throw new ValidationError(`Limite de CV atteinte (${cvLimit(user)})`);
 		}
 
 		const template = await prisma.cVTemplate.findUnique({

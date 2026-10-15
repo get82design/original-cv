@@ -40,6 +40,7 @@ export class UnlockedTemplateService {
 			where: { id: templateId },
 			select: {
 				id: true,
+				name: true,
 				isActive: true,
 				isPremium: true,
 				priceCredits: true,
@@ -106,6 +107,16 @@ export class UnlockedTemplateService {
 
 			if (method === "credits" && priceCredits != null && priceCredits > 0) {
 				userData.downloadCredits = { decrement: priceCredits };
+				await tx.creditSpend.create({
+					data: {
+						userId,
+						kind: "TEMPLATE_UNLOCK",
+						method: "PAID",
+						creditsSpent: priceCredits,
+						label: template.name,
+						templateId,
+					},
+				});
 			} else if (creditGift > 0) {
 				userData.downloadCredits = { increment: creditGift };
 			}

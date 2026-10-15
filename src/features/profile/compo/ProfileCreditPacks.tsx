@@ -43,6 +43,7 @@ export const ProfileCreditPacks = () => {
 		if (flag === "success") {
 			void utils.user.getDownloadStatus.invalidate();
 			void utils.billing.listPurchasablePacks.invalidate();
+			void utils.billing.getCvSlotOffer.invalidate();
 			void utils.unlockedTemplate.findAll.invalidate();
 			toast.current?.show({
 				severity: "success",

@@ -6,9 +6,13 @@ interface PreviewImageProps {
 	cv: CV;
 	action?: JSX.Element;
 	width: string;
+	/** Où placer `action` : centré sur un voile (défaut) ou en haut à droite (icônes). */
+	actionPosition?: "center" | "top-right";
+	/** Actions toujours visibles (écrans sans survol). */
+	alwaysShowAction?: boolean;
 }
 
-export const PreviewImage = ({ cv, action, width }: PreviewImageProps) => {
+export const PreviewImage = ({ cv, action, width, actionPosition = "center", alwaysShowAction = false }: PreviewImageProps) => {
 	const name = cv.template?.name ?? "";
 	const src = cv.previewUrl ?? `/assets/img/${name}.png`;
 	const isRemote = /^https?:\/\//i.test(src);
@@ -31,7 +35,13 @@ export const PreviewImage = ({ cv, action, width }: PreviewImageProps) => {
 				{cv.title}
 			</p>
 			{action && (
-				<div className="absolute inset-0 flex flex-col justify-center items-center gap-2 opacity-0 group-hover:opacity-100 bg-black/30 transition">
+				<div
+					className={
+						actionPosition === "top-right"
+							? `absolute top-2 right-2 z-10 flex flex-col gap-1 transition ${alwaysShowAction ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}`
+							: "absolute inset-0 flex flex-col justify-center items-center gap-2 opacity-0 group-hover:opacity-100 bg-black/30 transition"
+					}
+				>
 					{action}
 				</div>
 			)}

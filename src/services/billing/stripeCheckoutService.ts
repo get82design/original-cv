@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { prisma } from "../../../lib/prisma";
+import { cvLimit, requireCvSlotOffer } from "../commons/cvSlots";
 import { parseUnlockGifts } from "../commons/templateAccess";
 import { unlockGrantReason } from "../commons/unlockedTemplateService";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
@@ -38,6 +39,17 @@ export type FulfillPaidTemplateInput = {
 	currency?: string | null | undefined;
 };
 
+export type FulfillPaidCvSlotInput = {
+	stripeSessionId: string;
+	userId: string;
+	paidPriceId: string;
+	customerId?: string | null | undefined;
+	/** amount_total Stripe ; à défaut, le prix d'affichage de l'emplacement */
+	amountCents?: number | null | undefined;
+	paymentIntentId?: string | null | undefined;
+	currency?: string | null | undefined;
+};
+
 export type ChargeRefundInput = {
 	paymentIntentId: string;
 	amountRefundedCents: number;
@@ -70,7 +82,9 @@ export type StripeBillingClient = {
 /** Chemin relatif interne seulement (pas de //, pas de query) : évite une redirection ouverte. */
 export const SAFE_RETURN_PATH = /^\/(?!\/)[\w\-/]{0,199}$/;
 
-const SETTLED_STATUSES = ["PAID", "REFUNDED", "PARTIALLY_REFUNDED"] as const;
+const CV_SLOT_PRODUCT_LABEL = "Emplacement CV";
+
+const SETTLED_STATUSES =["PAID", "REFUNDED", "PARTIALLY_REFUNDED"] as const;
 
 function isUniqueConstraint(err: unknown): boolean {
 	return (
@@ -273,6 +287,141 @@ export class StripeCheckoutService {
 		});
 
 		return { url: session.url };
+	}
+
+	/** Ouvre un Checkout hébergé pour acheter 1 emplacement CV (prix = Price Stripe configuré). */
+	async createCvSlotCheckout(userId: string, returnPath?: string): Promise<{ url: string }> {
+		if (returnPath !== undefined && !SAFE_RETURN_PATH.test(returnPath)) {
+			throw new ValidationError("Chemin de retour invalide");
+		}
+		const offer = await requireCvSlotOffer();
+
+		const user = await prisma.user.findUnique({ where: { id: userId } });
+		if (!user) throw new NotFoundError("Utilisateur", userId);
+
+		const stripe = this.stripeFactory();
+		const customerId = await this.ensureCustomerId(stripe, user);
+
+		const base = appBaseUrl();
+		const backPath = returnPath ?? "/profile";
+		const session = await stripe.checkout.sessions.create({
+			mode: "payment",
+			customer: customerId,
+			client_reference_id: user.id,
+			line_items: [{ price: offer.stripePriceId, quantity: 1 }],
+			metadata: { userId: user.id, cvSlot: "1" },
+			success_url: `${base}${backPath}?checkout=success`,
+			cancel_url: `${base}${backPath}?checkout=cancel`,
+		});
+		if (!session.id || !session.url) {
+			throw new ValidationError("Impossible d'ouvrir le paiement");
+		}
+
+		await prisma.order.create({
+			data: {
+				userId: user.id,
+				status: "PENDING",
+				kind: "CV_SLOT",
+				productLabel: CV_SLOT_PRODUCT_LABEL,
+				amountCents: offer.priceCents,
+				currency: "eur",
+				stripeSessionId: session.id,
+				stripePriceId: offer.stripePriceId,
+				cvSlots: 1,
+			},
+		});
+
+		return { url: session.url };
+	}
+
+	/**
+	 * Passe la commande en payée et ajoute 1 emplacement CV une seule fois (idempotent par session).
+	 * Le prix payé doit être celui de l'offre emplacement.
+	 */
+	async fulfillPaidCvSlotSession(
+		input: FulfillPaidCvSlotInput,
+	): Promise<{ alreadyFulfilled: boolean }> {
+		const sessionId = input.stripeSessionId.trim();
+		if (!sessionId) {
+			throw new ValidationError("Session Stripe manquante");
+		}
+
+		const offer = await requireCvSlotOffer();
+		if (offer.stripePriceId !== input.paidPriceId) {
+			throw new ValidationError("Le prix payé ne correspond pas à un emplacement de CV");
+		}
+
+		const user = await prisma.user.findUnique({
+			where: { id: input.userId },
+			select: { id: true, customerId: true },
+		});
+		if (!user) throw new NotFoundError("Utilisateur", input.userId);
+
+		const customerId = input.customerId?.trim() || null;
+		const amountCents =
+			input.amountCents != null && input.amountCents >= 0 ? input.amountCents : offer.priceCents;
+		const paymentIntentId = input.paymentIntentId?.trim() || null;
+		const currency = input.currency?.trim() || "eur";
+
+		try {
+			const outcome = await prisma.$transaction(async (tx) => {
+				const existing = await tx.order.findUnique({ where: { stripeSessionId: sessionId } });
+				if (existing && isSettledStatus(existing.status)) {
+					return "already" as const;
+				}
+				if (existing && existing.kind !== "CV_SLOT") {
+					throw new ValidationError("La commande ne correspond pas à un emplacement de CV");
+				}
+
+				if (existing) {
+					const updated = await tx.order.updateMany({
+						where: { id: existing.id, status: { in: ["PENDING", "EXPIRED"] } },
+						data: {
+							status: "PAID",
+							amountCents,
+							currency,
+							stripePriceId: input.paidPriceId,
+							cvSlots: 1,
+							paidAt: new Date(),
+							...(paymentIntentId ? { stripePaymentIntentId: paymentIntentId } : {}),
+						},
+					});
+					if (updated.count === 0) return "already" as const;
+				} else {
+					await tx.order.create({
+						data: {
+							userId: user.id,
+							status: "PAID",
+							kind: "CV_SLOT",
+							productLabel: CV_SLOT_PRODUCT_LABEL,
+							amountCents,
+							currency,
+							stripeSessionId: sessionId,
+							stripePaymentIntentId: paymentIntentId,
+							stripePriceId: input.paidPriceId,
+							cvSlots: 1,
+							paidAt: new Date(),
+						},
+					});
+				}
+
+				await tx.user.update({
+					where: { id: user.id },
+					data: {
+						extraStorageSlots: { increment: 1 },
+						...(!user.customerId && customerId ? { customerId } : {}),
+					},
+				});
+				return "granted" as const;
+			});
+			return { alreadyFulfilled: outcome === "already" };
+		} catch (err) {
+			if (err instanceof ValidationError) throw err;
+			if (!isUniqueConstraint(err)) throw err;
+			const existing = await prisma.order.findUnique({ where: { stripeSessionId: sessionId } });
+			if (existing && isSettledStatus(existing.status)) return { alreadyFulfilled: true };
+			throw err;
+		}
 	}
 
 	/**
@@ -551,9 +700,25 @@ export class StripeCheckoutService {
 			const user = current.userId
 				? await tx.user.findUnique({
 						where: { id: current.userId },
-						select: { id: true, downloadCredits: true, freeDownloadsRemaining: true },
+						select: {
+							id: true,
+							downloadCredits: true,
+							freeDownloadsRemaining: true,
+							maxCvs: true,
+							extraStorageSlots: true,
+						},
 					})
 				: null;
+			// Emplacement CV : repris dans la limite des CV existants (aucune suppression de données).
+			let slotsToTake = 0;
+			if (user && current.kind === "CV_SLOT" && current.cvSlots > 0) {
+				const cvCount = await tx.cV.count({ where: { userId: user.id } });
+				slotsToTake = Math.min(
+					current.cvSlots,
+					Math.max(0, user.extraStorageSlots),
+					Math.max(0, cvLimit(user) - cvCount),
+				);
+			}
 			const creditsToTake = user
 				? Math.min(current.downloadCredits, Math.max(0, user.downloadCredits))
 				: 0;
@@ -569,6 +734,7 @@ export class StripeCheckoutService {
 					refundedAt: current.refundedAt ?? new Date(),
 					creditsReclaimed: creditsToTake,
 					freeReclaimed: freeToTake,
+					slotsReclaimed: slotsToTake,
 				},
 			});
 			if (won.count !== 1) return;
@@ -582,11 +748,12 @@ export class StripeCheckoutService {
 			}
 
 			if (!user) return;
-			if (creditsToTake === 0 && freeToTake === 0) return;
+			if (creditsToTake === 0 && freeToTake === 0 && slotsToTake === 0) return;
 
 			await tx.user.update({
 				where: { id: user.id },
 				data: {
+					...(slotsToTake > 0 ? { extraStorageSlots: { decrement: slotsToTake } } : {}),
 					...(creditsToTake > 0 ? { downloadCredits: { decrement: creditsToTake } } : {}),
 					...(freeToTake > 0 ? { freeDownloadsRemaining: { decrement: freeToTake } } : {}),
 				},
@@ -653,7 +820,8 @@ export class StripeCheckoutService {
 		const userId = session.metadata?.userId?.trim();
 		const creditPackId = session.metadata?.creditPackId?.trim();
 		const templateId = session.metadata?.templateId?.trim();
-		if (!session.id || !userId || (!creditPackId && !templateId)) {
+		const isCvSlot = session.metadata?.cvSlot === "1";
+		if (!session.id || !userId || (!creditPackId && !templateId && !isCvSlot)) {
 			throw new ValidationError("Session Stripe incomplète");
 		}
 
@@ -675,9 +843,11 @@ export class StripeCheckoutService {
 			paymentIntentId: paymentIntentIdFromSession(full),
 			currency: full.currency,
 		};
-		const result = templateId
-			? await this.fulfillPaidTemplateSession({ ...common, templateId })
-			: await this.fulfillPaidPackSession({ ...common, creditPackId: creditPackId as string });
+		const result = isCvSlot
+			? await this.fulfillPaidCvSlotSession(common)
+			: templateId
+				? await this.fulfillPaidTemplateSession({ ...common, templateId })
+				: await this.fulfillPaidPackSession({ ...common, creditPackId: creditPackId as string });
 		return { ignored: false, alreadyFulfilled: result.alreadyFulfilled };
 	}
 }

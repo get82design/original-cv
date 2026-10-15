@@ -12,3 +12,15 @@ export const createTemplateUnlockCheckoutSchema = z.object({
 		.regex(/^\/(?!\/)[\w\-/]{0,199}$/)
 		.optional(),
 });
+
+export const createCvSlotCheckoutSchema = z.object({
+	/** Page où revenir après Stripe (chemin interne). Défaut : /profile. */
+	returnPath: z
+		.string()
+		.regex(/^\/(?!\/)[\w\-/]{0,199}$/)
+		.optional(),
+});
+
+export const buyCvSlotWithCreditsSchema = z.object({
+	choice: z.enum(["free", "paid"]),
+});

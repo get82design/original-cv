@@ -29,6 +29,7 @@ import type { AppRouter } from "@server/api/root";
 import { mapProfileToCvDatas } from "./mapProfileToCvDatas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { cvValidationSchema } from "./validationSchema";
+import { useCvSlotCheckout } from "@/features/billing/useCvSlotCheckout";
 import { DialogCvLimitReached } from "../dialog/DialogCvLimitReached";
 import { DialogStartContent } from "./DialogStartContent";
 import { DialogImportReview } from "./DialogImportReview";
@@ -162,14 +163,18 @@ export const FormCv = ({
 		});
 	};
 
-	const showInfo = (detail: string) => {
-		toast?.current?.show({
-			severity: "info",
-			summary: "Bientôt",
-			detail,
-			life: 4000,
-		});
-	};
+	const cvSlotCheckout = useCvSlotCheckout(
+		(detail) => showError(detail, "Paiement impossible"),
+		() => {
+			setVisibleLimitDialog(false);
+			toast.current?.show({
+				severity: "success",
+				summary: "Emplacement ajouté",
+				detail: "Vous pouvez maintenant enregistrer votre CV.",
+				life: 5000,
+			});
+		},
+	);
 
 	useEffect(() => {
 		if (status !== "unauthenticated") return; // pas de save si connecté
@@ -535,9 +540,7 @@ export const FormCv = ({
 							loading={loadingUserCvs}
 							replacing={replacingCv}
 							onReplace={onReplaceExistingCv}
-							onBuySlot={() =>
-								showInfo("L'achat d'emplacement de CV sera bientôt disponible.")
-							}
+							slot={cvSlotCheckout.slot}
 						/>
 					</form>
 				</CvFormSaveProvider>

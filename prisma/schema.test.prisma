@@ -94,7 +94,8 @@ model User {
   // --- Gestion du "Pay-per-use" (Consommables) ---
   downloadCredits         Int @default(0)  // crédits payants (export sans logo) — ex. +3 pour 5€
   freeDownloadsRemaining  Int @default(0)  // stock de téléchargements gratuits (export avec logo) — cadeaux d'actions
-  maxCvs                  Int @default(1)  // Nombre de CVs que l'utilisateur peut créer
+  maxCvs                  Int @default(1)  // Nombre de CVs que l'utilisateur peut créer (base : plan / cadeaux)
+  extraStorageSlots       Int @default(0)  // Emplacements CV achetés (micro-achat) ; limite effective = maxCvs + extraStorageSlots
 
   // --- Quotas Mensuels (IA) ---
   iaRequestsUsed    Int               @default(0)  // Compteur de requêtes IA ce mois-ci
@@ -112,6 +113,7 @@ model User {
   downloadGrants    DownloadGrant[]
   downloadEvents    DownloadEvent[]
   pdfJobs           PdfJob[]
+  creditSpends      CreditSpend[]
   aiEvents          AiEvent[]
   apiErrorEvents    ApiErrorEvent[]
   adminCreditLogsAsTarget AdminCreditLog[] @relation("AdminCreditLogTarget")
@@ -263,6 +265,7 @@ enum OrderStatus {
 enum OrderKind {
   CREDIT_PACK
   TEMPLATE_UNLOCK
+  CV_SLOT
 }
 
 /** Commande Stripe. stripeSessionId empêche un double crédit. */
@@ -285,9 +288,12 @@ model Order {
   stripePriceId         String
   downloadCredits       Int         @default(0)
   freeDownloads         Int         @default(0)
+  /** Emplacements CV accordés (CV_SLOT) */
+  cvSlots               Int         @default(0)
   /** Crédits réellement retirés au remboursement intégral (plancher 0) */
   creditsReclaimed      Int         @default(0)
   freeReclaimed         Int         @default(0)
+  slotsReclaimed        Int         @default(0)
   refundedAmountCents   Int         @default(0)
   refundedAt            DateTime?
   paidAt                DateTime?
@@ -297,6 +303,44 @@ model Order {
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([paidAt])
+}
+
+/** Ce que l'utilisateur achète avec ses crédits (hors IA, suivie par AiEvent). */
+enum CreditSpendKind {
+  CV_SLOT
+  TEMPLATE_UNLOCK
+}
+
+/** Quel solde est débité : crédits gratuits ou crédits payants. */
+enum CreditSpendMethod {
+  FREE
+  PAID
+}
+
+/** Dépense de crédits (statistiques admin : comment les crédits sont utilisés). */
+model CreditSpend {
+  id           String            @id @default(cuid())
+  userId       String?
+  user         User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  kind         CreditSpendKind
+  method       CreditSpendMethod
+  creditsSpent Int
+  /** Snapshot : nom du template ou « Emplacement CV » */
+  label        String
+  /** Snapshot (TEMPLATE_UNLOCK) : le template peut être supprimé ensuite */
+  templateId   String?
+  createdAt    DateTime          @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@index([kind, createdAt])
+}
+
+/** Réglage applicatif clé / valeur modifiable en admin (ex. offre emplacement CV). */
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }
 
 /** Log d’une erreur API / tRPC (ops admin) */

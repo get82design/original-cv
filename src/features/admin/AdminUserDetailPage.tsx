@@ -638,7 +638,14 @@ export function AdminUserDetailPage() {
 							<AppCard>
 								<InfoRow label="Crédits (sans logo)" value={user.downloadCredits} />
 								<InfoRow label="Free DL (avec logo)" value={user.freeDownloadsRemaining} />
-								<InfoRow label="Max CV" value={user.maxCvs} />
+								<InfoRow
+									label="Max CV"
+									value={
+										user.extraStorageSlots > 0
+											? `${user.maxCvs + user.extraStorageSlots} (${user.maxCvs} + ${user.extraStorageSlots} achetés)`
+											: user.maxCvs
+									}
+								/>
 								<InfoRow
 									label="Requêtes IA (mois)"
 									value={`${user.iaRequestsUsed} · reset ${formatDate(user.lastIaReset)}`}

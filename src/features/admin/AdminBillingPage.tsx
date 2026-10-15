@@ -14,6 +14,7 @@ import { AppCard } from "@/components/card/AppCard";
 import { TitleAppOne } from "@/components/title/TitleAppOne";
 import type { BillableAiFeature } from "@/services/ai/aiBillingService";
 import { getClientErrorMessage } from "@/utils/clientError";
+import { AdminMicroPurchaseSection } from "./AdminMicroPurchaseSection";
 
 const FEATURE_LABELS: Record<BillableAiFeature, string> = {
 	REVIEW_CV: "Relecture",
@@ -368,6 +369,8 @@ export function AdminBillingPage() {
 					</table>
 				</AppCard>
 			</section>
+
+			<AdminMicroPurchaseSection />
 
 			<section>
 				<div className="mb-1.5 flex items-center justify-between gap-3">

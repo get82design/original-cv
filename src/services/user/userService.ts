@@ -3,6 +3,7 @@ import { hash } from "bcrypt";
 import type { User } from "../../../generated/prisma/client";
 import { PlanRole } from "../../../generated/prisma/enums";
 import { prisma } from "../../../lib/prisma";
+import { cvLimit } from "../commons/cvSlots";
 import { templateAccessService } from "../commons/templateAccessService";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import { sendPasswordResetEmail } from "../mail/mailService";
@@ -311,7 +312,14 @@ export class UserService {
 
 		const cvCount = await this.countUserCvs(id);
 
-		return cvCount < user.maxCvs;
+		return cvCount < cvLimit(user);
+	}
+
+	/** CV enregistrés / limite effective (base + emplacements achetés), pour l'affichage « 1/3 ». */
+	async getCvQuota(id: string) {
+		const user = await this.findById(id);
+		const used = await this.countUserCvs(id);
+		return { used, limit: cvLimit(user) };
 	}
 
 	async countUserCvs(id: string) {

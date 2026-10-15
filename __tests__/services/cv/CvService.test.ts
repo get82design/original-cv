@@ -152,6 +152,25 @@ describe("CvService.create", () => {
 	});
 });
 
+describe("CvService.create avec emplacements achetés", () => {
+	it("autorise un CV de plus par extraStorageSlots", async () => {
+		const user = await createTestUser(); // maxCvs = 1
+		const template = await createTestTemplate();
+		await cvService.create({ userId: user.id, templateId: template.id, title: "CV 1" });
+		await prismaTest.user.update({ where: { id: user.id }, data: { extraStorageSlots: 1 } });
+
+		const cv2 = await cvService.create({
+			userId: user.id,
+			templateId: template.id,
+			title: "CV 2",
+		});
+		expect(cv2.title).toBe("CV 2");
+		await expect(
+			cvService.create({ userId: user.id, templateId: template.id, title: "CV 3" }),
+		).rejects.toThrow("Limite de CV atteinte (2)");
+	});
+});
+
 describe("CvService.findById", () => {
 	// TEST 1 : Trouver un CV par son id
 	it("should find a CV by id", async () => {

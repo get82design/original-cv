@@ -39,6 +39,7 @@ export type AdminUserDetail = {
 	downloadCredits: number;
 	freeDownloadsRemaining: number;
 	maxCvs: number;
+	extraStorageSlots: number;
 	iaRequestsUsed: number;
 	lastIaReset: Date;
 	lastLoginAt: Date | null;
@@ -191,6 +192,7 @@ export class AdminUserService {
 				downloadCredits: true,
 				freeDownloadsRemaining: true,
 				maxCvs: true,
+				extraStorageSlots: true,
 				iaRequestsUsed: true,
 				lastIaReset: true,
 				lastLoginAt: true,
@@ -311,6 +313,7 @@ export class AdminUserService {
 			downloadCredits: user.downloadCredits,
 			freeDownloadsRemaining: user.freeDownloadsRemaining,
 			maxCvs: user.maxCvs,
+			extraStorageSlots: user.extraStorageSlots,
 			iaRequestsUsed: user.iaRequestsUsed,
 			lastIaReset: user.lastIaReset,
 			lastLoginAt: user.lastLoginAt,

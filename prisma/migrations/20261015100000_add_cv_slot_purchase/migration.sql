@@ -1,0 +1,9 @@
+-- AlterEnum
+ALTER TYPE "OrderKind" ADD VALUE 'CV_SLOT';
+
+-- AlterTable
+ALTER TABLE "User" ADD COLUMN "extraStorageSlots" INTEGER NOT NULL DEFAULT 0;
+
+-- AlterTable
+ALTER TABLE "Order" ADD COLUMN "cvSlots" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "slotsReclaimed" INTEGER NOT NULL DEFAULT 0;

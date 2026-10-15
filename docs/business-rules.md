@@ -20,8 +20,8 @@
 
 ## Stockage CV
 
-- Quota : `user.maxCvs` (défaut schema : `1`)
-- Avant création / save créateur : `userService.canCreateCv` → `cvCount < user.maxCvs`
+- Quota : limite effective = `user.maxCvs` (base, défaut `1`) + `user.extraStorageSlots` (emplacements achetés, défaut `0`) — helper `cvLimit` (`services/commons/cvSlots.ts`)
+- Avant création / save créateur : `userService.canCreateCv` → `cvCount < cvLimit(user)`
 - Services : `cvService` / `cvSaveService` s’appuient sur ce check
 
 ## Téléchargements PDF (live)
@@ -62,6 +62,17 @@ Flux serveur (**async** via `pdfJobService` + tRPC `pdf.start` / `pdf.status`) :
 - Remboursement : pas d’action dans l’admin (Dashboard Stripe). Webhook `charge.refunded`. Intégral → `REFUNDED` et reprise des crédits encore disponibles (plancher 0, une seule fois ; l’écart déjà consommé est noté sur la commande). Partiel → `PARTIALLY_REFUNDED` et montant, sans toucher au solde.
 - Suppression de compte : `Order.userId` en `SetNull` (la vente reste dans le CA ; la liste affiche « Anonyme »).
 - Admin : liste `/admin/orders`. Dashboard : CA net = commandes payées sur la période (`paidAt`, y compris remboursées) moins leurs remboursements. `PENDING` et `EXPIRED` ne comptent pas. Écart vs la fenêtre précédente (comme les autres cartes) ; `null` si période = toujours. Une hausse des remboursements est une alerte.
+
+### Micro-achat emplacement CV (Stripe, 3 €)
+
+- Compte connecté, paiement unique, **1 emplacement par achat** (cumulable) : `user.extraStorageSlots += 1`, **à vie** (indépendant de `maxCvs`, donc des cadeaux d’abo et de `plan`).
+- Offre : réglages `AppSetting` (`cvSlot.priceCents`, `cvSlot.stripePriceId`, `cvSlot.costPaidCredits`, `cvSlot.costFreeCredits`) modifiables en admin (`/admin/billing`, section « Micro achat », carte « Emplacement CV »). € et Price : repli sur l’env (`CV_SLOT_PRICE_CENTS`, `STRIPE_CV_SLOT_PRICE_ID`) puis 300 c. Coûts en crédits : base uniquement, vide = option non proposée.
+- Achat en crédits : `billing.buyCvSlotWithCredits` (`choice: free | paid`) → `cvSlotCreditService` débite `freeDownloadsRemaining` ou `downloadCredits` (garde `gte` sur le solde, pas de passage sous 0) et ajoute 1 slot dans la même transaction. Pas de commande ni de remboursement associé.
+- Suivi des dépenses de crédits : chaque achat en crédits (slot ci-dessus, déblocage d’un template en crédits) écrit une ligne `CreditSpend` (`kind` `CV_SLOT` \| `TEMPLATE_UNLOCK`, `method` `PAID` \| `FREE`, `creditsSpent`, `label` en snapshot) dans la même transaction que le débit. Les usages IA restent dans `AiEvent`. Admin : `/admin/credit-spends` (période, type, solde débité, email ; totaux par type). Seuls les achats faits depuis ce suivi sont listés (pas d’historique rétroactif). Sans Price Stripe, l’achat est fermé ; le montant encaissé est celui du Price (le prix saisi ne sert qu’à l’affichage). Lecture : `getCvSlotOffer` (`services/commons/cvSlots.ts`).
+- Checkout : `billing.createCvSlotCheckout` (`returnPath?` validé comme l’unlock, défaut `/profile`) ; `billing.getCvSlotOffer` pour l’affichage. Commande `Order` `kind = CV_SLOT`, `cvSlots = 1`, metadata session `cvSlot: "1"`.
+- Webhook `checkout.session.completed` (metadata `cvSlot`) : vérifie que le prix payé = `STRIPE_CV_SLOT_PRICE_ID`, puis `Order` → `PAID` + `extraStorageSlots` incrémenté dans une transaction. Idempotent par `stripeSessionId`.
+- Remboursement intégral : emplacement repris **sans jamais descendre sous le nombre de CV existants** (aucune suppression de données) ; `Order.slotsReclaimed` garde ce qui a été repris. Partiel : statut et montant seulement.
+- UI : bouton « Acheter un emplacement (3 €) » dans `DialogCvLimitReached`, retour sur `/profile` (le brouillon d’un nouveau CV n’est pas conservé).
 
 ### Unlock d’un template premium en € (Stripe)
 

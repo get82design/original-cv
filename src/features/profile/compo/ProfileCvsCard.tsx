@@ -11,6 +11,11 @@ import type { CV } from "../CompoPage";
 import { PreviewImage } from "./common/PreviewImage";
 import { mapCvToProfileFormValues } from "../mapCvToProfileFormValues";
 import Link from "next/link";
+import { useCvSlotCheckout } from "@/features/billing/useCvSlotCheckout";
+import { DialogBuyCvSlot } from "./DialogBuyCvSlot";
+
+/** Petits boutons ronds (~28 px) pour les actions au survol d’un CV. */
+const ICON_BUTTON_CLASS = "!size-7 !p-0 [&_.p-button-icon]:!text-xs";
 
 type ProfileCvsCardProps = {
 	cvs: CV[] | undefined;
@@ -31,6 +36,29 @@ export const ProfileCvsCard = ({
 	const utils = trpc.useUtils();
 	const { getValues, reset } = useFormContext<ProfileSaveInput & { id?: string }>();
 	const [loadingCvId, setLoadingCvId] = useState<string | null>(null);
+	const [buyOpen, setBuyOpen] = useState(false);
+	const cvSlotCheckout = useCvSlotCheckout(
+		(detail) =>
+			toast.current?.show({
+				severity: "error",
+				summary: "Paiement impossible",
+				detail,
+				life: 5000,
+			}),
+		() => {
+			setBuyOpen(false);
+			toast.current?.show({
+				severity: "success",
+				summary: "Emplacement ajouté",
+				detail: "Vous pouvez créer un nouveau CV.",
+				life: 4000,
+			});
+		},
+	);
+	// Quota serveur (base + emplacements achetés) ; le nombre de CV suit la liste affichée.
+	const used = cvs?.length ?? cvSlotCheckout.cvUsed;
+	const limit = cvSlotCheckout.cvLimit;
+	const freeSlots = limit != null && used != null ? Math.max(0, limit - used) : 0;
 
 	const recoverFromCv = async (cvId: string) => {
 		setLoadingCvId(cvId);
@@ -86,8 +114,23 @@ export const ProfileCvsCard = ({
 	return (
 		<>
 			<Toast ref={toast} position="top-center" />
+			<DialogBuyCvSlot
+				visible={buyOpen}
+				onHide={() => setBuyOpen(false)}
+				slot={cvSlotCheckout.slot}
+			/>
 			<AppCard className={"min-h-full flex flex-col gap-4"}>
-				<TitleAppTwo firstPart={"Vos"} secondPart={"CVs"} size={"text-2xl"} withSpace />
+				<div className="flex items-center justify-between gap-3">
+					<TitleAppTwo firstPart={"Vos"} secondPart={"CVs"} size={"text-2xl"} withSpace />
+					{used != null && limit != null && (
+						<span
+							title="CV enregistrés / emplacements"
+							className="rounded-full border border-zinc-300 px-3 py-0.5 text-sm font-semibold text-zinc-700 dark:border-zinc-600 dark:text-zinc-200"
+						>
+							{used}/{limit}
+						</span>
+					)}
+				</div>
 				{isLoading ? (
 					<ProgressSpinner
 						style={{ width: "50px", height: "50px" }}
@@ -97,52 +140,86 @@ export const ProfileCvsCard = ({
 					/>
 				) : (
 					<>
-						<p>
-							Vous avez enregistré {cvs?.length ?? 0} CV
-							{(cvs?.length ?? 0) > 1 ? "s" : ""}
-						</p>
-						<div className="flex w-full justify-center gap-2">
-							{cvs &&
-								cvs.length > 0 &&
-								cvs.map((cv) => {
-									const busy = loadingCvId === cv.id;
-									return (
-										<div key={cv?.id} className="w-full flex flex-col items-center gap-4">
-											<PreviewImage
-												width={!isMd ? "w-full p-2" : "w-2/3"}
-												cv={cv}
-												action={
-													<>
-														{isMd && (
-															<Button size="small" onClick={() => onVisionner(cv)}>
-																Visionner
-															</Button>
-														)}
-														{isMd && (
-															<Link href={`/cv/${cv?.id}`}>
-																<Button size="small">Modifier</Button>
-															</Link>
-														)}
-													</>
-												}
-											/>
-											{isSm && (
-												<div className="w-full flex justify-center">
+						<div className="flex w-full flex-col items-center gap-4">
+							{cvs?.map((cv) => {
+								const busy = loadingCvId === cv.id;
+								return (
+									<PreviewImage
+										key={cv?.id}
+										width={!isMd ? "w-full p-2" : "w-2/3"}
+										cv={cv}
+										actionPosition="top-right"
+										alwaysShowAction={!isMd}
+										action={
+											<>
+												{isMd && (
 													<Button
+														icon="pi pi-eye"
+														rounded
+														className={ICON_BUTTON_CLASS}
+														aria-label="Visionner le CV"
+														tooltip="Visionner"
+														tooltipOptions={{ position: "bottom" }}
+														onClick={() => onVisionner(cv)}
+													/>
+												)}
+												{isMd && (
+													<Link href={`/cv/${cv?.id}`} aria-label="Modifier le CV">
+														<Button
+															type="button"
+															icon="pi pi-pencil"
+															rounded
+															className={ICON_BUTTON_CLASS}
+															tooltip="Modifier"
+															tooltipOptions={{ position: "bottom" }}
+														/>
+													</Link>
+												)}
+												{isSm && (
+													<Button
+														icon="pi pi-file-import"
+														rounded
+														className={ICON_BUTTON_CLASS}
+														aria-label="Récupérer les données du CV"
+														tooltip="Récupérer les données du CV"
+														tooltipOptions={{ position: "bottom" }}
 														loading={busy}
 														disabled={loadingCvId != null}
 														onClick={(e) => {
 															e.preventDefault();
 															if (cv.id) void recoverFromCv(cv.id);
 														}}
-													>
-														Récupérer les données du CV
-													</Button>
-												</div>
-											)}
-										</div>
-									);
-								})}
+													/>
+												)}
+											</>
+										}
+									/>
+								);
+							})}
+						</div>
+						<div className="flex w-full flex-col items-center gap-2">
+							{freeSlots > 0 && (
+								<Link href="/cv/0" className="w-full">
+									<Button
+										type="button"
+										icon="pi pi-plus"
+										label={
+											freeSlots > 1
+												? `Créer un nouveau CV (${freeSlots} emplacements libres)`
+												: "Créer un nouveau CV"
+										}
+										className="w-full"
+									/>
+								</Link>
+							)}
+							<Button
+								type="button"
+								icon="pi pi-plus-circle"
+								label="Ajouter un emplacement"
+								outlined
+								className="w-full"
+								onClick={() => setBuyOpen(true)}
+							/>
 						</div>
 					</>
 				)}

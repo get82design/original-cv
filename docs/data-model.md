@@ -17,7 +17,7 @@ User (1)
 
 - **Profile** : données personnelles et parcours, **indépendantes** d’un CV précis.
 - **CV** : une mise en page + un template + une sélection de contenu `Cv*` + composition `CVModule`.
-- Un user a **au plus un** Profile (`userId` unique) et **plusieurs** CV (quota `user.maxCvs`).
+- Un user a **au plus un** Profile (`userId` unique) et **plusieurs** CV (quota `user.maxCvs` + `user.extraStorageSlots`).
 
 ## Dualité Profile ↔ CV
 
@@ -106,7 +106,9 @@ Résumé — détail quotas / monétisation : [`business-rules.md`](./business-r
 | Downloads | `DownloadGrant`, `DownloadEvent`, `DownloadVariant` |
 | PDF export | `PdfJob`, `PdfJobStatus` (async ; débit au `READY`) |
 | IA | `AiEvent`, `AiFeature`, `AiFeaturePrice`, `AiPaymentMethod` |
-| Crédits admin | `CreditPack`, `Order` (`OrderStatus`, `OrderKind` = `CREDIT_PACK` \| `TEMPLATE_UNLOCK`, `templateId` en snapshot — idempotence webhook + CA), `AdminCreditLog`, `AdminCreditKind` / `Reason` |
+| Réglages | `AppSetting` (clé / valeur texte, modifiable en admin ; ex. offre emplacement CV) |
+| Dépenses de crédits | `CreditSpend` (`CreditSpendKind`, `CreditSpendMethod`, `label` / `templateId` en snapshot) — achats en crédits hors IA |
+| Crédits admin | `CreditPack`, `Order` (`OrderStatus`, `OrderKind` = `CREDIT_PACK` \| `TEMPLATE_UNLOCK` \| `CV_SLOT` (`cvSlots`, `slotsReclaimed`), `templateId` en snapshot — idempotence webhook + CA), `AdminCreditLog`, `AdminCreditKind` / `Reason` |
 | Observabilité | `ApiErrorEvent` |
 | UI couleurs | `Color` |
 

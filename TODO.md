@@ -111,8 +111,8 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 	- mentions (SIRET / hébergeur), URSSAF, Stripe, cookies analytics → **reportés ouverture prod (fin V3)**
 	- placeholders mentions + bandeau amber OK jusqu’à la prod
 - [x] Sync canvas + ce fichier
-	- carte `avancement-v1.canvas.tsx` recalée **2026-10-09** : V1–V2 100 % · V3 Stripe packs + PDF Browserless livrés · reste unlock / guest / premium / RGPD prod
-	- rapport `templates-catalog-report.canvas.tsx` aligné sur l’inventaire 50 seeds (0 premium) — **à recaler : 52 seeds, 2 premium**
+	- carte `avancement-v1.canvas.tsx` recalée **2026-10-14** : V1–V2 100 % · V3 Stripe packs + unlock € + PDF Browserless + 2 premium + âge / date de naissance livrés (+ slot CV livré 2026-10-15) · reste guest / vignettes / RGPD prod
+	- rapport `templates-catalog-report.canvas.tsx` aligné sur l’inventaire : 52 seeds, 2 premium (revue 2026-10-13)
 
 ---
 
@@ -188,7 +188,7 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 2. Admin ventes / commandes / refunds (socle)
 3. Browserless PDF ATS + jobs / timeouts — **socle livré** (Fake + jobs async) ; Chrome réel quand clé dispo
 4. Templates `isPremium` + unlock € + gating options — **code livré** (2026-10-13) ; **2 templates premium seedés** (Valencia, Seville) et **mis en vente** (prix + Price Stripe en admin, smoke test validé 2026-10-13)
-5. Micro-achat slot CV (3 €)
+5. Micro-achat slot CV (3 €) — **livré** (2026-10-15, testé en local)
 6. Guest / localStorage + paywall
 7. Vignettes PNG + illustrations Tips (parallèle possible avec 3)
 8. RGPD : export, soft-delete 30 j, compteur suppressions — avant ouverture publique
@@ -214,7 +214,15 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 	- commande dès l’ouverture du Checkout (`PENDING` → `PAID` / `EXPIRED` / `REFUNDED`)
 	- liste `/admin/orders` + cartes CA / commandes / remboursements
 	- refund Stripe : reprise des crédits encore là si intégral (plancher 0), partiel = statut seulement
-- [ ] Micro-achat **slot CV** (3 €) / `extraStorageSlots`
+- [x] Micro-achat **slot CV** (3 €) / `extraStorageSlots` — livré et testé en local (2026-10-15)
+	- à faire en prod : créer le Price Stripe (3 €) et le coller en admin (`/admin/billing` → Micro achat → Emplacement CV)
+	- `billing.createCvSlotCheckout` → `Order` `CV_SLOT` ; webhook `+1 extraStorageSlots` (idempotent par session) ; limite CV = `maxCvs + extraStorageSlots`
+	- refund intégral : slot repris sans passer sous le nombre de CV existants ; partiel = statut seulement
+	- achat aussi en crédits payants / gratuits (coûts réglés en admin, vide = non proposé)
+	- suivi `CreditSpend` (slot + template en crédits) et page admin `/admin/credit-spends`
+	- UI : bloc « Acheter un emplacement » dans `DialogCvLimitReached` (€ désactivé si Price non configuré, crédits désactivés si solde insuffisant)
+	- profil : carte « Vos CVs » avec compteur `used/limit`, actions au survol (voir / modifier / récupérer), « Créer un nouveau CV » si slot libre, « Ajouter un emplacement » (`DialogBuyCvSlot`)
+	- pas d’historique `CreditSpend` avant la mise en place ; usages IA hors tableau (restent sur `AiEvent`)
 - [ ] Guest / sans compte (localStorage, pas de save, paywall DL) — **avec** Stripe
 
 ### Infra PDF
@@ -390,7 +398,7 @@ Contexte : **pas de prod publique avant fin V3**. Preprod sert à figer / faire 
 | Guest / localStorage | **V3** (avec Stripe) |
 | Modale re-DL &lt; 10 min | **Live** |
 | Limite ~3 DL / jour / CV | **Live** (3 / 24 h) |
-| Micro-achat slot CV | **V3** (avec Stripe) |
+| Micro-achat slot CV | **Live** (€ + crédits, 2026-10-15) |
 | Browserless / PDF ATS | **V3** |
 | Abo + QR + page web CV | **V4** |
 | Plafonds 2 crédits (free + payant) | **Réfléchir fin V3** → implémenter avec **abos V4** (stock abo distinct déjà acté ; plafond soldes à figer ; pas de code avant) |
