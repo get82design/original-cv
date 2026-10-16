@@ -21,6 +21,8 @@ export type AdminOrderListItem = {
 	stripeDashboardUrl: string | null;
 	userId: string | null;
 	userEmail: string | null;
+	/** Email saisi dans Checkout (impression sans compte) */
+	customerEmail: string | null;
 };
 
 export type AdminOrderListResult = {
@@ -58,9 +60,10 @@ export class AdminOrderService {
 			...(input.status ? { status: input.status } : {}),
 			...(search
 				? {
-						user: {
-							email: { contains: search, mode: "insensitive" },
-						},
+						OR: [
+							{ user: { email: { contains: search, mode: "insensitive" } } },
+							{ customerEmail: { contains: search, mode: "insensitive" } },
+						],
 					}
 				: {}),
 		};
@@ -88,6 +91,7 @@ export class AdminOrderService {
 					stripeSessionId: true,
 					stripePaymentIntentId: true,
 					userId: true,
+					customerEmail: true,
 					user: { select: { email: true } },
 				},
 			}),
@@ -115,6 +119,7 @@ export class AdminOrderService {
 				stripeDashboardUrl: stripePaymentDashboardUrl(row.stripePaymentIntentId),
 				userId: row.userId,
 				userEmail: row.user?.email ?? null,
+				customerEmail: row.customerEmail,
 			})),
 		};
 	}

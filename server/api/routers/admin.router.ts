@@ -15,6 +15,7 @@ import { adminApiErrorService } from "../../../src/services/admin/adminApiErrorS
 import { adminCreditLogService } from "../../../src/services/admin/adminCreditLogService";
 import { adminCreditPackService } from "../../../src/services/admin/adminCreditPackService";
 import { adminCreditSpendService } from "../../../src/services/admin/adminCreditSpendService";
+import { adminGuestPdfOfferService } from "../../../src/services/admin/adminGuestPdfOfferService";
 import { adminCvSlotOfferService } from "../../../src/services/admin/adminCvSlotOfferService";
 import { adminCvService } from "../../../src/services/admin/adminCvService";
 import {
@@ -344,6 +345,17 @@ export const adminRouter = router({
 			}),
 		)
 		.mutation(({ input }) => adminCvSlotOfferService.updateOffer(input)),
+
+	getGuestPdfOffer: adminProcedure.query(() => adminGuestPdfOfferService.getOffer()),
+
+	updateGuestPdfOffer: adminProcedure
+		.input(
+			z.object({
+				priceCents: z.number().int().min(1).max(100_000).nullable(),
+				stripePriceId: z.string().trim().max(120).nullable(),
+			}),
+		)
+		.mutation(({ input }) => adminGuestPdfOfferService.updateOffer(input)),
 
 	listApiErrors: adminProcedure
 		.input(

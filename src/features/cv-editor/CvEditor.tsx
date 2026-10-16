@@ -40,6 +40,7 @@ import type { RomeFicheDto } from "@/services/schemas/romeFiche.schema";
 import { formatRomeFicheForPrompt } from "@/services/schemas/romeFiche.schema";
 import { getClientErrorMessage, isTooManyRequestsError } from "@/utils/clientError";
 import { compactActiveOrders, nextActiveOrderInColumn } from "@/utils/moduleOrder";
+import { useGuestPdfCheckout } from "../billing/useGuestPdfCheckout";
 import { useTemplateUnlockCheckout } from "../billing/useTemplateUnlockCheckout";
 import { useAiAdvice } from "./component/context/AiAdviceContext";
 import { clearEditorSelection, useCreateCvContext } from "./component/context/CreateCvContext";
@@ -164,6 +165,15 @@ export const CvEditor = () => {
 				life: 5000,
 			});
 		});
+	const { startCheckout: startGuestCheckout, isPending: guestCheckoutPending } =
+		useGuestPdfCheckout((detail) => {
+			toast.current?.show({
+				severity: "error",
+				summary: "Paiement impossible",
+				detail,
+				life: 5000,
+			});
+		});
 	const router = useRouter();
 	const checkoutHandled = useRef<string | null>(null);
 
@@ -212,6 +222,11 @@ export const CvEditor = () => {
 		{
 			enabled: visibleDownloadDialog && status === "authenticated",
 		},
+	);
+	const isGuest = status === "unauthenticated";
+	const { data: guestOffer } = trpc.guest.getOffer.useQuery(
+		{ templateId: watchTemplateId ?? "" },
+		{ enabled: isGuest && visibleDownloadDialog && !!watchTemplateId },
 	);
 	const { modeles } = useModelAndColorContext();
 	const unlockedQuery = trpc.unlockedTemplate.findAll.useQuery(undefined, {
@@ -559,6 +574,11 @@ export const CvEditor = () => {
 				life: 5000,
 			});
 		}
+	};
+
+	/** Impression unique sans compte : le CV courant part au serveur, qui le fige avant Checkout. */
+	const onGuestPay = () => {
+		startGuestCheckout(getValues() as CvFormValues);
 	};
 
 	const onUnlockWithStripe = () => {
@@ -1023,13 +1043,18 @@ export const CvEditor = () => {
 					downloadCredits={downloadStatus?.downloadCredits ?? 0}
 					dailyLimitReached={downloadStatus?.dailyLimitReached ?? false}
 					premiumLocked={premiumLocked}
+					guestMode={isGuest}
+					guestPriceCents={guestOffer?.priceCents ?? null}
+					guestAvailable={guestOffer?.available ?? false}
+					onGuestPay={onGuestPay}
 					unlockPriceCredits={unlockPricing.priceCredits}
 					unlockPriceCents={unlockPricing.priceCents}
 					loading={
 						pdfExporting ||
 						pdfStartMutation.isPending ||
 						unlockTemplateMutation.isPending ||
-						unlockCheckoutPending
+						unlockCheckoutPending ||
+						guestCheckoutPending
 					}
 					onDownloadFree={() => {
 						requestDownload("free");

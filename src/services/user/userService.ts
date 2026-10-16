@@ -3,6 +3,7 @@ import { hash } from "bcrypt";
 import type { User } from "../../../generated/prisma/client";
 import { PlanRole } from "../../../generated/prisma/enums";
 import { prisma } from "../../../lib/prisma";
+import { getStripe } from "../billing/stripeClient";
 import { cvLimit } from "../commons/cvSlots";
 import { templateAccessService } from "../commons/templateAccessService";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
@@ -435,18 +436,19 @@ export class UserService {
 
 		const user = await this.findById(userId);
 
-		const cvs = await prisma.cV.findMany({
-			where: { userId },
-			select: { previewUrl: true, previewUrlClean: true, pdfUrl: true },
-		});
-		const storage = getPreviewStorage();
-		await Promise.all(
-			cvs.flatMap((cv) => [
-				storage.deleteIfManaged(cv.previewUrl),
-				storage.deleteIfManaged(cv.previewUrlClean),
-				storage.deleteIfManaged(cv.pdfUrl),
-			]),
-		);
+		// RGPD : tout le dossier utilisateur (aperçus, toutes les versions de PDF, anciens CV
+		// déjà supprimés). Une erreur de stockage interrompt la suppression : on ne laisse pas
+		// de fichiers orphelins, l'utilisateur peut réessayer.
+		await getPreviewStorage().deleteByPrefix(`${userId}/`);
+
+		// Le client Stripe porte email et nom ; les paiements restent chez Stripe (comptabilité).
+		if (user.customerId) {
+			try {
+				await getStripe().customers.del(user.customerId);
+			} catch (err) {
+				console.error("[userService.deleteAccount] client Stripe non supprimé", err);
+			}
+		}
 
 		await prisma.passwordResetToken.deleteMany({
 			where: { email: user.email },

@@ -146,7 +146,7 @@ export class PdfJobService {
 		try {
 			const cv = await prisma.cV.findUnique({
 				where: { id: job.cvId },
-				select: { id: true, title: true, pdfVersion: true, templateId: true },
+				select: { id: true, title: true, pdfVersion: true, templateId: true, pdfUrl: true },
 			});
 			if (!cv) {
 				throw new NotFoundError("CV", job.cvId);
@@ -212,6 +212,9 @@ export class PdfJobService {
 					},
 				}),
 			]);
+
+			// Minimisation (RGPD) : la version précédente n'est plus référencée, on ne la garde pas.
+			await storage.deleteIfManaged(cv.pdfUrl);
 		} catch (err) {
 			const message = err instanceof Error ? err.message : "Échec de génération du PDF.";
 			await prisma.pdfJob.update({

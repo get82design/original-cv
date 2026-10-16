@@ -2,6 +2,7 @@ import type { GetServerSideProps, InferGetServerSidePropsType } from "next";
 import Head from "next/head";
 import { useCallback, useState } from "react";
 import {
+	buildGuestPrintCvFormValues,
 	buildPrintCvFormValues,
 	resolvePrintOrigin,
 } from "@/features/cv-editor/print/buildPrintCvFormValues";
@@ -40,11 +41,13 @@ export const getServerSideProps: GetServerSideProps<PrintPageProps> = async (ctx
 
 	let formValues: CvFormValues;
 	try {
-		formValues = await buildPrintCvFormValues({
-			cvId,
-			userId: payload.userId,
-			printOrigin,
-		});
+		formValues = payload.guest
+			? await buildGuestPrintCvFormValues({ purchaseId: cvId, printOrigin })
+			: await buildPrintCvFormValues({
+					cvId,
+					userId: payload.userId,
+					printOrigin,
+				});
 	} catch {
 		return { notFound: true };
 	}

@@ -5,6 +5,7 @@ import {
 	userService,
 } from "../../../src/services/user/userService";
 import { NotFoundError, ValidationError } from "../../../src/services/errors";
+import * as stripeClient from "../../../src/services/billing/stripeClient";
 import * as previewStorage from "../../../src/services/storage/previewStorage";
 import { createTestUser } from "../../utils/create-test-user";
 import { createTestProfile } from "../../utils/create-test-profile";
@@ -13,13 +14,21 @@ import { createCV } from "../../utils/create-test-cv-full-flow";
 
 describe("userService.deleteAccount", () => {
 	const deleteIfManaged = vi.fn().mockResolvedValue(undefined);
+	const deleteByPrefix = vi.fn().mockResolvedValue(undefined);
+	const deleteStripeCustomer = vi.fn().mockResolvedValue({ deleted: true });
 
 	beforeEach(() => {
 		deleteIfManaged.mockClear();
+		deleteByPrefix.mockReset().mockResolvedValue(undefined);
+		deleteStripeCustomer.mockReset().mockResolvedValue({ deleted: true });
 		vi.spyOn(previewStorage, "getPreviewStorage").mockReturnValue({
 			put: vi.fn(async () => ({ publicUrl: "/uploads/cv-previews/x.jpg" })),
 			deleteIfManaged,
+			deleteByPrefix,
 		});
+		vi.spyOn(stripeClient, "getStripe").mockReturnValue({
+			customers: { del: deleteStripeCustomer },
+		} as never);
 	});
 
 	afterEach(() => {
@@ -80,8 +89,39 @@ describe("userService.deleteAccount", () => {
 		});
 		expect(refreshedEvent.userId).toBeNull();
 
-		expect(deleteIfManaged).toHaveBeenCalledWith("/uploads/cv-previews/fake-with.jpg");
-		expect(deleteIfManaged).toHaveBeenCalledWith("/uploads/cv-previews/fake-clean.jpg");
+		// Tout le dossier utilisateur : aperçus + toutes les versions de PDF.
+		expect(deleteByPrefix).toHaveBeenCalledWith(`${user.id}/`);
+		expect(deleteStripeCustomer).not.toHaveBeenCalled();
+	});
+
+	it("supprime le client Stripe, sans bloquer si Stripe échoue", async () => {
+		const user = await createTestUser();
+		await prismaTest.user.update({ where: { id: user.id }, data: { customerId: "cus_rgpd" } });
+
+		await userService.deleteAccount(user.id, DELETE_ACCOUNT_CONFIRMATION);
+		expect(deleteStripeCustomer).toHaveBeenCalledWith("cus_rgpd");
+		expect(await prismaTest.user.findUnique({ where: { id: user.id } })).toBeNull();
+
+		const other = await createTestUser();
+		await prismaTest.user.update({ where: { id: other.id }, data: { customerId: "cus_ko" } });
+		deleteStripeCustomer.mockRejectedValueOnce(new Error("stripe down"));
+		vi.spyOn(console, "error").mockImplementation(() => {});
+
+		await userService.deleteAccount(other.id, DELETE_ACCOUNT_CONFIRMATION);
+		expect(await prismaTest.user.findUnique({ where: { id: other.id } })).toBeNull();
+	});
+
+	it("si le stockage échoue, le compte n'est pas supprimé (réessai possible, pas d'orphelins)", async () => {
+		const user = await createTestUser();
+		deleteByPrefix.mockRejectedValueOnce(new Error("R2 indisponible"));
+
+		await expect(
+			userService.deleteAccount(user.id, DELETE_ACCOUNT_CONFIRMATION),
+		).rejects.toThrow("R2 indisponible");
+		expect(await prismaTest.user.findUnique({ where: { id: user.id } })).not.toBeNull();
+
+		await userService.deleteAccount(user.id, DELETE_ACCOUNT_CONFIRMATION);
+		expect(await prismaTest.user.findUnique({ where: { id: user.id } })).toBeNull();
 	});
 
 	it("rejects unknown user", async () => {

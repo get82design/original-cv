@@ -1,4 +1,5 @@
 import type { TemplateCv } from "@utils/trpc.types";
+import { guestPdfService } from "@/services/billing/guestPdfService";
 import { cvService } from "@/services/cv/cvService";
 import { ForbiddenError, NotFoundError } from "@/services/errors";
 import type { CvFormValues } from "@/services/schemas/cvSave.schema";
@@ -74,4 +75,14 @@ export function resolvePrintOrigin(req: {
 		return `${proto === "https" ? "https" : "http"}://${host}`;
 	}
 	return "http://localhost:3001";
+}
+
+/** Rendu print d'un achat invité : snapshot figé, lisible seulement une fois la commande payée. */
+export async function buildGuestPrintCvFormValues(input: {
+	purchaseId: string;
+	printOrigin: string;
+}): Promise<CvFormValues> {
+	const snapshot = await guestPdfService.getPrintSnapshot(input.purchaseId);
+	const serializable = JSON.parse(JSON.stringify(snapshot)) as CvFormValues;
+	return absolutizeAssetUrls(serializable, input.printOrigin);
 }

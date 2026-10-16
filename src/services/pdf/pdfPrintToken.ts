@@ -10,6 +10,8 @@ export type PdfPrintTokenPayload = {
 	/** 1 = avec logo, 0 = sans */
 	logo: 0 | 1;
 	signature: CvSignatureVariantId;
+	/** true : `cvId` est l'id d'un achat invité (snapshot), pas d'un CV en base */
+	guest?: boolean;
 	exp: number;
 };
 
@@ -48,6 +50,7 @@ export function createPdfPrintToken(
 		userId: payload.userId,
 		logo: payload.logo,
 		signature: payload.signature,
+		...(payload.guest ? { guest: true } : {}),
 		exp: payload.exp ?? now + PDF_PRINT_TOKEN_TTL_MS,
 	};
 	const body = b64url(JSON.stringify(full));
@@ -78,7 +81,8 @@ export function verifyPdfPrintToken(token: string, now = Date.now()): PdfPrintTo
 		typeof payload.cvId !== "string" ||
 		typeof payload.userId !== "string" ||
 		(payload.logo !== 0 && payload.logo !== 1) ||
-		typeof payload.exp !== "number"
+		typeof payload.exp !== "number" ||
+		(payload.guest !== undefined && typeof payload.guest !== "boolean")
 	) {
 		throw new ValidationError("Token PDF invalide.");
 	}

@@ -1,6 +1,7 @@
-import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { R2PreviewStorage, readR2PreviewConfigFromEnv } from "./r2PreviewStorage";
+import { sanitizeDeletePrefix } from "./storagePrefix";
 
 /**
  * Stockage des previews CV.
@@ -18,6 +19,12 @@ export type PreviewStorage = {
 	put(input: PreviewPutInput): Promise<{ publicUrl: string }>;
 	/** Supprime si l’URL appartient à ce stockage (sinon no-op). */
 	deleteIfManaged(publicUrl: string | null | undefined): Promise<void>;
+	/**
+	 * Supprime tous les objets dont la clé relative commence par ce préfixe
+	 * (ex. `userId/` ou `userId/cvId-`). Les erreurs remontent : l'appelant ne doit pas
+	 * croire des fichiers supprimés s'ils ne le sont pas (RGPD).
+	 */
+	deleteByPrefix(prefix: string): Promise<void>;
 };
 
 function resolveLocalRoot(): string {
@@ -59,6 +66,31 @@ export class LocalPreviewStorage implements PreviewStorage {
 			await unlink(fullPath);
 		} catch {
 			// fichier déjà absent
+		}
+	}
+
+	async deleteByPrefix(prefix: string): Promise<void> {
+		const cleaned = sanitizeDeletePrefix(prefix);
+		const slash = cleaned.lastIndexOf("/");
+		const dirKey = slash >= 0 ? cleaned.slice(0, slash) : "";
+		const namePrefix = cleaned.slice(slash + 1);
+		const dirPath = path.join(this.rootDir, dirKey);
+
+		let entries: string[];
+		try {
+			entries = await readdir(dirPath);
+		} catch (err) {
+			if ((err as NodeJS.ErrnoException).code === "ENOENT") return;
+			throw err;
+		}
+		await Promise.all(
+			entries
+				.filter((name) => name.startsWith(namePrefix))
+				.map((name) => rm(path.join(dirPath, name), { recursive: true, force: true })),
+		);
+		// Dossier utilisateur vidé : on ne laisse pas un dossier vide derrière.
+		if (namePrefix === "" || (await readdir(dirPath)).length === 0) {
+			await rm(dirPath, { recursive: true, force: true });
 		}
 	}
 }

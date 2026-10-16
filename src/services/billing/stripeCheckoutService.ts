@@ -4,6 +4,7 @@ import { cvLimit, requireCvSlotOffer } from "../commons/cvSlots";
 import { parseUnlockGifts } from "../commons/templateAccess";
 import { unlockGrantReason } from "../commons/unlockedTemplateService";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
+import { guestPdfService } from "./guestPdfService";
 import { getStripe } from "./stripeClient";
 
 export type PurchasableCreditPack = {
@@ -760,6 +761,11 @@ export class StripeCheckoutService {
 			});
 		});
 
+		// Impression invité remboursée : le lien ne donne plus rien, fichier et snapshot supprimés.
+		if (order.kind === "GUEST_PDF") {
+			await guestPdfService.revokeOnRefund(order.id);
+		}
+
 		return { applied: true };
 	}
 
@@ -810,12 +816,40 @@ export class StripeCheckoutService {
 		}
 	}
 
+	/** Impression invité : pas de compte, la commande est retrouvée par session et jeton. */
+	private async onGuestCheckoutCompleted(
+		session: Stripe.Checkout.Session,
+		guestToken: string,
+	): Promise<{ ignored: boolean; alreadyFulfilled?: boolean }> {
+		if (!session.id) throw new ValidationError("Session Stripe incomplète");
+		const full = await this.stripeFactory().checkout.sessions.retrieve(session.id, {
+			expand: ["line_items"],
+		});
+		const paidPriceId = priceIdFromSession(full);
+		if (!paidPriceId) {
+			throw new ValidationError("Prix Stripe manquant sur la session");
+		}
+		const result = await guestPdfService.fulfillPaidSession({
+			stripeSessionId: session.id,
+			guestToken,
+			paidPriceId,
+			amountCents: typeof full.amount_total === "number" ? full.amount_total : null,
+			paymentIntentId: paymentIntentIdFromSession(full),
+			currency: full.currency,
+			email: full.customer_details?.email ?? null,
+		});
+		return { ignored: false, alreadyFulfilled: result.alreadyFulfilled };
+	}
+
 	private async onCheckoutCompleted(
 		session: Stripe.Checkout.Session,
 	): Promise<{ ignored: boolean; alreadyFulfilled?: boolean }> {
 		if (session.payment_status !== "paid") {
 			return { ignored: true };
 		}
+
+		const guestToken = session.metadata?.guestToken?.trim();
+		if (guestToken) return this.onGuestCheckoutCompleted(session, guestToken);
 
 		const userId = session.metadata?.userId?.trim();
 		const creditPackId = session.metadata?.creditPackId?.trim();

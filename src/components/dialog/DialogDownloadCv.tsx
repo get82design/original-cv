@@ -71,6 +71,13 @@ export interface DialogDownloadCvProps {
 	onBuyCredits?: () => void;
 	/** Ouvre l’assistant IA pour peaufiner avant export */
 	onAdjust?: () => void;
+	/** Visiteur sans compte : une impression unique payante, sans crédit ni cadeau */
+	guestMode?: boolean;
+	/** Prix de l'impression invité en centimes (affichage) */
+	guestPriceCents?: number | null;
+	/** Achat invité ouvert (Price Stripe configuré) */
+	guestAvailable?: boolean;
+	onGuestPay?: () => void;
 }
 
 function formatEuros(cents: number) {
@@ -102,6 +109,10 @@ export const DialogDownloadCv = ({
 	onDownloadPaid,
 	onBuyCredits,
 	onAdjust,
+	guestMode = false,
+	guestPriceCents = null,
+	guestAvailable = false,
+	onGuestPay,
 }: DialogDownloadCvProps) => {
 	const [mode, setMode] = useState<DownloadCvMode | null>(null);
 	const selectedVariant = CV_SIGNATURE_VARIANTS.find((v) => v.id === signatureVariant);
@@ -114,7 +125,7 @@ export const DialogDownloadCv = ({
 	const hasEuroPrice = unlockPriceCents != null && unlockPriceCents > 0;
 
 	const previewUrl =
-		mode === "paid"
+		mode === "paid" || guestMode
 			? (previewUrlWithoutLogo ?? previewUrlWithLogo)
 			: (previewUrlWithLogo ?? previewUrlWithoutLogo);
 
@@ -163,7 +174,7 @@ export const DialogDownloadCv = ({
 					disabled={loading}
 					className="!text-zinc-600 dark:!text-zinc-300 !border-zinc-300 dark:!border-zinc-600 hover:!bg-zinc-100 dark:hover:!bg-zinc-800"
 				/>
-				{!premiumLocked && !canPaid && (
+				{!guestMode && !premiumLocked && !canPaid && (
 					<Button
 						type="button"
 						label="Acheter des crédits"
@@ -173,7 +184,7 @@ export const DialogDownloadCv = ({
 						className="!border-primary !text-primary dark:!border-primary-dark dark:!text-primary-dark"
 					/>
 				)}
-				{!premiumLocked ? (
+				{!guestMode && !premiumLocked ? (
 					<Button
 						type="button"
 						label={
@@ -259,7 +270,43 @@ export const DialogDownloadCv = ({
 
 				{/* Choix */}
 				<div className="flex min-w-0 flex-1 flex-col gap-3">
-					{premiumLocked ? (
+					{guestMode ? (
+						<>
+							<p className="m-0 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+								Sans compte, vous pouvez payer une impression unique : PDF sans logo, prêt pour un
+								envoi recruteur. Votre CV n’est pas enregistré : il est conservé le temps de la
+								génération puis supprimé, et seul le PDF reste disponible 30 jours.
+							</p>
+							<div className="rounded-lg border border-zinc-200 bg-white px-3.5 py-3 dark:border-zinc-700 dark:bg-zinc-900">
+								<p className="m-0 text-sm font-semibold">Impression unique — sans logo</p>
+								<p className="m-0 mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+									{guestPriceCents != null && guestPriceCents > 0
+										? `${formatEuros(guestPriceCents)} — paiement sécurisé par Stripe.`
+										: "Tarif indisponible."}{" "}
+									Un email vous est demandé lors du paiement pour vous envoyer le lien.
+								</p>
+								<Button
+									type="button"
+									label={
+										guestAvailable && guestPriceCents
+											? `Payer ${formatEuros(guestPriceCents)}`
+											: "Indisponible pour ce modèle"
+									}
+									className="mt-3 w-full bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"
+									disabled={loading || !guestAvailable}
+									loading={loading}
+									onClick={onGuestPay}
+								/>
+							</div>
+							<p className="m-0 text-xs text-zinc-500 dark:text-zinc-400">
+								Avec un compte gratuit : enregistrement de vos CV, téléchargement avec logo offert
+								et crédits.{" "}
+								<a href="/register" className="text-primary underline dark:text-primary-dark">
+									Créer un compte
+								</a>
+							</p>
+						</>
+					) : premiumLocked ? (
 						<>
 							<div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-3 text-sm text-amber-800 dark:text-amber-200">
 								<p className="m-0 font-semibold">Modèle premium</p>

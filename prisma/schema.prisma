@@ -266,6 +266,8 @@ enum OrderKind {
   CREDIT_PACK
   TEMPLATE_UNLOCK
   CV_SLOT
+  /// Impression unique d'un visiteur sans compte (userId null)
+  GUEST_PDF
 }
 
 /** Commande Stripe. stripeSessionId empêche un double crédit. */
@@ -294,15 +296,42 @@ model Order {
   creditsReclaimed      Int         @default(0)
   freeReclaimed         Int         @default(0)
   slotsReclaimed        Int         @default(0)
+  /// Email saisi dans Checkout (GUEST_PDF) : envoi du lien de téléchargement
+  customerEmail         String?
   refundedAmountCents   Int         @default(0)
   refundedAt            DateTime?
   paidAt                DateTime?
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
+  guestPurchase         GuestPdfPurchase?
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([paidAt])
+}
+
+/// Impression unique d'un visiteur : snapshot du CV figé à l'ouverture du Checkout (RGPD : purgé une fois le PDF prêt).
+model GuestPdfPurchase {
+  id               String       @id @default(cuid())
+  orderId          String       @unique
+  order            Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// Snapshot : le template peut être modifié ou supprimé ensuite
+  templateId       String
+  /// CV complet (photo en base64 comprise) ; null après génération réussie ou purge
+  snapshot         Json?
+  primaryColorName String?
+  /// Jeton secret du lien de téléchargement (aléatoire, non devinable)
+  downloadToken    String       @unique
+  status           PdfJobStatus @default(PENDING)
+  pdfUrl           String?
+  errorMessage     String?
+  startedAt        DateTime?
+  finishedAt       DateTime?
+  expiresAt        DateTime
+  createdAt        DateTime     @default(now())
+
+  @@index([status, createdAt])
+  @@index([expiresAt])
 }
 
 /** Ce que l'utilisateur achète avec ses crédits (hors IA, suivie par AiEvent). */

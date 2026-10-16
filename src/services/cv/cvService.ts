@@ -173,6 +173,10 @@ export class CvService {
 			throw new ForbiddenError("You cannot delete this CV");
 		}
 
+		// RGPD : fichiers d'abord (aperçus + toutes les versions de PDF). Si le stockage échoue,
+		// l'erreur remonte et le CV reste : l'utilisateur peut réessayer, rien n'est orphelin.
+		await getPreviewStorage().deleteByPrefix(`${userId}/${cvId}-`);
+
 		return prisma.cV.delete({
 			where: {
 				id: cvId,

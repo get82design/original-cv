@@ -82,6 +82,16 @@ Flux serveur (**async** via `pdfJobService` + tRPC `pdf.start` / `pdf.status`) :
 - Webhook `checkout.session.completed` (metadata `templateId`) : vérifie que le prix payé = `stripePriceId`, puis dans une transaction : `Order` → `PAID`, `UnlockedTemplate` (`STRIPE`), `downloadCredits` / `freeDownloadsRemaining` + `DownloadGrant` (`TEMPLATE_UNLOCK:<templateId>`). Idempotent par `stripeSessionId`. Déjà débloqué (cadeau admin, double achat) : commande payée, aucun cadeau redonné.
 - Remboursement intégral : l’`UnlockedTemplate` de méthode `STRIPE` est supprimé et les cadeaux encore disponibles repris (plancher 0). Un unlock `GIFT` / `CREDITS` préexistant n’est jamais retiré. Partiel : statut et montant seulement.
 
+### Impression unique sans compte (Stripe, guest)
+
+- Visiteur non connecté : éditeur complet, brouillon en localStorage (`guestCvDraft`, photo comprise si data URL compressée ≤ 400 000 car.), **pas d'IA**, pas de sauvegarde. Le téléchargement est un achat unique : PDF **sans logo**, **sans crédit ni cadeau**, pas d'`UnlockedTemplate`.
+- Prix : template premium = son `priceCents` + `stripePriceId` (prix du catalogue) ; template gratuit = réglages `AppSetting` `guestPdf.priceCents` / `guestPdf.stripePriceId` (repli env `GUEST_PDF_PRICE_CENTS`, `STRIPE_GUEST_PDF_PRICE_ID`, défaut 3,99 € sans Price), modifiables en admin (`/admin/billing`, Micro achat, carte « Impression sans compte »). Sans Price, achat fermé (`resolveGuestPdfOffer`, `services/commons/guestPdf.ts`).
+- Checkout : `guest.createCheckout` (public, rate-limit 5 / h / IP, en mémoire). Le serveur valide le CV (`cvSaveSchema`, snapshot ≤ 1,5 Mo, photo ≤ 400 000 car., template actif, options premium contrôlées) et **fige le snapshot** dans `GuestPdfPurchase` avant de payer : pas de modification entre paiement et PDF. `Order` `kind = GUEST_PDF`, `userId` null, metadata session `guestToken`.
+- Webhook (`guestToken`) : vérifie le prix payé, `Order` → `PAID` (+ `customerEmail` saisi dans Checkout), puis génération Browserless **après paiement confirmé seulement** (`guestPdfService.processPurchase`, token d'impression `guest: true`, page `/render/cv/[id]` lit le snapshot). Idempotent par `stripeSessionId`.
+- PDF stocké sous `guest/<downloadToken>.pdf`, snapshot **purgé** dès le PDF prêt (RGPD). Lien `/telecharger/<token>` (aussi envoyé par email), valable 30 jours (`expiresAt`). Échec de génération : relance gratuite (`guest.retry`) tant que le snapshot existe.
+- Remboursement intégral : `REFUNDED`, fichier et snapshot supprimés, le lien ne livre plus rien. Partiel : statut et montant seulement.
+- Pas encore fait : purge planifiée des achats expirés ; rattachement d'une commande guest à un compte par email.
+
 ### Templates premium au téléchargement
 
 - Création / édition d’un CV sur template premium **actif** : autorisée
@@ -152,6 +162,14 @@ Service : `unlockedTemplateService` (achat crédits, gifts, etc.)
 
 Noms produit (Kyoto, Berlin…) : vision / catalogue — voir `readme.md`, pas de logique métier hardcodée sur les noms.
 
+## Suppression et fichiers (RGPD)
+
+- Fichiers CV (aperçus, PDF) sous la clé `<userId>/<cvId>-…` : une seule version de PDF conservée (la précédente est supprimée à la régénération).
+- **Suppression d'un CV** : fichiers supprimés d'abord (`deleteByPrefix("<userId>/<cvId>-")`), puis la ligne en base. Pas de corbeille.
+- **Suppression de compte** : `deleteByPrefix("<userId>/")` (tout le dossier, y compris d'éventuels orphelins), client Stripe supprimé (best effort, les paiements restent chez Stripe pour la comptabilité), puis cascade base.
+- Si le stockage échoue, la suppression s'arrête et l'erreur remonte : rien d'orphelin, l'utilisateur réessaie. Garde-fou : `sanitizeDeletePrefix` refuse un préfixe vide / court / avec `..`.
+- Conservé volontairement : commandes Stripe (`userId` null, aucune donnée perso). Journaux (`AiEvent`, `DownloadEvent`, `ApiErrorEvent`, `CreditSpend`) : `userId` null. Sauvegardes : rotation de l'hébergeur (à mentionner dans la politique de confidentialité).
+
 ## CV public / QR / RGPD (live)
 
 - Défaut : `isPublic: false` ; partage opt-in (`publicSlug`) — **audit V1 OK** (schema + tests Prisma)
@@ -193,7 +211,7 @@ Ne pas implémenter / affirmer comme déjà vrai sans re-vérifier :
 | Finition V1 (header split, tips, footers logo, cover letter, freeze admin, RGPD min, 3 DL/j, modale 10 min) | Voir `docs/v1-roadmap.md` + `TODO.md` — hors scope tant que non demandé |
 | Nouveaux headers, compositions inédites, image de fond **exclusifs** aux templates premium | **V3** — socle de gating **live** (deuxième police) ; ces options restent à développer puis à ajouter à `premiumOptions.ts` |
 | Quels templates sont `isPremium` | **V3** — choix produit en attente ; catalogue entièrement gratuit tant qu’aucun n’est flaggé (le chemin d’achat est prêt) |
-| Guest / localStorage + paywall | **V3** avec Stripe |
+| Guest / localStorage + paywall | **V3** avec Stripe — livré (impression unique, voir « Impression unique sans compte ») |
 | Tracker candidatures | Parking — après que l’app vive |
 
 Quand une cible est codée : la monter dans les sections live et retirer / réduire ici.

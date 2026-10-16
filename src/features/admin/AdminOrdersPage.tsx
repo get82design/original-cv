@@ -280,7 +280,9 @@ export function AdminOrdersPage() {
 													{row.userEmail ?? "Anonyme"}
 												</Link>
 											) : (
-												<span className="text-zinc-500">Anonyme</span>
+												<span className="text-zinc-500">
+													{row.customerEmail ? `Invité · ${row.customerEmail}` : "Anonyme"}
+												</span>
 											)}
 										</td>
 										<td className="px-3 py-3 text-zinc-800 dark:text-zinc-200">

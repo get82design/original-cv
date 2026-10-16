@@ -1,5 +1,12 @@
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+	DeleteObjectCommand,
+	DeleteObjectsCommand,
+	ListObjectsV2Command,
+	PutObjectCommand,
+	S3Client,
+} from "@aws-sdk/client-s3";
 import type { PreviewPutInput, PreviewStorage } from "./previewStorage";
+import { sanitizeDeletePrefix } from "./storagePrefix";
 
 const KEY_PREFIX = "cv-previews";
 
@@ -93,5 +100,34 @@ export class R2PreviewStorage implements PreviewStorage {
 		} catch {
 			// objet déjà absent / droits
 		}
+	}
+
+	async deleteByPrefix(prefix: string): Promise<void> {
+		const objectPrefix = toObjectKey(sanitizeDeletePrefix(prefix));
+		let continuationToken: string | undefined;
+		do {
+			const page = await this.client.send(
+				new ListObjectsV2Command({
+					Bucket: this.config.bucket,
+					Prefix: objectPrefix,
+					...(continuationToken ? { ContinuationToken: continuationToken } : {}),
+				}),
+			);
+			const keys = (page.Contents ?? [])
+				.map((object) => object.Key)
+				.filter((key): key is string => !!key && key.startsWith(objectPrefix));
+			if (keys.length > 0) {
+				const result = await this.client.send(
+					new DeleteObjectsCommand({
+						Bucket: this.config.bucket,
+						Delete: { Objects: keys.map((Key) => ({ Key })), Quiet: true },
+					}),
+				);
+				if (result.Errors && result.Errors.length > 0) {
+					throw new Error(`Suppression R2 incomplète (${result.Errors.length} objets)`);
+				}
+			}
+			continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
+		} while (continuationToken);
 	}
 }

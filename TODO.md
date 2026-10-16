@@ -223,7 +223,11 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 	- UI : bloc « Acheter un emplacement » dans `DialogCvLimitReached` (€ désactivé si Price non configuré, crédits désactivés si solde insuffisant)
 	- profil : carte « Vos CVs » avec compteur `used/limit`, actions au survol (voir / modifier / récupérer), « Créer un nouveau CV » si slot libre, « Ajouter un emplacement » (`DialogBuyCvSlot`)
 	- pas d’historique `CreditSpend` avant la mise en place ; usages IA hors tableau (restent sur `AiEvent`)
-- [ ] Guest / sans compte (localStorage, pas de save, paywall DL) — **avec** Stripe
+- [x] Guest / sans compte (localStorage, pas de save, paywall DL) — **avec** Stripe — livré 2026-10-15, **à tester bout en bout** en mode test
+	- impression unique sans logo : prix du catalogue pour un premium, réglage admin `guestPdf.*` sinon ; sans crédit ni cadeau
+	- snapshot du CV figé à l'ouverture du Checkout (`GuestPdfPurchase`), PDF généré après paiement seulement, snapshot purgé ensuite, lien `/telecharger/[token]` + email
+	- à faire en prod : créer le Price Stripe de base et le coller en admin (`/admin/billing` → Micro achat → Impression sans compte)
+	- à faire : purge planifiée des achats expirés (30 j), rattachement commande guest → compte par email ; `/admin/orders` affiche « Invité · email » et la recherche couvre l'email Checkout
 
 ### Infra PDF
 
@@ -239,6 +243,10 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 - [ ] `(?)` Persistance BDD des sorties IA (review / lettre / rewrite) pour comptes connectés — sinon reporter **V4** (abo)
 
 ### RGPD (V3)
+
+- [x] Audit suppression (2026-10-16) : fichiers PDF des anciennes versions et fichiers d'un CV supprimé restaient dans le stockage → corrigé (`deleteByPrefix`, suppression immédiate à la suppression d'un CV ou du compte, une seule version de PDF conservée, client Stripe supprimé)
+	- à faire : mentionner dans la politique de confidentialité les sauvegardes (rotation) et les paiements conservés (comptabilité) ; `ApiErrorEvent.message` peut contenir du texte libre (risque faible, à surveiller)
+	- à faire : purge des anciens fichiers orphelins déjà présents en prod (un passage unique par préfixe utilisateur)
 
 - [ ] Export / portabilité : bouton « Télécharger mes données » (JSON/ZIP profil + CV)
 - [ ] Soft-delete compte + délai de grâce **30 j** (réactivation / purge CRON)

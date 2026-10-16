@@ -16,8 +16,99 @@ export function AdminMicroPurchaseSection() {
 			</h3>
 			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 				<CvSlotOfferCard />
+				<GuestPdfOfferCard />
 			</div>
 		</section>
+	);
+}
+
+/** Offre « impression sans compte » : prix € et Price Stripe des modèles gratuits (repli env si vide). */
+function GuestPdfOfferCard() {
+	const toast = useRef<Toast>(null);
+	const utils = trpc.useUtils();
+	const offerQuery = trpc.admin.getGuestPdfOffer.useQuery();
+	const [priceEuros, setPriceEuros] = useState<number | null>(null);
+	const [stripePriceId, setStripePriceId] = useState("");
+
+	useEffect(() => {
+		const data = offerQuery.data;
+		if (!data) return;
+		setPriceEuros(data.configured.priceCents !== null ? data.configured.priceCents / 100 : null);
+		setStripePriceId(data.configured.stripePriceId ?? "");
+	}, [offerQuery.data]);
+
+	const mutation = trpc.admin.updateGuestPdfOffer.useMutation({
+		onSuccess: async () => {
+			await utils.admin.getGuestPdfOffer.invalidate();
+			toast.current?.show({ severity: "success", summary: "Offre enregistrée", life: 2500 });
+		},
+		onError: (err) => {
+			toast.current?.show({
+				severity: "error",
+				summary: "Erreur",
+				detail: getClientErrorMessage(err, "Impossible d’enregistrer"),
+				life: 4000,
+			});
+		},
+	});
+
+	const offer = offerQuery.data;
+	const save = () =>
+		mutation.mutate({
+			priceCents: priceEuros === null ? null : Math.round(priceEuros * 100),
+			stripePriceId: stripePriceId.trim() || null,
+		});
+
+	return (
+		<AppCard className="admin-filters">
+			<Toast ref={toast} position="top-center" />
+			<p className="m-0 text-base font-semibold text-zinc-900 dark:text-zinc-100">
+				Impression sans compte
+			</p>
+			<p className="mb-3 mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+				PDF sans logo pour un visiteur non connecté, sur un modèle gratuit. Un modèle premium garde
+				son propre prix (page Modèles). Sans crédit ni cadeau.
+			</p>
+			<div className="flex flex-col gap-3">
+				<label htmlFor="admin-guest-price" className="flex flex-col gap-1 text-sm">
+					<span className="text-zinc-600 dark:text-zinc-400">Prix (€)</span>
+					<InputNumber
+						id="admin-guest-price"
+						value={priceEuros}
+						onValueChange={(e) => setPriceEuros(e.value ?? null)}
+						mode="currency"
+						currency="EUR"
+						locale="fr-FR"
+						minFractionDigits={2}
+						min={0.01}
+						placeholder={offer ? `${(offer.priceCents / 100).toFixed(2)} € (défaut)` : undefined}
+					/>
+				</label>
+				<label htmlFor="admin-guest-stripe-price" className="flex flex-col gap-1 text-sm">
+					<span className="text-zinc-600 dark:text-zinc-400">Price Stripe (price_…)</span>
+					<InputText
+						id="admin-guest-stripe-price"
+						value={stripePriceId}
+						onChange={(e) => setStripePriceId(e.target.value)}
+						placeholder="price_…"
+					/>
+					<span className="text-xs text-zinc-500 dark:text-zinc-400">
+						Montant encaissé = celui du Price ; le prix ci-dessus sert à l’affichage. Vide = variable
+						d’environnement ; sans Price, l’achat est fermé sur les modèles gratuits
+						{offer ? (offer.stripePriceId ? " (actuellement ouvert)." : " (actuellement fermé).") : "."}
+					</span>
+				</label>
+			</div>
+			<div className="mt-4 flex justify-end">
+				<Button
+					type="button"
+					label="Enregistrer"
+					size="small"
+					loading={mutation.isPending}
+					onClick={save}
+				/>
+			</div>
+		</AppCard>
 	);
 }
 

@@ -18,6 +18,20 @@ describe("pdfPrintToken", () => {
 		else process.env.NEXTAUTH_SECRET = prevSecret;
 	});
 
+	it("porte le drapeau guest (achat invité) et le garde signé", () => {
+		const token = createPdfPrintToken({
+			cvId: "purchase1",
+			userId: "guest",
+			logo: 0,
+			signature: "minimal",
+			guest: true,
+		});
+		expect(verifyPdfPrintToken(token).guest).toBe(true);
+
+		const plain = createPdfPrintToken({ cvId: "cv1", userId: "u1", logo: 1, signature: "band" });
+		expect(verifyPdfPrintToken(plain).guest).toBeUndefined();
+	});
+
 	it("signe et vérifie un token valide", () => {
 		const token = createPdfPrintToken({
 			cvId: "cv1",
