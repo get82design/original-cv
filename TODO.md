@@ -248,7 +248,8 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 	- à faire : mentionner dans la politique de confidentialité les sauvegardes (rotation) et les paiements conservés (comptabilité) ; `ApiErrorEvent.message` peut contenir du texte libre (risque faible, à surveiller)
 	- à faire : purge des anciens fichiers orphelins déjà présents en prod (un passage unique par préfixe utilisateur)
 
-- [ ] Export / portabilité : bouton « Télécharger mes données » (JSON/ZIP profil + CV)
+- [x] Export / portabilité : bouton « Télécharger mes données » (JSON : compte, profil, CV, achats, historique) — `exportUserData.ts`, zone profil
+	- à faire (optionnel) : ZIP avec PDF / photos (nécessiterait une dépendance zip)
 - [ ] Soft-delete compte + délai de grâce **30 j** (réactivation / purge CRON)
 - [ ] Admin : compteur **agrégé** de suppressions de compte dans le temps (dashboard)
 	- volumes / séries (ex. 7 j, 30 j, total) — **pas** d’identité, email, ni liste nominative

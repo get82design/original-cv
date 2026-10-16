@@ -11,6 +11,7 @@ import { sendPasswordResetEmail } from "../mail/mailService";
 import type { UpdateUserInput } from "../schemas/user.schema";
 import { getPreviewStorage } from "../storage/previewStorage";
 import { DELETE_ACCOUNT_CONFIRMATION } from "./deleteAccount.constants";
+import { exportUserData } from "./exportUserData";
 import { assertCvDailyDownloadLimit, getCvDownloadGuardStatus } from "./downloadGuards";
 
 /** Raisons de cadeau free download — one-shot par user */
@@ -422,6 +423,11 @@ export class UserService {
 			where: { email: reset.email },
 		});
 		return { ok: true as const };
+	}
+
+	/** Export RGPD (portabilité) : profil, CV et historique, en JSON. */
+	async exportData(userId: string) {
+		return exportUserData(userId);
 	}
 
 	/**

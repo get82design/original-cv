@@ -17,6 +17,31 @@ export const ProfileDangerZone = () => {
 	const router = useRouter();
 	const deleteMutation = trpc.user.deleteAccount.useMutation();
 
+	const [exporting, setExporting] = useState(false);
+
+	const onExport = async () => {
+		setExporting(true);
+		try {
+			const res = await fetch("/api/export-data");
+			if (!res.ok) throw new Error("Export impossible");
+			const url = URL.createObjectURL(await res.blob());
+			const a = document.createElement("a");
+			a.href = url;
+			a.download = `mes-donnees-${new Date().toISOString().slice(0, 10)}.zip`;
+			a.click();
+			URL.revokeObjectURL(url);
+		} catch (err) {
+			toast.current?.show({
+				severity: "error",
+				summary: "Export impossible",
+				detail: getClientErrorMessage(err, "Une erreur est survenue."),
+				life: 5000,
+			});
+		} finally {
+			setExporting(false);
+		}
+	};
+
 	const onConfirm = async (confirmation: string) => {
 		try {
 			await deleteMutation.mutateAsync({ confirmation });
@@ -36,7 +61,22 @@ export const ProfileDangerZone = () => {
 	return (
 		<>
 			<Toast ref={toast} position="top-center" />
-			<section className="mt-8 rounded-lg border border-red-200 bg-red-50/60 p-4 dark:border-red-900/60 dark:bg-red-950/30">
+			<section className="mt-8 rounded-lg border border-surface-200 p-4 dark:border-surface-700">
+					<p className="m-0 text-sm font-semibold">Mes données</p>
+					<p className="m-0 mt-1 text-xs leading-relaxed opacity-80">
+						Téléchargez une copie de vos données (compte, profil, CV, historique, PDF) au format ZIP.
+					</p>
+					<Button
+						type="button"
+						label="Télécharger mes données"
+						icon="pi pi-download"
+						outlined
+						className="mt-3"
+						loading={exporting}
+						onClick={() => void onExport()}
+					/>
+				</section>
+				<section className="mt-4 rounded-lg border border-red-200 bg-red-50/60 p-4 dark:border-red-900/60 dark:bg-red-950/30">
 				<p className="m-0 text-sm font-semibold text-red-800 dark:text-red-200">
 					Zone dangereuse
 				</p>
