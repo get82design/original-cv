@@ -84,6 +84,7 @@ model User {
   updatedAt         DateTime          @updatedAt
   isActive          Boolean @default(true) // si l'utilisateur est actif
   lastLoginAt       DateTime?             // date de la dernière connexion
+  deletedAt         DateTime?             // soft-delete : demande de suppression (grâce 30 j, puis purge CRON)
   role              UserRole          @default(USER)
 
   // --- Gestion des Abonnements ---
@@ -119,6 +120,8 @@ model User {
   adminCreditLogsAsTarget AdminCreditLog[] @relation("AdminCreditLogTarget")
   adminCreditLogsAsActor  AdminCreditLog[] @relation("AdminCreditLogActor")
   orders            Order[]
+
+  @@index([deletedAt])
 }
 
 // Cadeaux de téléchargements gratuits (one-shot par raison)
@@ -1520,4 +1523,19 @@ enum CVModuleType {
   socialMedia 
   tag
   stat
+}
+
+/// Événement anonyme de suppression de compte (stats admin agrégées) — AUCUN lien vers User, ni identifiant, ni email (RGPD)
+enum AccountDeletionEventType {
+  REQUESTED
+  RESTORED
+  PURGED
+}
+
+model AccountDeletionEvent {
+  id        String                   @id @default(cuid())
+  type      AccountDeletionEventType
+  createdAt DateTime                 @default(now())
+
+  @@index([type, createdAt])
 }

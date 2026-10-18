@@ -298,15 +298,16 @@ describe("userRouter", () => {
 	});
 
 	describe("deleteAccount", () => {
-		it("deletes the current user account", async () => {
+		it("marque le compte courant comme supprimé (soft-delete, purge différée)", async () => {
 			const user = await createTestUser();
 			const caller = await createTestCaller(createTestSession(user));
 
-			await expect(
-				caller.user.deleteAccount({ confirmation: "SUPPRIMER" }),
-			).resolves.toEqual({ ok: true });
+			const result = await caller.user.deleteAccount({ confirmation: "SUPPRIMER" });
+			expect(result.ok).toBe(true);
+			expect(result.purgeAt.getTime()).toBeGreaterThan(Date.now());
 
-			expect(await prismaTest.user.findUnique({ where: { id: user.id } })).toBeNull();
+			const after = await prismaTest.user.findUniqueOrThrow({ where: { id: user.id } });
+			expect(after.deletedAt).not.toBeNull();
 		});
 
 		it("rejects wrong confirmation", async () => {

@@ -16,6 +16,7 @@ Ownership / quotas / débits : **toujours dans les services** (voir [`business-r
 
 ```
 pages/                 # Pages Router — routes, _app, _document (peu de logique)
+  api/cron/            # Routes CRON (Bearer CRON_SECRET) — ex. purge-deleted-accounts : purge des comptes supprimés > 30 j
 src/
   features/            # Domaines UI (cv-editor, profile, admin, auth, home, models-list)
   components/          # UI partagée (inputs, dialogs, layout, nav…)

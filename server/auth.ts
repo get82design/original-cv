@@ -85,11 +85,13 @@ export const authOptions: NextAuthOptions = {
 	events: {
 		async signIn({ user }) {
 			if (!user.id) return;
-			// Couvre OAuth (Google / GitHub) ; Credentials a déjà maj lastLoginAt
+			// Couvre OAuth (Google / GitHub) ; Credentials a déjà maj lastLoginAt.
+			// Connexion pendant le délai de grâce = réactivation du compte (annule la suppression).
 			await prisma.user.update({
 				where: { id: user.id },
 				data: { lastLoginAt: new Date() },
 			});
+			await userService.restoreAccount(user.id);
 		},
 	},
 
@@ -97,6 +99,7 @@ export const authOptions: NextAuthOptions = {
 		async jwt({ token, user }) {
 			if (user?.id) {
 				token.id = user.id;
+				token.deleted = false;
 				const dbUser = await prisma.user.findUnique({
 					where: { id: user.id },
 					select: { plan: true, role: true },
@@ -104,10 +107,24 @@ export const authOptions: NextAuthOptions = {
 				token.plan = dbUser?.plan ?? "FREE";
 				token.role = dbUser?.role ?? "USER";
 			}
+			// Compte en cours de suppression (ou purgé) : les sessions déjà ouvertes, ex. sur un autre
+			// appareil, sont neutralisées sans attendre l'expiration du JWT.
+			if (token.id && !user) {
+				const status = await prisma.user.findUnique({
+					where: { id: token.id },
+					select: { deletedAt: true },
+				});
+				token.deleted = !status || status.deletedAt !== null;
+			}
 			return token;
 		},
 
 		async session({ session, token }) {
+			if (session.user && token.deleted) {
+				// id vide : refusé par `protectedProcedure` (UNAUTHORIZED)
+				session.user.id = "";
+				return session;
+			}
 			if (session.user) {
 				session.user.id = token.id as string;
 				session.user.plan = token.plan as PlanRole;

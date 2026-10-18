@@ -10,7 +10,12 @@ import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import { sendPasswordResetEmail } from "../mail/mailService";
 import type { UpdateUserInput } from "../schemas/user.schema";
 import { getPreviewStorage } from "../storage/previewStorage";
-import { DELETE_ACCOUNT_CONFIRMATION } from "./deleteAccount.constants";
+import {
+	ACCOUNT_GRACE_DAYS,
+	accountPurgeDate,
+	DAY_MS,
+	DELETE_ACCOUNT_CONFIRMATION,
+} from "./deleteAccount.constants";
 import { exportUserData } from "./exportUserData";
 import { assertCvDailyDownloadLimit, getCvDownloadGuardStatus } from "./downloadGuards";
 
@@ -358,7 +363,12 @@ export class UserService {
 	async register(input: { email: string; password: string; name?: string }) {
 		const existing = await this.findByEmail(input.email);
 		if (existing) {
-			throw new ConflictError("USER_ALREADY_EXISTS", "Cet email est déjà utilisé");
+			throw new ConflictError(
+				"USER_ALREADY_EXISTS",
+				existing.deletedAt
+					? `Ce compte est en cours de suppression. Connectez-vous dans les ${ACCOUNT_GRACE_DAYS} jours suivant la demande pour le réactiver.`
+					: "Cet email est déjà utilisé",
+			);
 		}
 		const hashedPassword = await hash(input.password, 12);
 		const user = await prisma.user.create({
@@ -431,15 +441,91 @@ export class UserService {
 	}
 
 	/**
-	 * Suppression définitive du compte (RGPD).
-	 * Cascades Prisma : Profile, CV, grants, unlocks, sessions…
-	 * Events (Download / AI / ApiError) : userId → null.
+	 * Demande de suppression du compte (soft-delete) : `deletedAt` posé, données conservées
+	 * pendant `ACCOUNT_GRACE_DAYS` jours. Une reconnexion dans le délai réactive le compte,
+	 * sinon `purgeExpiredAccounts` (CRON) le supprime définitivement.
+	 * Idempotent : une 2e demande ne repousse pas l'échéance.
 	 */
 	async deleteAccount(userId: string, confirmation: string) {
 		if (confirmation.trim() !== DELETE_ACCOUNT_CONFIRMATION) {
 			throw new ValidationError("Pour confirmer, saisissez exactement « SUPPRIMER ».");
 		}
 
+		const user = await this.findById(userId);
+		if (user.deletedAt) {
+			return { ok: true as const, purgeAt: accountPurgeDate(user.deletedAt) };
+		}
+
+		const deletedAt = new Date();
+		// Garde `deletedAt: null` : deux demandes simultanées ne créent qu'un seul événement.
+		const claimed = await prisma.$transaction(async (tx) => {
+			const { count } = await tx.user.updateMany({
+				where: { id: userId, deletedAt: null },
+				data: { deletedAt },
+			});
+			if (count > 0) {
+				await tx.accountDeletionEvent.create({ data: { type: "REQUESTED" } });
+			}
+			return count > 0;
+		});
+		if (!claimed) {
+			// Perdu la course : on renvoie l'échéance posée par l'autre demande.
+			const current = await this.findById(userId);
+			return { ok: true as const, purgeAt: accountPurgeDate(current.deletedAt ?? deletedAt) };
+		}
+		return { ok: true as const, purgeAt: accountPurgeDate(deletedAt) };
+	}
+
+	/**
+	 * Annule une demande de suppression (grâce non expirée). No-op si le compte n'est pas en attente.
+	 * Appelé aussi à la connexion (NextAuth `events.signIn`) : un compte actif ne génère aucun événement.
+	 */
+	async restoreAccount(userId: string) {
+		await this.findById(userId);
+		const restored = await prisma.$transaction(async (tx) => {
+			const { count } = await tx.user.updateMany({
+				where: { id: userId, deletedAt: { not: null } },
+				data: { deletedAt: null },
+			});
+			if (count > 0) {
+				await tx.accountDeletionEvent.create({ data: { type: "RESTORED" } });
+			}
+			return count > 0;
+		});
+		return { ok: true as const, restored };
+	}
+
+	/**
+	 * Purge les comptes dont le délai de grâce est écoulé (appelé par le CRON).
+	 * Un compte en échec (stockage indisponible…) n'empêche pas les suivants ; il sera retenté au prochain passage.
+	 */
+	async purgeExpiredAccounts(now: Date = new Date()) {
+		const cutoff = new Date(now.getTime() - ACCOUNT_GRACE_DAYS * DAY_MS);
+		const expired = await prisma.user.findMany({
+			where: { deletedAt: { not: null, lte: cutoff } },
+			select: { id: true },
+		});
+
+		let purged = 0;
+		let failed = 0;
+		for (const { id } of expired) {
+			try {
+				await this.purgeAccount(id);
+				purged += 1;
+			} catch (err) {
+				failed += 1;
+				console.error("[userService.purgeExpiredAccounts] échec", id, err);
+			}
+		}
+		return { purged, failed };
+	}
+
+	/**
+	 * Suppression définitive du compte (RGPD), après délai de grâce.
+	 * Cascades Prisma : Profile, CV, grants, unlocks, sessions…
+	 * Events (Download / AI / ApiError) : userId → null.
+	 */
+	async purgeAccount(userId: string) {
 		const user = await this.findById(userId);
 
 		// RGPD : tout le dossier utilisateur (aperçus, toutes les versions de PDF, anciens CV
@@ -460,7 +546,11 @@ export class UserService {
 			where: { email: user.email },
 		});
 
-		await prisma.user.delete({ where: { id: userId } });
+		// Événement anonyme (aucun identifiant) pour les stats admin agrégées.
+		await prisma.$transaction([
+			prisma.user.delete({ where: { id: userId } }),
+			prisma.accountDeletionEvent.create({ data: { type: "PURGED" } }),
+		]);
 		return { ok: true as const };
 	}
 }

@@ -5,6 +5,7 @@ import { useRouter } from "next/router";
 import { trpc } from "@utils/trpc";
 import { DialogDeleteAccount } from "@/components/dialog/DialogDeleteAccount";
 import { getClientErrorMessage } from "@/utils/clientError";
+import { ACCOUNT_GRACE_DAYS } from "@/services/user/deleteAccount.constants";
 import { Toast } from "primereact/toast";
 import { useRef } from "react";
 
@@ -81,7 +82,8 @@ export const ProfileDangerZone = () => {
 					Zone dangereuse
 				</p>
 				<p className="m-0 mt-1 text-xs leading-relaxed text-red-700/90 dark:text-red-300/90">
-					La suppression de compte est immédiate et irréversible.
+					Votre compte est désactivé immédiatement, puis supprimé définitivement au bout de{" "}
+					{ACCOUNT_GRACE_DAYS} jours. Reconnectez-vous avant cette échéance pour l’annuler.
 				</p>
 				<Button
 					type="button"

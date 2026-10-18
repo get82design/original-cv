@@ -259,6 +259,37 @@ export function AdminDashboardPage() {
 					</section>
 
 					<section>
+						<h3 className="m-0 mb-1.5 text-sm font-semibold uppercase tracking-wide text-zinc-500">
+							Suppressions de compte
+						</h3>
+						<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+							<MetricCard
+								title="Demandes"
+								hint={`${data?.accountDeletions.requestedAllTime ?? 0} depuis toujours`}
+								ready={data?.accountDeletions.ready ?? false}
+								value={data?.accountDeletions.requested ?? null}
+								periodTag={periodLabel}
+								delta={data?.accountDeletions.requestedDelta}
+								deltaInverted
+							/>
+							<MetricCard
+								title="Annulées"
+								hint="Réactivées pendant la grâce"
+								ready={data?.accountDeletions.ready ?? false}
+								value={data?.accountDeletions.restored ?? null}
+								periodTag={periodLabel}
+							/>
+							<MetricCard
+								title="Purgées"
+								hint={`${data?.accountDeletions.purgedAllTime ?? 0} depuis toujours`}
+								ready={data?.accountDeletions.ready ?? false}
+								value={data?.accountDeletions.purged ?? null}
+								periodTag={periodLabel}
+							/>
+						</div>
+					</section>
+
+					<section>
 						<div className="mb-1.5 flex items-center justify-between gap-3">
 							<h3 className="m-0 text-sm font-semibold uppercase tracking-wide text-zinc-500">
 								Téléchargements

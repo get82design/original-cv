@@ -22,5 +22,7 @@ declare module "next-auth/jwt" {
 		id: string;
 		plan: PlanRole;
 		role: UserRole;
+		/** Compte supprimé / en attente de purge : session neutralisée. */
+		deleted?: boolean;
 	}
 }

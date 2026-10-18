@@ -2,7 +2,10 @@ import { Dialog } from "primereact/dialog";
 import { Button } from "primereact/button";
 import { InputText } from "primereact/inputtext";
 import { useEffect, useState } from "react";
-import { DELETE_ACCOUNT_CONFIRMATION } from "@/services/user/deleteAccount.constants";
+import {
+	ACCOUNT_GRACE_DAYS,
+	DELETE_ACCOUNT_CONFIRMATION,
+} from "@/services/user/deleteAccount.constants";
 
 interface DialogDeleteAccountProps {
 	visible: boolean;
@@ -45,7 +48,7 @@ export const DialogDeleteAccount = ({
 			/>
 			<Button
 				type="button"
-				label="Supprimer définitivement"
+				label="Supprimer mon compte"
 				icon="pi pi-trash"
 				severity="danger"
 				loading={loading}
@@ -68,8 +71,10 @@ export const DialogDeleteAccount = ({
 		>
 			<div className="flex flex-col gap-3 p-1 text-zinc-900 dark:text-zinc-100">
 				<p className="m-0 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-					Cette action est <strong>définitive</strong>. Votre profil, vos CV, crédits et modèles
-					débloqués seront effacés. Les statistiques anonymisées peuvent être conservées.
+					Votre compte sera désactivé immédiatement, puis <strong>supprimé définitivement</strong>{" "}
+					après {ACCOUNT_GRACE_DAYS} jours : profil, CV, crédits et modèles débloqués seront
+					effacés. Pour annuler, il suffit de vous reconnecter avant cette échéance. Les
+					statistiques anonymisées peuvent être conservées.
 				</p>
 				<label className="flex flex-col gap-1" htmlFor="delete-account-confirm">
 					<span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">

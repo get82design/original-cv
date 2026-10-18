@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { prisma } from "../../../lib/prisma";
+import type { AccountDeletionEventType } from "../../../generated/prisma/enums";
 
 export const adminDashboardPeriodSchema = z.enum(["1d", "7d", "30d", "90d", "365d", "all"]);
 export type AdminDashboardPeriod = z.infer<typeof adminDashboardPeriodSchema>;
@@ -158,6 +159,23 @@ export type AdminApiErrorStats = {
 	uniqueUsersDelta: number | null;
 };
 
+/** Suppressions de compte — agrégats anonymes (`AccountDeletionEvent`, aucun lien vers un utilisateur). */
+export type AdminAccountDeletionStats = {
+	ready: true;
+	/** Demandes de suppression sur la période */
+	requested: number;
+	/** Demandes annulées (réactivation) sur la période */
+	restored: number;
+	/** Comptes purgés définitivement sur la période */
+	purged: number;
+	/** Totaux depuis toujours (hors filtre période) */
+	requestedAllTime: number;
+	restoredAllTime: number;
+	purgedAllTime: number;
+	/** Écart vs période précédente ; `null` si période = all */
+	requestedDelta: number | null;
+};
+
 export type AdminSalesStats = {
 	ready: true;
 	/** Somme des montants payés sur la période, nette des remboursements de ces commandes */
@@ -230,6 +248,44 @@ export class AdminDashboardService {
 			connectedCount,
 			newCountDelta: prevNewCount === null ? null : newCount - prevNewCount,
 			activeCountDelta: prevActiveCount === null ? null : activeCount - prevActiveCount,
+		};
+	}
+
+	async getAccountDeletionStats(
+		period: AdminDashboardPeriod,
+		now = new Date(),
+	): Promise<AdminAccountDeletionStats> {
+		const since = periodStart(period, now);
+		const previous = previousPeriodWindow(period, now);
+
+		const countByType = async (type: AccountDeletionEventType, window: DateWindow | null) => {
+			const createdAt = window ? dateInWindow(window.start, window.end) : undefined;
+			return prisma.accountDeletionEvent.count({
+				where: { type, ...(createdAt ? { createdAt } : {}) },
+			});
+		};
+		const current: DateWindow = { start: since, end: null };
+
+		const [requested, restored, purged, requestedAllTime, restoredAllTime, purgedAllTime, prev] =
+			await Promise.all([
+				countByType("REQUESTED", current),
+				countByType("RESTORED", current),
+				countByType("PURGED", current),
+				countByType("REQUESTED", null),
+				countByType("RESTORED", null),
+				countByType("PURGED", null),
+				previous ? countByType("REQUESTED", previous) : Promise.resolve(null),
+			]);
+
+		return {
+			ready: true,
+			requested,
+			restored,
+			purged,
+			requestedAllTime,
+			restoredAllTime,
+			purgedAllTime,
+			requestedDelta: prev === null ? null : requested - prev,
 		};
 	}
 

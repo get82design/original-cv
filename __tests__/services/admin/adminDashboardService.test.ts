@@ -226,3 +226,67 @@ describe("adminDashboardService AI / API error deltas", () => {
 		expect(stats.timeoutDelta).toBeNull();
 	});
 });
+
+describe("adminDashboardService.getAccountDeletionStats", () => {
+	const now = new Date("2026-10-17T12:00:00.000Z");
+	const day = 24 * 60 * 60 * 1000;
+	const at = (daysAgo: number) => new Date(now.getTime() - daysAgo * day);
+
+	it("compte par type et par période, avec totaux et écart vs période précédente", async () => {
+		await prismaTest.accountDeletionEvent.createMany({
+			data: [
+				{ type: "REQUESTED", createdAt: at(1) },
+				{ type: "REQUESTED", createdAt: at(3) },
+				{ type: "REQUESTED", createdAt: at(10) }, // période précédente (7-14 j)
+				{ type: "REQUESTED", createdAt: at(60) }, // hors fenêtres
+				{ type: "RESTORED", createdAt: at(2) },
+				{ type: "PURGED", createdAt: at(5) },
+				{ type: "PURGED", createdAt: at(40) },
+			],
+		});
+
+		const stats = await adminDashboardService.getAccountDeletionStats("7d", now);
+
+		expect(stats).toEqual({
+			ready: true,
+			requested: 2,
+			restored: 1,
+			purged: 1,
+			requestedAllTime: 4,
+			restoredAllTime: 1,
+			purgedAllTime: 2,
+			requestedDelta: 1,
+		});
+	});
+
+	it("période all : tout est compté, pas d'écart", async () => {
+		await prismaTest.accountDeletionEvent.createMany({
+			data: [
+				{ type: "REQUESTED", createdAt: at(1) },
+				{ type: "REQUESTED", createdAt: at(400) },
+			],
+		});
+
+		const stats = await adminDashboardService.getAccountDeletionStats("all", now);
+
+		expect(stats.requested).toBe(2);
+		expect(stats.requestedDelta).toBeNull();
+	});
+
+	it("ne contient aucune donnée personnelle", async () => {
+		await prismaTest.accountDeletionEvent.create({ data: { type: "REQUESTED" } });
+		const stats = await adminDashboardService.getAccountDeletionStats("all");
+		expect(Object.keys(stats).sort()).toEqual([
+			"purged",
+			"purgedAllTime",
+			"ready",
+			"requested",
+			"requestedAllTime",
+			"requestedDelta",
+			"restored",
+			"restoredAllTime",
+		]);
+		const columns = Object.keys(await prismaTest.accountDeletionEvent.findFirstOrThrow());
+		expect(columns.sort()).toEqual(["createdAt", "id", "type"]);
+	});
+});

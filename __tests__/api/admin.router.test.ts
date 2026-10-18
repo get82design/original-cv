@@ -251,6 +251,9 @@ describe("admin.router users metrics", () => {
 		expect(overview.period).toBe("7d");
 		expect(overview.users.ready).toBe(true);
 		expect(typeof overview.users.newCount).toBe("number");
+		expect(overview.accountDeletions.ready).toBe(true);
+		expect(typeof overview.accountDeletions.requested).toBe("number");
+		expect(typeof overview.accountDeletions.purgedAllTime).toBe("number");
 		expect(overview.cvs.ready).toBe(true);
 		expect(typeof overview.cvs.createdCount).toBe("number");
 		expect(typeof overview.cvs.existingCount).toBe("number");

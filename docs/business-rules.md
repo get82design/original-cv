@@ -166,7 +166,7 @@ Noms produit (Kyoto, Berlin…) : vision / catalogue — voir `readme.md`, pas d
 
 - Fichiers CV (aperçus, PDF) sous la clé `<userId>/<cvId>-…` : une seule version de PDF conservée (la précédente est supprimée à la régénération).
 - **Suppression d'un CV** : fichiers supprimés d'abord (`deleteByPrefix("<userId>/<cvId>-")`), puis la ligne en base. Pas de corbeille.
-- **Suppression de compte** : `deleteByPrefix("<userId>/")` (tout le dossier, y compris d'éventuels orphelins), client Stripe supprimé (best effort, les paiements restent chez Stripe pour la comptabilité), puis cascade base.
+- **Purge de compte** (après le délai de grâce) : `deleteByPrefix("<userId>/")` (tout le dossier, y compris d'éventuels orphelins), client Stripe supprimé (best effort, les paiements restent chez Stripe pour la comptabilité), puis cascade base.
 - Si le stockage échoue, la suppression s'arrête et l'erreur remonte : rien d'orphelin, l'utilisateur réessaie. Garde-fou : `sanitizeDeletePrefix` refuse un préfixe vide / court / avec `..`.
 - Conservé volontairement : commandes Stripe (`userId` null, aucune donnée perso). Journaux (`AiEvent`, `DownloadEvent`, `ApiErrorEvent`, `CreditSpend`) : `userId` null. Sauvegardes : rotation de l'hébergeur (à mentionner dans la politique de confidentialité).
 
@@ -175,8 +175,9 @@ Noms produit (Kyoto, Berlin…) : vision / catalogue — voir `readme.md`, pas d
 - Défaut : `isPublic: false` ; partage opt-in (`publicSlug`) — **audit V1 OK** (schema + tests Prisma)
 - Page publique : **pas encore en V1** ; dès qu’elle existe (**V4**) → `noindex, nofollow` obligatoire (voir `TODO.md` V4)
 - QR : côté client (pas d’API payante dédiée)
-- Suppression compte : UI profil (`ProfileDangerZone` + confirmation « SUPPRIMER ») → `user.deleteAccount` ; cascades Prisma (Profile, CV, grants, unlocks…) ; events en `SetNull` où prévu ; tokens reset + previews fichiers nettoyés
+- Suppression compte (**soft-delete, grâce 30 j**) : UI profil (`ProfileDangerZone` + confirmation « SUPPRIMER ») → `user.deleteAccount` pose `User.deletedAt` (données conservées, idempotent : une 2e demande ne repousse pas l’échéance) ; les sessions JWT ouvertes sont neutralisées (callback `jwt`, `deleted`). **Réactivation** : toute connexion (credentials ou OAuth) dans le délai remet `deletedAt` à null (`events.signIn`) ; `register` refuse l’email avec un message explicite. **Purge** : CRON quotidien `GET/POST /api/cron/purge-deleted-accounts` (`Authorization: Bearer $CRON_SECRET`, fermé sans secret) → `userService.purgeExpiredAccounts` → `purgeAccount` (cascades Prisma, events en `SetNull`, tokens reset + fichiers + client Stripe nettoyés) ; un échec n’arrête pas les autres comptes et est retenté au passage suivant.
 - Pages légales V1 : `/cgu`, `/politique-de-confidentialite`, `/mentions-legales` + footer ; acceptation CGU/privacy obligatoire à l’inscription email (`acceptTerms`). **OAuth Google/GitHub** : pas encore branché sur cette case — à traiter avant d’activer vraiment ces providers (voir `TODO.md`).
+- Compteur de suppressions (dashboard admin) : `AccountDeletionEvent` (`REQUESTED` à la demande, `RESTORED` à la réactivation, `PURGED` à la purge) — type + date uniquement, **jamais** d'identifiant ni d'email ; écrit dans la même transaction que le changement d'état (aucun doublon sur demandes simultanées). `adminDashboardService.getAccountDeletionStats(period)` : volumes sur la période, totaux, écart vs période précédente.
 - Stats admin : agrégats dashboard **sans** PII (emails) ; listes nominatives = outil ops `ADMIN` uniquement — pas d’anonymisation V1 ; IA « query mes data » hors scope (freeze admin)
 
 ## Services / fichiers clés

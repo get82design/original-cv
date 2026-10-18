@@ -80,7 +80,7 @@ export const userRouter = router({
 		),
 
 	/**
-	 * Suppression définitive du compte (RGPD).
+	 * Demande de suppression du compte (RGPD) : soft-delete, purge définitive après 30 j (CRON).
 	 * Confirmation serveur : saisir exactement « SUPPRIMER ».
 	 */
 	deleteAccount: protectedProcedure

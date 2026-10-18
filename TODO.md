@@ -250,10 +250,12 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 
 - [x] Export / portabilité : bouton « Télécharger mes données » (JSON : compte, profil, CV, achats, historique) — `exportUserData.ts`, zone profil
 	- à faire (optionnel) : ZIP avec PDF / photos (nécessiterait une dépendance zip)
-- [ ] Soft-delete compte + délai de grâce **30 j** (réactivation / purge CRON)
-- [ ] Admin : compteur **agrégé** de suppressions de compte dans le temps (dashboard)
-	- volumes / séries (ex. 7 j, 30 j, total) — **pas** d’identité, email, ni liste nominative
-	- peut s’appuyer sur `deletedAt` du soft-delete (ou event anonymisé si besoin)
+- [x] Soft-delete compte + délai de grâce **30 j** (réactivation à la connexion / purge CRON `/api/cron/purge-deleted-accounts`)
+	- à faire : brancher le planificateur (ex. Vercel Cron quotidien) + variable `CRON_SECRET` en prod ; mentionner les 30 j dans la politique de confidentialité ; abonnement Stripe actif non résilié pendant la grâce (V4)
+- [x] Admin : compteur **agrégé** de suppressions de compte dans le temps (dashboard, section « Suppressions de compte »)
+	- table `AccountDeletionEvent` (`REQUESTED` / `RESTORED` / `PURGED` + date) **sans aucun lien vers User** — `deletedAt` seul ne suffisait pas (effacé à la réactivation, ligne supprimée à la purge)
+	- le compteur démarre à la mise en prod : les suppressions antérieures n'ont pas d'événement
+	- à faire (optionnel) : série journalière / graphique
 
 ### Catalogue / assets
 
@@ -301,6 +303,16 @@ V1 = split partagé ; **gating options = chantier V3** (socle livré, voir ci-de
 - [ ] GA4 / Search Console `(?)`
 	- Préférer un outil de mesure d’audience **exempté de consentement**. La CNIL autorise certains outils configurés de façon respectueuse de la vie privée (Matomo en mode exempté, par exemple) à fonctionner sans bandeau, et donc à compter tout le monde. Vérifier la liste à jour sur le site de la CNIL avant de choisir. Bonus : site sans bandeau, plus agréable pour l’utilisateur.
 - [ ] Croisement trafic ↔ signups / downloads `(?)`
+
+### Mobile (V3)
+
+Objectif : app **utilisable** sur mobile, sans prétendre à l’égalité avec le desktop — le produit reste pensé et **poussé pour grand écran** (éditeur A4 / DnD).
+
+- [ ] Version utilisable en mobile (parcours complet : inscription, profil, choix du modèle, édition basique, téléchargement)
+	- audit des écrans clés en petite largeur (catalogue, profil, dashboard, éditeur, achat crédits / packs)
+	- éditeur A4 : mode dégradé mobile (aperçu en lecture / zoom, édition par champs plutôt que DnD) — **ne pas réécrire l’éditeur**
+	- `(?)` message bienveillant invitant à passer sur grand écran pour l’édition fine (sans bloquer l’usage)
+	- tests ciblés sur la logique de détection / bascule d’affichage
 
 ### Clôture V3
 

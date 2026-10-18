@@ -102,7 +102,7 @@ Résumé — détail quotas / monétisation : [`business-rules.md`](./business-r
 | Zone | Modèles |
 |------|---------|
 | Auth | `Account`, `Session`, `PasswordResetToken` |
-| User / plan | `User` (`PlanRole`, `UserRole`, `maxCvs`, crédits DL, quotas IA) |
+| User / plan | `User` (`PlanRole`, `UserRole`, `maxCvs`, crédits DL, quotas IA, `deletedAt` = soft-delete : demande de suppression, grâce 30 j puis purge CRON) |
 | Downloads | `DownloadGrant`, `DownloadEvent`, `DownloadVariant` |
 | PDF export | `PdfJob`, `PdfJobStatus` (async ; débit au `READY`) |
 | IA | `AiEvent`, `AiFeature`, `AiFeaturePrice`, `AiPaymentMethod` |
@@ -110,6 +110,7 @@ Résumé — détail quotas / monétisation : [`business-rules.md`](./business-r
 | Dépenses de crédits | `CreditSpend` (`CreditSpendKind`, `CreditSpendMethod`, `label` / `templateId` en snapshot) — achats en crédits hors IA |
 | Crédits admin | `CreditPack`, `Order` (`OrderStatus`, `OrderKind` = `CREDIT_PACK` \| `TEMPLATE_UNLOCK` \| `CV_SLOT` (`cvSlots`, `slotsReclaimed`), `templateId` en snapshot — idempotence webhook + CA), `AdminCreditLog`, `AdminCreditKind` / `Reason` |
 | Observabilité | `ApiErrorEvent` |
+| Suppressions de compte (stats) | `AccountDeletionEvent` (`AccountDeletionEventType` = `REQUESTED` | `RESTORED` | `PURGED`, date) — **aucun lien vers `User`** (RGPD) ; seul `User.deletedAt` porte l'état courant |
 | UI couleurs | `Color` |
 
 ## Prisma client — pièges
