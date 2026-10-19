@@ -30,11 +30,7 @@ export interface CardExperienceOneProps {
 			template: JSX.Element;
 		}[];
 	}[];
-	addElmList: (
-		e: ListItem<ExperienceItemContentInput>,
-		elm: string,
-		index: number,
-	) => void;
+	addElmList: (e: ListItem<ExperienceItemContentInput>, elm: string, index: number) => void;
 	deleteMission: (index: number, idx: number) => void;
 }
 

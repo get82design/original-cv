@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-	photoStyleClassName,
-	resolvePhotoSrc,
-} from "../../../src/components/photo/photoUtils";
+import { photoStyleClassName, resolvePhotoSrc } from "../../../src/components/photo/photoUtils";
 
 describe("photoUtils", () => {
 	it("mappe stylePhoto vers des classes border-radius", () => {
@@ -15,8 +12,6 @@ describe("photoUtils", () => {
 	it("résout le fallback quand la photo est vide", () => {
 		expect(resolvePhotoSrc(null)).toBe("/assets/img/User-avatar.svg.png");
 		expect(resolvePhotoSrc("")).toBe("/assets/img/User-avatar.svg.png");
-		expect(resolvePhotoSrc("data:image/jpeg;base64,abc")).toBe(
-			"data:image/jpeg;base64,abc",
-		);
+		expect(resolvePhotoSrc("data:image/jpeg;base64,abc")).toBe("data:image/jpeg;base64,abc");
 	});
 });

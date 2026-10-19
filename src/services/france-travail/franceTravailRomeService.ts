@@ -71,7 +71,10 @@ class FranceTravailRomeService {
 
 		const parsed = romeAppellationSearchResponseSchema.safeParse(raw);
 		if (!parsed.success) {
-			throw new ValidationError("Réponse France Travail (appellations) invalide.", parsed.error.issues);
+			throw new ValidationError(
+				"Réponse France Travail (appellations) invalide.",
+				parsed.error.issues,
+			);
 		}
 
 		const hits: RomeAppellationHitDto[] = [];

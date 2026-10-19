@@ -51,7 +51,7 @@ export async function buildUserDataZip(
 
 	const readme = [
 		"Export de vos données personnelles.",
-		"- donnees.json : compte, profil, CV (contenu et mise en page), achats et historique.",
+		"- donnees.json : compte, profil, CV (contenu et mise en page), achats, historique et résultats IA conservés.",
 		"- cv/ : dernier PDF généré de chaque CV.",
 		...(missing.length ? ["", `PDF non récupérables : ${missing.join(", ")}`] : []),
 	].join("\n");

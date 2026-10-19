@@ -12,7 +12,13 @@ interface PreviewImageProps {
 	alwaysShowAction?: boolean;
 }
 
-export const PreviewImage = ({ cv, action, width, actionPosition = "center", alwaysShowAction = false }: PreviewImageProps) => {
+export const PreviewImage = ({
+	cv,
+	action,
+	width,
+	actionPosition = "center",
+	alwaysShowAction = false,
+}: PreviewImageProps) => {
 	const name = cv.template?.name ?? "";
 	const src = cv.previewUrl ?? `/assets/img/${name}.png`;
 	const isRemote = /^https?:\/\//i.test(src);

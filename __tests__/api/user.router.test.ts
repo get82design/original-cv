@@ -314,9 +314,7 @@ describe("userRouter", () => {
 			const user = await createTestUser();
 			const caller = await createTestCaller(createTestSession(user));
 
-			await expect(
-				caller.user.deleteAccount({ confirmation: "oui" }),
-			).rejects.toMatchObject({
+			await expect(caller.user.deleteAccount({ confirmation: "oui" })).rejects.toMatchObject({
 				code: "BAD_REQUEST",
 				message: expect.stringContaining("SUPPRIMER"),
 			});
@@ -327,9 +325,9 @@ describe("userRouter", () => {
 		it("rejects unauthenticated callers", async () => {
 			const caller = await createTestCaller(null);
 
-			await expect(
-				caller.user.deleteAccount({ confirmation: "SUPPRIMER" }),
-			).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+			await expect(caller.user.deleteAccount({ confirmation: "SUPPRIMER" })).rejects.toMatchObject({
+				code: "UNAUTHORIZED",
+			});
 		});
 	});
 });

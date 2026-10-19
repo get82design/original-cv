@@ -27,10 +27,7 @@ import {
 } from "./buildTemplateModules";
 import { CompetenceService } from "@/services/commons/competenceService";
 import { stockholm } from "./cv-template/one-column/stockholm";
-import type {
-	TemplateDefaultStyles,
-	TemplateLayout,
-} from "@/services/schemas/cvTemplate.schema";
+import type { TemplateDefaultStyles, TemplateLayout } from "@/services/schemas/cvTemplate.schema";
 
 /** Nettoie textAlign: null → undefined pour matcher le schéma Zod */
 function sectionTitle(t: ThemeTokens) {
@@ -65,12 +62,8 @@ export async function buildCvClaraDelorme(userId: string, templateId: string) {
 	const softComps = await Promise.all(
 		softCompNames.map((name) => competenceService.create({ name })),
 	);
-	const hardTags = await Promise.all(
-		hardCompNames.map((name) => tagService.create({ name })),
-	);
-	const softTags = await Promise.all(
-		softCompNames.map((name) => tagService.create({ name })),
-	);
+	const hardTags = await Promise.all(hardCompNames.map((name) => tagService.create({ name })));
+	const softTags = await Promise.all(softCompNames.map((name) => tagService.create({ name })));
 
 	const demoStats = [
 		{
@@ -78,8 +71,7 @@ export async function buildCvClaraDelorme(userId: string, templateId: string) {
 			order: 1,
 			content: {
 				value: "+18 %",
-				label:
-					"de panier moyen réalisé grâce aux techniques de ventes croisées et incitatives",
+				label: "de panier moyen réalisé grâce aux techniques de ventes croisées et incitatives",
 			},
 		},
 		{
@@ -96,8 +88,7 @@ export async function buildCvClaraDelorme(userId: string, templateId: string) {
 			order: 3,
 			content: {
 				value: "+25 %",
-				label:
-					"de nouvelles adhésions au programme de fidélité de la boutique en 12 mois",
+				label: "de nouvelles adhésions au programme de fidélité de la boutique en 12 mois",
 			},
 		},
 	] as const;
@@ -339,15 +330,13 @@ export async function buildCvClaraDelorme(userId: string, templateId: string) {
 								{
 									clientKey: "m1-2",
 									content: {
-										content:
-											"Réalisation du merchandising vitrine hebdomadaire.",
+										content: "Réalisation du merchandising vitrine hebdomadaire.",
 									},
 								},
 								{
 									clientKey: "m1-3",
 									content: {
-										content:
-											"Formation et intégration de 4 nouveaux vendeurs saisonniers.",
+										content: "Formation et intégration de 4 nouveaux vendeurs saisonniers.",
 									},
 								},
 								{

@@ -12,8 +12,7 @@ import { PDF_DEFAULT_TIMEOUT_MS } from "../src/services/pdf/pdfProvider";
 
 async function main() {
 	const token = process.env.BROWSERLESS_TOKEN?.trim();
-	const baseUrl =
-		process.env.BROWSERLESS_URL?.trim() || "https://production-sfo.browserless.io";
+	const baseUrl = process.env.BROWSERLESS_URL?.trim() || "https://production-sfo.browserless.io";
 	if (!token) {
 		throw new Error("BROWSERLESS_TOKEN manquant");
 	}

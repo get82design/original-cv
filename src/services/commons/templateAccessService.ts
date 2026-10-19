@@ -9,11 +9,7 @@ import {
 	reasonCannotUseTemplate,
 	type TemplateAccessFields,
 } from "./templateAccess";
-import {
-	findLockedOptions,
-	getTemplateCapabilities,
-	lockedOptionsMessage,
-} from "./premiumOptions";
+import { findLockedOptions, getTemplateCapabilities, lockedOptionsMessage } from "./premiumOptions";
 import { unlockedTemplateService } from "./unlockedTemplateService";
 
 export class TemplateAccessService {

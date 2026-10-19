@@ -231,13 +231,9 @@ export const DialogFicheMetier = ({
 							)}
 						/>
 					</label>
-					{searchQuery.isFetching ? (
-						<p className="m-0 text-sm text-zinc-500">Recherche…</p>
-					) : null}
+					{searchQuery.isFetching ? <p className="m-0 text-sm text-zinc-500">Recherche…</p> : null}
 					{searchQuery.isError ? (
-						<p className="m-0 text-sm text-red-600">
-							{getClientErrorMessage(searchQuery.error)}
-						</p>
+						<p className="m-0 text-sm text-red-600">{getClientErrorMessage(searchQuery.error)}</p>
 					) : null}
 					{debouncedQ.length >= 2 &&
 					!searchQuery.isFetching &&
@@ -259,9 +255,7 @@ export const DialogFicheMetier = ({
 						</div>
 					) : null}
 					{ficheQuery.isError ? (
-						<p className="m-0 text-sm text-red-600">
-							{getClientErrorMessage(ficheQuery.error)}
-						</p>
+						<p className="m-0 text-sm text-red-600">{getClientErrorMessage(ficheQuery.error)}</p>
 					) : null}
 					{fiche ? (
 						<>
@@ -320,14 +314,11 @@ export const DialogFicheMetier = ({
 				<div className="flex flex-col gap-3">
 					{iaResult.score != null ? (
 						<p className="m-0 text-sm">
-							Adéquation :{" "}
-							<span className="font-semibold">{iaResult.score}/10</span>
+							Adéquation : <span className="font-semibold">{iaResult.score}/10</span>
 						</p>
 					) : null}
 					<Section title="Synthèse">
-						<p className="m-0 whitespace-pre-wrap text-sm leading-relaxed">
-							{iaResult.summary}
-						</p>
+						<p className="m-0 whitespace-pre-wrap text-sm leading-relaxed">{iaResult.summary}</p>
 					</Section>
 					{iaResult.matched.length > 0 ? (
 						<Section title="Points qui collent">
@@ -350,9 +341,7 @@ export const DialogFicheMetier = ({
 												· {priorityLabel[g.priority] ?? g.priority}
 											</span>
 										) : null}
-										<p className="m-0 mt-0.5 text-zinc-600 dark:text-zinc-300">
-											{g.suggestion}
-										</p>
+										<p className="m-0 mt-0.5 text-zinc-600 dark:text-zinc-300">{g.suggestion}</p>
 									</li>
 								))}
 							</ul>

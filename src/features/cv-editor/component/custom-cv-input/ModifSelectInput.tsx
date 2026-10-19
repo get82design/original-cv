@@ -62,7 +62,19 @@ export const ModifSelectInput = () => {
 				syncItemSettingsProp(getValues, setValue, selectModifInput, "textAlign", textAlign);
 		}
 		prev.current = { sizeSelect, weightSelect, colorSelect, textAlign };
-	}, [sync, canSync, sizeSelect, weightSelect, colorSelect, textAlign, setValue, canSyncItem, selectModifInput, getValues, canSyncSection]);
+	}, [
+		sync,
+		canSync,
+		sizeSelect,
+		weightSelect,
+		colorSelect,
+		textAlign,
+		setValue,
+		canSyncItem,
+		selectModifInput,
+		getValues,
+		canSyncSection,
+	]);
 
 	useEffect(() => {
 		prev.current = { sizeSelect, weightSelect, colorSelect, textAlign };

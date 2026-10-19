@@ -3,7 +3,10 @@ import { ModifSelectInput } from "@/features/cv-editor/component/custom-cv-input
 import { ModifMiseEnPage } from "@/features/cv-editor/component/custom-cv-input/ModifMiseEnPAge";
 import { SelectTemplate } from "@/features/cv-editor/component/custom-cv-input/SelectTemplate";
 import { SectionNoUse } from "@/features/cv-editor/component/custom-cv-input/SectionNoUse";
-import { AiAdvicePanel } from "@/features/cv-editor/component/custom-cv-input/AiAdvicePanel";
+import {
+	AiAdvicePanel,
+	type AiAdvicePanelProps,
+} from "@/features/cv-editor/component/custom-cv-input/AiAdvicePanel";
 import { useAiAdvice } from "@/features/cv-editor/component/context/AiAdviceContext";
 import { useCvFormSave } from "@/features/cv-editor/component/form/CvFormSaveContext";
 import type { TemplateModule } from "@/services/schemas/cvTemplate.schema";
@@ -34,6 +37,8 @@ interface CvModifDockProps {
 	onReopenCoverLetter?: ((coverLetter: CvCoverLetter) => void) | undefined;
 	onReopenMatchJob?: ((match: CvMatchJob) => void) | undefined;
 	onReopenMatchRomeFiche?: ((match: CvMatchJob) => void) | undefined;
+	onReopenReview?: AiAdvicePanelProps["onReopenReview"];
+	onReopenRewrite?: AiAdvicePanelProps["onReopenRewrite"];
 }
 
 export function CvModifDock({
@@ -49,6 +54,8 @@ export function CvModifDock({
 	onReopenCoverLetter,
 	onReopenMatchJob,
 	onReopenMatchRomeFiche,
+	onReopenReview,
+	onReopenRewrite,
 }: CvModifDockProps) {
 	const router = useRouter();
 	const { requestSave } = useCvFormSave();
@@ -148,7 +155,7 @@ export function CvModifDock({
 						>
 							<SelectTemplate />
 						</TabPanel>
-							{showIaTab ? (
+						{showIaTab ? (
 							<TabPanel
 								header={`IA (${entries.length})`}
 								headerClassName="text-sm flex justify-center text-center whitespace-nowrap"
@@ -158,6 +165,8 @@ export function CvModifDock({
 									onReopenCoverLetter={onReopenCoverLetter}
 									onReopenMatchJob={onReopenMatchJob}
 									onReopenMatchRomeFiche={onReopenMatchRomeFiche}
+									onReopenReview={onReopenReview}
+									onReopenRewrite={onReopenRewrite}
 								/>
 							</TabPanel>
 						) : null}

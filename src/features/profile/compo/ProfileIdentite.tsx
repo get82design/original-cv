@@ -167,7 +167,8 @@ export const ProfileIdentite = ({ cvs }: { cvs: CV[] }) => {
 								)}
 							/>
 							<span className="text-xs text-zinc-500">
-								Donnée personnelle : affichée sur un CV uniquement si vous l’activez dans son header.
+								Donnée personnelle : affichée sur un CV uniquement si vous l’activez dans son
+								header.
 							</span>
 						</div>
 						<div className="profile-identite-permis mt-2 flex flex-col gap-2">

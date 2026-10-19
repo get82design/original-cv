@@ -3353,9 +3353,11 @@ describe("CvSaveService.save", () => {
 			}),
 		);
 		const projectId = created.projects[0]?.id;
-        expect(projectId).toBeDefined();
-		const keepMissionId = created.projects[0]?.cvMissions.find((m) => m.content === "Mission A")?.id;
-        expect(keepMissionId).toBeDefined();
+		expect(projectId).toBeDefined();
+		const keepMissionId = created.projects[0]?.cvMissions.find(
+			(m) => m.content === "Mission A",
+		)?.id;
+		expect(keepMissionId).toBeDefined();
 		const updated = await cvSaveService.save(
 			user.id,
 			buildSaveInput(template.id, {
@@ -3434,8 +3436,10 @@ describe("CvSaveService.save", () => {
 			}),
 		);
 		const volunteeringId = created.volunteerings[0]?.id;
-        expect(volunteeringId).toBeDefined();
-		const keepMissionId = created.volunteerings[0]?.cvMissions.find((m) => m.content === "Aide A")?.id;
+		expect(volunteeringId).toBeDefined();
+		const keepMissionId = created.volunteerings[0]?.cvMissions.find(
+			(m) => m.content === "Aide A",
+		)?.id;
 		expect(keepMissionId).toBeDefined();
 		const updated = await cvSaveService.save(
 			user.id,

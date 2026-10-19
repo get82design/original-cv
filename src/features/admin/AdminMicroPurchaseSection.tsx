@@ -93,9 +93,13 @@ function GuestPdfOfferCard() {
 						placeholder="price_…"
 					/>
 					<span className="text-xs text-zinc-500 dark:text-zinc-400">
-						Montant encaissé = celui du Price ; le prix ci-dessus sert à l’affichage. Vide = variable
-						d’environnement ; sans Price, l’achat est fermé sur les modèles gratuits
-						{offer ? (offer.stripePriceId ? " (actuellement ouvert)." : " (actuellement fermé).") : "."}
+						Montant encaissé = celui du Price ; le prix ci-dessus sert à l’affichage. Vide =
+						variable d’environnement ; sans Price, l’achat est fermé sur les modèles gratuits
+						{offer
+							? offer.stripePriceId
+								? " (actuellement ouvert)."
+								: " (actuellement fermé)."
+							: "."}
 					</span>
 				</label>
 			</div>
@@ -189,9 +193,13 @@ function CvSlotOfferCard() {
 						placeholder="price_…"
 					/>
 					<span className="text-xs text-zinc-500 dark:text-zinc-400">
-						Montant encaissé = celui du Price ; le prix ci-dessus sert à l’affichage. Vide = variable
-						d’environnement ; sans Price, l’achat en € est fermé
-						{offer ? (offer.stripePriceId ? " (actuellement ouvert)." : " (actuellement fermé).") : "."}
+						Montant encaissé = celui du Price ; le prix ci-dessus sert à l’affichage. Vide =
+						variable d’environnement ; sans Price, l’achat en € est fermé
+						{offer
+							? offer.stripePriceId
+								? " (actuellement ouvert)."
+								: " (actuellement fermé)."
+							: "."}
 					</span>
 				</label>
 				<div className="grid grid-cols-2 gap-3">

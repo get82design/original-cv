@@ -50,9 +50,7 @@ describe("defineTokens", () => {
 
 		expect(kyotoTokens.headerTitle.weightSelect).toBe("lg");
 		expect(kyotoTokens.sectionTitle.colorSelect).toBe("black");
-		expect(kyotoTokens.headerTitle.textAlign).toBe(
-			defaultTokens.headerTitle.textAlign,
-		);
+		expect(kyotoTokens.headerTitle.textAlign).toBe(defaultTokens.headerTitle.textAlign);
 
 		expect(osloTokens.headerTitle.textAlign).toBe("center");
 		expect(osloTokens.headerTitle.weightSelect).toBe("md");
@@ -73,9 +71,7 @@ describe("defineTokens", () => {
 	});
 
 	it("Vienna utilise HeaderOne (pas Berlin)", () => {
-		expect(viennaTokens).toEqual(
-			defineTokens(mergeTokenOverrides(headerOneTokenDefaults)),
-		);
+		expect(viennaTokens).toEqual(defineTokens(mergeTokenOverrides(headerOneTokenDefaults)));
 		expect(viennaTokens.headerTitle.weightSelect).toBe("lg");
 		expect(viennaTokens).not.toEqual(berlinTokens);
 	});
@@ -84,18 +80,14 @@ describe("defineTokens", () => {
 		expect(kyotoTokens.headerTitle).toEqual(
 			defineTokens(mergeTokenOverrides(headerOneTokenDefaults)).headerTitle,
 		);
-		expect(chicagoTokens).toEqual(
-			defineTokens(mergeTokenOverrides(headerFourTokenDefaults)),
-		);
+		expect(chicagoTokens).toEqual(defineTokens(mergeTokenOverrides(headerFourTokenDefaults)));
 		expect(denverTokens.headerNom).toEqual(
 			defineTokens(mergeTokenOverrides(headerThreeTokenDefaults)).headerNom,
 		);
 		expect(seattleTokens.headerTitle).toEqual(
 			defineTokens(mergeTokenOverrides(headerSplitOneTokenDefaults)).headerTitle,
 		);
-		expect(florenceTokens).toEqual(
-			defineTokens(mergeTokenOverrides(headerOneTokenDefaults)),
-		);
+		expect(florenceTokens).toEqual(defineTokens(mergeTokenOverrides(headerOneTokenDefaults)));
 		expect(lisbonTokens.headerNom).toEqual(
 			defineTokens(mergeTokenOverrides(headerThreeTokenDefaults)).headerNom,
 		);

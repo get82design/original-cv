@@ -1,9 +1,5 @@
 import { appSettingService } from "../commons/appSettingService";
-import {
-	CV_SLOT_SETTING_KEYS,
-	type CvSlotOffer,
-	getCvSlotOffer,
-} from "../commons/cvSlots";
+import { CV_SLOT_SETTING_KEYS, type CvSlotOffer, getCvSlotOffer } from "../commons/cvSlots";
 import { ValidationError } from "../errors";
 
 export type AdminCvSlotOffer = CvSlotOffer & {
@@ -66,8 +62,14 @@ export class AdminCvSlotOfferService {
 		const toText = (value: number | null) => (value === null ? null : String(value));
 		await appSettingService.set(CV_SLOT_SETTING_KEYS.priceCents, toText(input.priceCents));
 		await appSettingService.set(CV_SLOT_SETTING_KEYS.stripePriceId, stripePriceId);
-		await appSettingService.set(CV_SLOT_SETTING_KEYS.costPaidCredits, toText(input.costPaidCredits));
-		await appSettingService.set(CV_SLOT_SETTING_KEYS.costFreeCredits, toText(input.costFreeCredits));
+		await appSettingService.set(
+			CV_SLOT_SETTING_KEYS.costPaidCredits,
+			toText(input.costPaidCredits),
+		);
+		await appSettingService.set(
+			CV_SLOT_SETTING_KEYS.costFreeCredits,
+			toText(input.costFreeCredits),
+		);
 		return this.getOffer();
 	}
 }

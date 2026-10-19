@@ -62,9 +62,7 @@ export const GeneralPhoto = ({
 			/>
 		</span>
 	);
-	const sideTemplate = (option: SideOption) => (
-		<div className="text-xs">{option.name}</div>
-	);
+	const sideTemplate = (option: SideOption) => <div className="text-xs">{option.name}</div>;
 
 	return (
 		(watchWithPhoto || watchWithPhoto === false) && (
@@ -104,5 +102,3 @@ export const GeneralPhoto = ({
 		)
 	);
 };
-
-

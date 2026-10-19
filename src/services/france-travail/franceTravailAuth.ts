@@ -100,9 +100,7 @@ export async function getFranceTravailAccessToken(
 
 	if (!res.ok || !json.access_token) {
 		const detail = json.error_description ?? json.error ?? `HTTP ${res.status}`;
-		throw new AuthenticationError(
-			`Authentification France Travail échouée : ${detail}`,
-		);
+		throw new AuthenticationError(`Authentification France Travail échouée : ${detail}`);
 	}
 
 	const expiresInSec = typeof json.expires_in === "number" ? json.expires_in : 1500;

@@ -13,7 +13,11 @@ import { templateAccessService } from "../commons/templateAccessService";
 import { NotFoundError, ValidationError } from "../errors";
 import { sendGuestPdfEmail } from "../mail/mailService";
 import { getPdfProvider } from "../pdf/getPdfProvider";
-import { buildPdfPrintUrl, createPdfPrintToken, resolvePdfPrintBaseUrl } from "../pdf/pdfPrintToken";
+import {
+	buildPdfPrintUrl,
+	createPdfPrintToken,
+	resolvePdfPrintBaseUrl,
+} from "../pdf/pdfPrintToken";
 import { PDF_DEFAULT_TIMEOUT_MS, type PdfProvider } from "../pdf/pdfProvider";
 import { cvSaveSchema } from "../schemas/cvSave.schema";
 import { getPreviewStorage, type PreviewStorage } from "../storage/previewStorage";
@@ -242,8 +246,7 @@ export class GuestPdfService {
 			if (!purchase.snapshot) {
 				throw new NotFoundError("Snapshot du CV", purchaseId);
 			}
-			const title =
-				(purchase.snapshot as { title?: string }).title?.trim() || "CV";
+			const title = (purchase.snapshot as { title?: string }).title?.trim() || "CV";
 
 			const token = createPdfPrintToken({
 				cvId: purchase.id,
@@ -388,9 +391,8 @@ export class GuestPdfService {
 }
 
 function extractPrimaryColorName(layoutGeneral: unknown): string | null {
-	const name = (
-		layoutGeneral as { defaultStyles?: { primaryColorName?: unknown } } | undefined
-	)?.defaultStyles?.primaryColorName;
+	const name = (layoutGeneral as { defaultStyles?: { primaryColorName?: unknown } } | undefined)
+		?.defaultStyles?.primaryColorName;
 	return typeof name === "string" && name.trim() ? name.trim() : null;
 }
 

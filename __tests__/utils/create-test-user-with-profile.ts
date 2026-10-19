@@ -865,12 +865,7 @@ export async function createStrength(
 }
 
 // === STAT ===
-export async function createStat(
-	profileId: string,
-	label: string,
-	value: string,
-	order: number,
-) {
+export async function createStat(profileId: string, label: string, value: string, order: number) {
 	return prismaTest.stat.create({
 		data: { profileId, label, value, order },
 	});

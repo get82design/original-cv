@@ -1,24 +1,44 @@
 import { prismaTest } from "../../lib/prismaTest";
 
-export async function resetTestDB() {
-	const tables = await prismaTest.$queryRaw<Array<{ tablename: string }>>`
+/** Liste des tables publiques (hors migrations), mise en cache : le schéma ne change pas pendant un run. */
+let cachedTables: string[] | null = null;
+
+async function getTables(): Promise<string[]> {
+	if (cachedTables) {
+		return cachedTables;
+	}
+	const rows = await prismaTest.$queryRaw<Array<{ tablename: string }>>`
 SELECT tablename
 FROM pg_tables
 WHERE schemaname = 'public'
 AND tablename NOT LIKE 'pg_%'
 AND tablename <> '_prisma_migrations';
 `;
+	cachedTables = rows.map((t) => t.tablename);
+	return cachedTables;
+}
 
+/**
+ * Vide uniquement les tables qui contiennent des lignes :
+ * un SELECT d’existence est bien moins coûteux qu’un TRUNCATE sur toutes les tables.
+ */
+export async function resetTestDB() {
+	const tables = await getTables();
 	if (tables.length === 0) {
 		return;
 	}
 
-	const tableNames = tables.map((t) => `"${t.tablename}"`).join(", ");
+	const probe = tables
+		.map((t) => `SELECT '${t}' AS tablename WHERE EXISTS (SELECT 1 FROM "public"."${t}")`)
+		.join(" UNION ALL ");
+	const dirty = await prismaTest.$queryRawUnsafe<Array<{ tablename: string }>>(probe);
 
-	await prismaTest.$executeRawUnsafe(`
-TRUNCATE TABLE ${tableNames}
-RESTART IDENTITY CASCADE;
-`);
+	if (dirty.length === 0) {
+		return;
+	}
+
+	const tableNames = dirty.map((t) => `"${t.tablename}"`).join(", ");
+	await prismaTest.$executeRawUnsafe(`TRUNCATE TABLE ${tableNames} RESTART IDENTITY CASCADE;`);
 }
 
 export async function disconnectTestDB() {

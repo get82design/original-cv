@@ -261,8 +261,7 @@ export class CvService {
 			previewObjectKey(cv.previewUrl) !== previewObjectKey(storedWith.publicUrl)
 				? storage.deleteIfManaged(cv.previewUrl)
 				: Promise.resolve(),
-			previewObjectKey(cv.previewUrlClean) !==
-			previewObjectKey(storedClean.publicUrl)
+			previewObjectKey(cv.previewUrlClean) !== previewObjectKey(storedClean.publicUrl)
 				? storage.deleteIfManaged(cv.previewUrlClean)
 				: Promise.resolve(),
 		]);

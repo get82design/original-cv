@@ -17,10 +17,7 @@ import {
 	undoCvFormHistory,
 	type CvFormHistoryState,
 } from "../../utils/cvFormHistory";
-import {
-	bindCvFormHistoryClear,
-	bindCvFormHistoryCommit,
-} from "../../utils/cvFormHistoryCommit";
+import { bindCvFormHistoryClear, bindCvFormHistoryCommit } from "../../utils/cvFormHistoryCommit";
 
 type CvFormHistoryContextValue = {
 	canUndo: boolean;
@@ -109,7 +106,5 @@ export function CvFormHistoryProvider({ children }: PropsWithChildren) {
 		[state.past.length, state.future.length, commit, undo, redo, clear],
 	);
 
-	return (
-		<CvFormHistoryContext.Provider value={value}>{children}</CvFormHistoryContext.Provider>
-	);
+	return <CvFormHistoryContext.Provider value={value}>{children}</CvFormHistoryContext.Provider>;
 }

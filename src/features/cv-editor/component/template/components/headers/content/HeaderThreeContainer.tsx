@@ -33,9 +33,7 @@ export const HeaderThreeContainer = ({
 		<div
 			className={`w-full flex pb-6 gap-4 px-1 ${chrome.rowClass} ${ChangeSpaceDocumentApercu(modelGeneral.space)}`}
 		>
-			{modelGeneral.withPhoto && (
-				<div className="w-1/5 flex justify-center py-2 pr-4">{photo}</div>
-			)}
+			{modelGeneral.withPhoto && <div className="w-1/5 flex justify-center py-2 pr-4">{photo}</div>}
 			<div className={`w-4/5 flex flex-col gap-3 px-4 ${chrome.textAlignClass}`}>
 				<div className={`w-full flex flex-col gap-1 ${chrome.textAlignClass}`}>
 					<HeaderTitleFont>

@@ -44,7 +44,12 @@ export default function GuestDownloadPage() {
 				{getClientErrorMessage(statusQuery.error, "Ce lien n'est pas valide.")}
 			</p>
 		);
-	} else if (!status || status === "AWAITING_PAYMENT" || status === "PENDING" || status === "RUNNING") {
+	} else if (
+		!status ||
+		status === "AWAITING_PAYMENT" ||
+		status === "PENDING" ||
+		status === "RUNNING"
+	) {
 		body = (
 			<div className="flex flex-col items-center gap-3 text-center">
 				<i className="pi pi-spin pi-spinner text-3xl text-primary dark:text-primary-dark" />
@@ -71,7 +76,8 @@ export default function GuestDownloadPage() {
 					/>
 				</a>
 				<p className="m-0 text-xs text-zinc-500 dark:text-zinc-400">
-					Ce lien reste valable 30 jours, puis votre CV est supprimé. Pensez à enregistrer le fichier.
+					Ce lien reste valable 30 jours, puis votre CV est supprimé. Pensez à enregistrer le
+					fichier.
 				</p>
 				<p className="m-0 text-xs text-zinc-500 dark:text-zinc-400">
 					Envie de retoucher votre CV ou d&apos;en garder une copie ?{" "}

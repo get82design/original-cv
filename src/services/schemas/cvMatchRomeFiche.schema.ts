@@ -1,9 +1,5 @@
 import { z } from "zod";
-import {
-	cvMatchJobJsonSchema,
-	cvMatchJobSchema,
-	type CvMatchJob,
-} from "./cvMatchJob.schema";
+import { cvMatchJobJsonSchema, cvMatchJobSchema, type CvMatchJob } from "./cvMatchJob.schema";
 
 /**
  * Sortie comparaison CV ↔ fiche ROME — même contrat que match-job.
@@ -40,8 +36,7 @@ export function buildMatchRomeFicheSystemPrompt(options: {
 	const headerParts: string[] = [];
 	if (options.codeRome?.trim()) headerParts.push(`Code ROME : ${options.codeRome.trim()}`);
 	if (options.libelleRome?.trim()) headerParts.push(`Libellé : ${options.libelleRome.trim()}`);
-	const header =
-		headerParts.length > 0 ? `${headerParts.join(" · ")}\n\n` : "";
+	const header = headerParts.length > 0 ? `${headerParts.join(" · ")}\n\n` : "";
 
 	return `Tu compares un CV à une fiche métier du référentiel ROME (France Travail) et produis une analyse d’adéquation structurée.
 Réponds avec un unique objet JSON conforme à ce JSON Schema :

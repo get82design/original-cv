@@ -7,9 +7,7 @@ function isTestEnv(): boolean {
 
 /** Seed CLI (`tsx prisma/seed.ts`) — cohabite avec `next dev`. */
 function isSeedProcess(): boolean {
-	return process.argv.some(
-		(arg) => /(^|[\\/])seed\.(ts|js)$/.test(arg) || arg.endsWith("seed"),
-	);
+	return process.argv.some((arg) => /(^|[\\/])seed\.(ts|js)$/.test(arg) || arg.endsWith("seed"));
 }
 
 /** Limite le pool — sinon FATAL trop de clients (surtout seed // + Next). */

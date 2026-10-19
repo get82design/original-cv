@@ -33,11 +33,7 @@ export const MiniatureStatRenderer = ({
 	const MiniatureComponent = MiniatureRegister[miniatureKey] ?? DefaultMiniature;
 	return <MiniatureComponent />;
 };
-export const IconStatRenderer = ({
-	templateConfig,
-}: {
-	templateConfig: TemplateDefaultStyles;
-}) => {
+export const IconStatRenderer = ({ templateConfig }: { templateConfig: TemplateDefaultStyles }) => {
 	const iconKey = templateConfig?.components?.sectionStat?.icon ?? "FaChartBar";
 	const IconComponent = IconRegister[iconKey] ?? DefaultIcon;
 	return <IconComponent />;

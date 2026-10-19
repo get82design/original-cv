@@ -94,10 +94,7 @@ interface ContentSkillContainerProps {
 	levelCompo: JSX.Element;
 }
 
-export const ContentSkillContainer = ({
-	skillCompo,
-	levelCompo,
-}: ContentSkillContainerProps) => {
+export const ContentSkillContainer = ({ skillCompo, levelCompo }: ContentSkillContainerProps) => {
 	return (
 		<div className="w-1/4 flex justify-between items-center gap-2 px-2 relative mr-2 mt-1">
 			<div className="min-w-[90px]">{skillCompo}</div>

@@ -242,9 +242,9 @@ describe("UserService.consumeFreeDownload", () => {
 			});
 		}
 
-		await expect(
-			userService.consumeFreeDownload(user.id, { cvId: cv.id }),
-		).rejects.toThrow(ValidationError);
+		await expect(userService.consumeFreeDownload(user.id, { cvId: cv.id })).rejects.toThrow(
+			ValidationError,
+		);
 	});
 });
 

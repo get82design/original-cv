@@ -46,9 +46,7 @@ export const DialogSelectStat = ({
 	useEffect(() => {
 		if (!visible) return;
 		setTarget(listStatInProfile);
-		const already = new Set(
-			listStatInProfile.map((e) => `${e.content.label}|${e.content.value}`),
-		);
+		const already = new Set(listStatInProfile.map((e) => `${e.content.label}|${e.content.value}`));
 		setSource(
 			listStatFromCv
 				.map((stat) => cvStatToProfile(stat))

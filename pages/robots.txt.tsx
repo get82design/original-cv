@@ -1,9 +1,5 @@
 import type { GetServerSideProps } from "next";
-import {
-	buildRobotsTxt,
-	getSiteUrl,
-	isSearchIndexingEnabled,
-} from "@/services/seo/searchIndexing";
+import { buildRobotsTxt, getSiteUrl, isSearchIndexingEnabled } from "@/services/seo/searchIndexing";
 
 /**
  * `/robots.txt` — Disallow: / tant que SEARCH_INDEXING_ENABLED n’est pas true.

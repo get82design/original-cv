@@ -91,10 +91,7 @@ export const romeFicheRawSchema = z
 			.array(
 				z
 					.object({
-						enjeu: z
-							.object({ libelle: z.string().optional() })
-							.passthrough()
-							.optional(),
+						enjeu: z.object({ libelle: z.string().optional() }).passthrough().optional(),
 						competences: z.array(romeFicheItemSchema).optional(),
 					})
 					.passthrough(),
@@ -104,10 +101,7 @@ export const romeFicheRawSchema = z
 			.array(
 				z
 					.object({
-						categorieSavoirs: z
-							.object({ libelle: z.string().optional() })
-							.passthrough()
-							.optional(),
+						categorieSavoirs: z.object({ libelle: z.string().optional() }).passthrough().optional(),
 						savoirs: z.array(romeFicheItemSchema).optional(),
 					})
 					.passthrough(),
@@ -165,16 +159,10 @@ export function mapRomeApisToFicheDto(
 	codeRome: string,
 ): RomeFicheDto {
 	const normalizedCode = codeRome.toUpperCase();
-	const libelle =
-		metier.libelle?.trim() ||
-		fiche.metier?.libelle?.trim() ||
-		normalizedCode;
+	const libelle = metier.libelle?.trim() || fiche.metier?.libelle?.trim() || normalizedCode;
 
 	const accesMetier =
-		metier.accesMetier?.trim() ||
-		metier.acces?.trim() ||
-		metier.accesEmploi?.trim() ||
-		undefined;
+		metier.accesMetier?.trim() || metier.acces?.trim() || metier.accesEmploi?.trim() || undefined;
 
 	const competences: RomeCompetenceDto[] = [];
 	for (const groupe of fiche.groupesCompetencesMobilisees ?? []) {
@@ -216,15 +204,11 @@ export function mapRomeApisToFicheDto(
 
 /** Texte aplati pour le prompt IA. */
 export function formatRomeFicheForPrompt(fiche: RomeFicheDto): string {
-	const parts: string[] = [
-		`Métier ROME ${fiche.codeRome} — ${fiche.libelle}`,
-	];
+	const parts: string[] = [`Métier ROME ${fiche.codeRome} — ${fiche.libelle}`];
 	if (fiche.definition) parts.push(`Définition :\n${fiche.definition}`);
 	if (fiche.accesMetier) parts.push(`Accès au métier :\n${fiche.accesMetier}`);
 	if (fiche.competences.length) {
-		parts.push(
-			`Compétences :\n${fiche.competences.map((c) => `- ${c.libelle}`).join("\n")}`,
-		);
+		parts.push(`Compétences :\n${fiche.competences.map((c) => `- ${c.libelle}`).join("\n")}`);
 	}
 	if (fiche.savoirs.length) {
 		parts.push(`Savoirs :\n${fiche.savoirs.map((s) => `- ${s.libelle}`).join("\n")}`);

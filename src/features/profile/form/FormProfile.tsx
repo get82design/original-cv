@@ -60,7 +60,9 @@ export const FormProfile = ({ children }: PropsWithChildren) => {
 	// const methods = useForm<Profile>({
 	const methods = useForm<ProfileSaveInput & { id?: string }>({
 		// Cast : l'input Zod a drivingLicenses/hasVehicle optionnels (.default), le formulaire les exige
-		resolver: zodResolver(validationSchema) as unknown as Resolver<ProfileSaveInput & { id?: string }>,
+		resolver: zodResolver(validationSchema) as unknown as Resolver<
+			ProfileSaveInput & { id?: string }
+		>,
 		shouldFocusError: false, //! Régler l'erreur quand shouldFocus est à true
 		mode: "onSubmit",
 		// defaultValues: profileDefaultValue,

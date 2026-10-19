@@ -49,7 +49,10 @@ export const EssaiKitDnd = () => {
 					const newSections = [...prevSections];
 					const group = newSections[groupIndex];
 					if (!group) return prevSections;
-					group.skills = arrayMove(activeGroup.skills, oldIndex, newIndex) as { id: string; name: string }[];
+					group.skills = arrayMove(activeGroup.skills, oldIndex, newIndex) as {
+						id: string;
+						name: string;
+					}[];
 					return newSections;
 				}
 
@@ -91,7 +94,9 @@ export const EssaiKitDnd = () => {
 			const activeGroupIndex = prevSections.findIndex((g) => g.id === activeGroup.id);
 			const overGroupIndex = prevSections.findIndex((g) => g.id === overGroup.id);
 
-			const activeSkillIndex = activeGroup.skills.findIndex((s: { id: string }) => s.id === activeId);
+			const activeSkillIndex = activeGroup.skills.findIndex(
+				(s: { id: string }) => s.id === activeId,
+			);
 
 			// Déterminer le nouvel index de la compétence dans le groupe de destination
 			let newSkillIndex: number;
@@ -139,7 +144,10 @@ export const EssaiKitDnd = () => {
 	]);
 
 	// Trouve le groupe qui contient une compétence spécifique (via l'ID de la compétence)
-	const findGroupOfSkill = (sections: { id: string; skills: { id: string }[] }[], skillId: string) => {
+	const findGroupOfSkill = (
+		sections: { id: string; skills: { id: string }[] }[],
+		skillId: string,
+	) => {
 		return sections.find((group) => group.skills.some((skill) => skill.id === skillId));
 	};
 
@@ -167,7 +175,11 @@ export const EssaiKitDnd = () => {
 	);
 };
 
-function SkillGroup({ group }: { group: { id: string; title: string; skills: { id: string; name: string }[] } }) {
+function SkillGroup({
+	group,
+}: {
+	group: { id: string; title: string; skills: { id: string; name: string }[] };
+}) {
 	const { attributes, listeners, setNodeRef, transition, isDragging } = useSortable({
 		id: group.id,
 	});

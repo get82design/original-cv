@@ -92,9 +92,7 @@ describe("R2PreviewStorage", () => {
 		const send = vi.fn().mockResolvedValue({});
 		const storage = new R2PreviewStorage(config, { send } as never);
 
-		await storage.deleteIfManaged(
-			"https://cdn.example.com/cv-previews/u1/cv1-with.jpg?v=123",
-		);
+		await storage.deleteIfManaged("https://cdn.example.com/cv-previews/u1/cv1-with.jpg?v=123");
 
 		expect(send).toHaveBeenCalledOnce();
 		expect(send.mock.calls[0]?.[0].input).toMatchObject({

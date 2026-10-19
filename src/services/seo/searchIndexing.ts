@@ -27,9 +27,7 @@ export const PRIVATE_PATH_PREFIXES = [
 
 export function isPrivatePath(pathname: string): boolean {
 	const path = pathname.split("?")[0] ?? pathname;
-	return PRIVATE_PATH_PREFIXES.some(
-		(prefix) => path === prefix || path.startsWith(`${prefix}/`),
-	);
+	return PRIVATE_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 
 /**

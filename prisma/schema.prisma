@@ -116,6 +116,7 @@ model User {
   pdfJobs           PdfJob[]
   creditSpends      CreditSpend[]
   aiEvents          AiEvent[]
+  aiResults         AiResult[]
   apiErrorEvents    ApiErrorEvent[]
   adminCreditLogsAsTarget AdminCreditLog[] @relation("AdminCreditLogTarget")
   adminCreditLogsAsActor  AdminCreditLog[] @relation("AdminCreditLogActor")
@@ -227,6 +228,28 @@ model AiEvent {
   @@index([createdAt])
   @@index([feature, createdAt])
   @@index([userId])
+}
+
+/// Résultat d’une action IA payante, conservé pour que l’utilisateur le revoie.
+/// Contient des données issues du CV (donnée personnelle) : supprimé avec le compte et avec le CV,
+/// plafonné par CV (voir aiResultService), inclus dans l’export RGPD.
+model AiResult {
+  id        String    @id @default(cuid())
+  createdAt DateTime  @default(now())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /** null = CV pas encore enregistré au moment de la génération */
+  cvId      String?
+  cv        CV?       @relation(fields: [cvId], references: [id], onDelete: Cascade)
+  feature   AiFeature
+  /** Libellé affiché dans l’onglet IA */
+  title     String
+  /** Sortie IA validée (forme selon `feature`, voir aiResult.schema) */
+  payload   Json
+  /** REWRITE_SECTION : date d’application au CV (null = pas encore appliquée) */
+  appliedAt DateTime?
+
+  @@index([userId, cvId, createdAt])
 }
 
 /** Tarifs crédits par feature IA (hors IMPORT_CV) */
@@ -1383,6 +1406,7 @@ model CV {
   pdfVersion Int @default(0) // version du PDF
   pdfGeneratedAt DateTime?
   downloadEvents DownloadEvent[]
+  aiResults  AiResult[]
   pdfJobs    PdfJob[]
 
   @@index([userId])

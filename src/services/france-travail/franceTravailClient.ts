@@ -27,7 +27,9 @@ export type FranceTravailGetOptions = {
 
 function buildUrl(path: string, query?: FranceTravailGetOptions["query"]): string {
 	const url = new URL(
-		path.startsWith("http") ? path : `${FRANCE_TRAVAIL_API_BASE}${path.startsWith("/") ? path : `/${path}`}`,
+		path.startsWith("http")
+			? path
+			: `${FRANCE_TRAVAIL_API_BASE}${path.startsWith("/") ? path : `/${path}`}`,
 	);
 	if (query) {
 		for (const [key, value] of Object.entries(query)) {
@@ -42,9 +44,7 @@ function buildUrl(path: string, query?: FranceTravailGetOptions["query"]): strin
  * GET authentifié vers une API partenaire France Travail.
  * Mappe 429 → TooManyRequestsError, 401/403 → AuthenticationError.
  */
-export async function franceTravailGetJson<T>(
-	options: FranceTravailGetOptions,
-): Promise<T> {
+export async function franceTravailGetJson<T>(options: FranceTravailGetOptions): Promise<T> {
 	const scopeKind = options.scopeKind ?? "combined";
 	const fetchImpl = options.fetchImpl ?? fetch;
 	const token =

@@ -73,29 +73,20 @@ describe("packSectionsIntoPages", () => {
 
 describe("mergeTwoColumnPages", () => {
 	it("aligne sidebar et main sur le max de pages", () => {
-		expect(
-			mergeTwoColumnPages(
-				[["s1"], ["s2"]],
-				[["m1", "m2"]],
-			),
-		).toEqual([
+		expect(mergeTwoColumnPages([["s1"], ["s2"]], [["m1", "m2"]])).toEqual([
 			{ sidebarIds: ["s1"], mainIds: ["m1", "m2"] },
 			{ sidebarIds: ["s2"], mainIds: [] },
 		]);
 	});
 
 	it("garantit au moins une page", () => {
-		expect(mergeTwoColumnPages([[]], [[]])).toEqual([
-			{ sidebarIds: [], mainIds: [] },
-		]);
+		expect(mergeTwoColumnPages([[]], [[]])).toEqual([{ sidebarIds: [], mainIds: [] }]);
 	});
 });
 
 describe("twoColumnPageKey", () => {
 	it("dérive une clé du contenu des colonnes", () => {
-		expect(
-			twoColumnPageKey({ sidebarIds: ["s1"], mainIds: ["m1", "m2"] }),
-		).toBe("2col-s1__m1+m2");
+		expect(twoColumnPageKey({ sidebarIds: ["s1"], mainIds: ["m1", "m2"] })).toBe("2col-s1__m1+m2");
 	});
 
 	it("reste stable pour une page vide", () => {

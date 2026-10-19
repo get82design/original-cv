@@ -7,8 +7,7 @@ import { z } from "zod";
 export const cvReviewPrioritySchema = z.enum(["haute", "moyenne", "basse"]);
 
 /** Valeur de `evidence` quand l’élément manque dans tout le CV. */
-export const CV_REVIEW_EVIDENCE_ABSENT =
-	"absent après vérification de toutes les sections";
+export const CV_REVIEW_EVIDENCE_ABSENT = "absent après vérification de toutes les sections";
 
 export const cvReviewImprovementSchema = z.object({
 	/** Section concernée : expériences, description, compétences… */
@@ -35,9 +34,7 @@ function normalizeForMatch(value: string): string {
 }
 
 export function isEvidenceAbsent(evidence: string): boolean {
-	return (
-		normalizeForMatch(evidence) === normalizeForMatch(CV_REVIEW_EVIDENCE_ABSENT)
-	);
+	return normalizeForMatch(evidence) === normalizeForMatch(CV_REVIEW_EVIDENCE_ABSENT);
 }
 
 /**
@@ -61,20 +58,12 @@ export function findUnverifiedImprovements(
 	cvText: string,
 ): CvReviewImprovement[] {
 	return review.improvements.filter(
-		(item) =>
-			!isEvidenceAbsent(item.evidence) &&
-			!isEvidenceInCv(item.evidence, cvText),
+		(item) => !isEvidenceAbsent(item.evidence) && !isEvidenceInCv(item.evidence, cvText),
 	);
 }
 
 /** Critères notés (chacun /10). */
-export const CV_REVIEW_CRITERIA = [
-	"identity",
-	"content",
-	"skills",
-	"impact",
-	"writing",
-] as const;
+export const CV_REVIEW_CRITERIA = ["identity", "content", "skills", "impact", "writing"] as const;
 export type CvReviewCriterion = (typeof CV_REVIEW_CRITERIA)[number];
 
 export const CV_REVIEW_CRITERIA_LABELS: Record<CvReviewCriterion, string> = {
@@ -111,9 +100,7 @@ export type CvReviewScores = z.infer<typeof cvReviewScoresSchema>;
  * Moyenne des 5 notes (arrondie à 0,1), ou null si aucune note exploitable.
  * Les critères non notés (null) sont ignorés.
  */
-export function computeCvReviewAverage(
-	scores: CvReviewScores | null | undefined,
-): number | null {
+export function computeCvReviewAverage(scores: CvReviewScores | null | undefined): number | null {
 	if (!scores) return null;
 	const values = CV_REVIEW_CRITERIA.map((key) => scores[key]?.score).filter(
 		(v): v is number => typeof v === "number",

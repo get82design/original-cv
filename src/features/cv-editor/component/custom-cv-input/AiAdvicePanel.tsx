@@ -6,12 +6,16 @@ import {
 } from "@/features/cv-editor/component/context/AiAdviceContext";
 import type { CvCoverLetter } from "@/services/schemas/cvCoverLetter.schema";
 import type { CvMatchJob } from "@/services/schemas/cvMatchJob.schema";
+import type { CvReview } from "@/services/schemas/cvReview.schema";
 
-function formatTime(ts: number) {
-	return new Date(ts).toLocaleTimeString("fr-FR", {
+function formatGeneratedAt(ts: number) {
+	return `Générée le ${new Date(ts).toLocaleString("fr-FR", {
+		day: "numeric",
+		month: "short",
+		year: "numeric",
 		hour: "2-digit",
 		minute: "2-digit",
-	});
+	})}`;
 }
 
 const AI_ACTION_LABELS: Record<AiAdviceKind, string> = {
@@ -28,9 +32,13 @@ function AdviceCard({
 	onReopenCoverLetter,
 	onReopenMatchJob,
 	onReopenMatchRomeFiche,
+	onReopenReview,
+	onReopenRewrite,
 }: {
 	entry: AiAdviceEntry;
 	onRemove: () => void;
+	onReopenReview?: ((review: CvReview) => void) | undefined;
+	onReopenRewrite?: ((entry: AiAdviceEntry) => void) | undefined;
 	onReopenCoverLetter?: ((coverLetter: CvCoverLetter) => void) | undefined;
 	onReopenMatchJob?: ((match: CvMatchJob) => void) | undefined;
 	onReopenMatchRomeFiche?: ((match: CvMatchJob) => void) | undefined;
@@ -38,6 +46,8 @@ function AdviceCard({
 	const { review } = entry;
 	const actionLabel = AI_ACTION_LABELS[entry.kind];
 	const canReopenLetter = !!(entry.coverLetter && onReopenCoverLetter);
+	const canReopenReview = entry.kind === "review-cv" && !!onReopenReview;
+	const canReopenRewrite = !!(entry.rewrite && entry.rewriteSectionType && onReopenRewrite);
 	const canReopenMatch = !!(
 		entry.matchJob && (entry.matchRomeFiche ? onReopenMatchRomeFiche : onReopenMatchJob)
 	);
@@ -53,7 +63,7 @@ function AdviceCard({
 						{entry.title}
 					</p>
 					<p className="m-0 text-xs text-zinc-500 dark:text-zinc-400">
-						{formatTime(entry.createdAt)}
+						{formatGeneratedAt(entry.createdAt)}
 						{typeof review.score === "number" ? ` · ${review.score}/10` : ""}
 					</p>
 					<p className="m-0 mt-1 line-clamp-2 text-xs leading-snug text-zinc-600 dark:text-zinc-300">
@@ -71,8 +81,32 @@ function AdviceCard({
 					className="!h-7 !w-7 shrink-0 !text-zinc-500"
 				/>
 			</div>
-			{(canReopenLetter || canReopenMatch) && (
+			{(canReopenLetter || canReopenMatch || canReopenReview || canReopenRewrite) && (
 				<div className="mt-1.5 flex justify-end">
+					{canReopenReview ? (
+						<Button
+							type="button"
+							text
+							size="small"
+							icon="pi pi-external-link"
+							label="Voir"
+							aria-label="Rouvrir la relecture"
+							onClick={() => onReopenReview?.(entry.review)}
+							className="!p-0 !text-xs !text-zinc-600 dark:!text-zinc-300"
+						/>
+					) : null}
+					{canReopenRewrite ? (
+						<Button
+							type="button"
+							text
+							size="small"
+							icon="pi pi-external-link"
+							label="Voir"
+							aria-label="Rouvrir la reformulation"
+							onClick={() => onReopenRewrite?.(entry)}
+							className="!p-0 !text-xs !text-zinc-600 dark:!text-zinc-300"
+						/>
+					) : null}
 					{canReopenLetter ? (
 						<Button
 							type="button"
@@ -113,10 +147,12 @@ function AdviceCard({
 	);
 }
 
-interface AiAdvicePanelProps {
+export interface AiAdvicePanelProps {
 	onReopenCoverLetter?: ((coverLetter: CvCoverLetter) => void) | undefined;
 	onReopenMatchJob?: ((match: CvMatchJob) => void) | undefined;
 	onReopenMatchRomeFiche?: ((match: CvMatchJob) => void) | undefined;
+	onReopenReview?: ((review: CvReview) => void) | undefined;
+	onReopenRewrite?: ((entry: AiAdviceEntry) => void) | undefined;
 }
 
 /**
@@ -127,6 +163,8 @@ export function AiAdvicePanel({
 	onReopenCoverLetter,
 	onReopenMatchJob,
 	onReopenMatchRomeFiche,
+	onReopenReview,
+	onReopenRewrite,
 }: AiAdvicePanelProps) {
 	const { entries, removeAdvice, clearAdvice } = useAiAdvice();
 
@@ -156,6 +194,8 @@ export function AiAdvicePanel({
 						onReopenCoverLetter={onReopenCoverLetter}
 						onReopenMatchJob={onReopenMatchJob}
 						onReopenMatchRomeFiche={onReopenMatchRomeFiche}
+						onReopenReview={onReopenReview}
+						onReopenRewrite={onReopenRewrite}
 					/>
 				))}
 			</div>

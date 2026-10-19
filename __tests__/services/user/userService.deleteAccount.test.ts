@@ -45,9 +45,7 @@ describe("suppression de compte (soft-delete + purge)", () => {
 			await expect(userService.deleteAccount(user.id, "supprimer")).rejects.toBeInstanceOf(
 				ValidationError,
 			);
-			await expect(userService.deleteAccount(user.id, "")).rejects.toBeInstanceOf(
-				ValidationError,
-			);
+			await expect(userService.deleteAccount(user.id, "")).rejects.toBeInstanceOf(ValidationError);
 
 			const untouched = await prismaTest.user.findUniqueOrThrow({ where: { id: user.id } });
 			expect(untouched.deletedAt).toBeNull();
@@ -162,9 +160,7 @@ describe("suppression de compte (soft-delete + purge)", () => {
 		});
 
 		it("rejects unknown user", async () => {
-			await expect(userService.restoreAccount("missing-id")).rejects.toBeInstanceOf(
-				NotFoundError,
-			);
+			await expect(userService.restoreAccount("missing-id")).rejects.toBeInstanceOf(NotFoundError);
 		});
 	});
 
@@ -185,6 +181,15 @@ describe("suppression de compte (soft-delete + purge)", () => {
 			const aiEvent = await prismaTest.aiEvent.create({
 				data: { userId: user.id, feature: "COVER_LETTER" },
 			});
+			await prismaTest.aiResult.create({
+				data: {
+					userId: user.id,
+					cvId: cv.id,
+					feature: "COVER_LETTER",
+					title: "Lettre de motivation",
+					payload: { letter: "Madame, Monsieur…" },
+				},
+			});
 
 			const result = await userService.purgeAccount(user.id);
 			expect(result).toEqual({ ok: true });
@@ -195,6 +200,9 @@ describe("suppression de compte (soft-delete + purge)", () => {
 			expect(
 				await prismaTest.passwordResetToken.findFirst({ where: { email: user.email } }),
 			).toBeNull();
+
+			// Sorties IA = données issues du CV : supprimées avec le compte.
+			expect(await prismaTest.aiResult.count()).toBe(0);
 
 			const refreshedEvent = await prismaTest.aiEvent.findUniqueOrThrow({
 				where: { id: aiEvent.id },
@@ -302,8 +310,7 @@ describe("suppression de compte (soft-delete + purge)", () => {
 			await expect(
 				userService.register({ email: user.email, password: "Password123!" }),
 			).rejects.toSatisfy(
-				(err: unknown) =>
-					err instanceof ConflictError && /réactiver/.test((err as Error).message),
+				(err: unknown) => err instanceof ConflictError && /réactiver/.test((err as Error).message),
 			);
 		});
 	});

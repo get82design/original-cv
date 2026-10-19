@@ -8,8 +8,7 @@ import { CV_ONBOARDING_STEPS } from "./cvOnboarding";
 
 /** Bascule light/dark en CSS : pas de hook, donc pas de flash à l'hydratation. */
 const TipIllustration = ({ media }: { media: CvTipMedia }) => {
-	const className =
-		"mt-2.5 h-auto w-full rounded-md border border-zinc-200 dark:border-zinc-700";
+	const className = "mt-2.5 h-auto w-full rounded-md border border-zinc-200 dark:border-zinc-700";
 	return (
 		<>
 			<Image
@@ -73,8 +72,8 @@ export const DialogCvTips = ({ visible, onHide }: DialogCvTipsProps) => {
 		>
 			<div className="flex flex-col gap-4 p-2 text-zinc-900 dark:text-zinc-100">
 				<p className="m-0 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-					Guide de l’éditeur et repères pour un CV qui passe le premier filtre —
-					disponible à tout moment via le SpeedDial.
+					Guide de l’éditeur et repères pour un CV qui passe le premier filtre — disponible à tout
+					moment via le SpeedDial.
 				</p>
 
 				<Accordion
@@ -84,12 +83,7 @@ export const DialogCvTips = ({ visible, onHide }: DialogCvTipsProps) => {
 				>
 					{/* Même contenu que le stepper 1ère utilisation — source unique `cvOnboarding.ts`. */}
 					<AccordionTab
-						header={
-							<AccordionHeader
-								icon="pi pi-compass"
-								title="Guide de l’éditeur"
-							/>
-						}
+						header={<AccordionHeader icon="pi pi-compass" title="Guide de l’éditeur" />}
 					>
 						<ul className="m-0 p-0 list-none flex flex-col gap-2">
 							{CV_ONBOARDING_STEPS.map((step) => (

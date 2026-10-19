@@ -7,13 +7,13 @@ import type { ListItem, WithMissions } from "@utils/type";
 type MissionItem = ListItem<{ content: unknown }>;
 
 interface ListInSectionProps<T extends WithMissions> {
-  watchIfListAffiche: boolean;
-  item: ListItem<T>; // parent (expérience, etc.)
-  index: number;
-  itemSelected: string;
-  elmList: (content: MissionItem, idx: number) => JSX.Element; // ← mission
-  addElmList: (item: ListItem<T>, newElm: string, index: number) => void;
-  pathContent: string;
+	watchIfListAffiche: boolean;
+	item: ListItem<T>; // parent (expérience, etc.)
+	index: number;
+	itemSelected: string;
+	elmList: (content: MissionItem, idx: number) => JSX.Element; // ← mission
+	addElmList: (item: ListItem<T>, newElm: string, index: number) => void;
+	pathContent: string;
 }
 
 export const ListInSection = <T extends WithMissions>({

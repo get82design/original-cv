@@ -1,19 +1,10 @@
-import {
-	type JSX,
-	type ReactNode,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
+import { type JSX, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { FieldNameHeader } from "@/features/cv-editor/utils/fields/fieldNameHeader";
 import { GetPrimaryColor } from "@/features/cv-editor/utils/utilsCv/color";
 import { useChangeTextFormat } from "@/features/cv-editor/utils/utilsCv/font";
 import { ChangeSpaceDocumentApercu } from "@/features/cv-editor/utils/utilsCv/marge";
-import type {
-	BaseTextSettings,
-	TemplateLayout,
-} from "@/services/schemas/cvTemplate.schema";
+import type { BaseTextSettings, TemplateLayout } from "@/services/schemas/cvTemplate.schema";
 import { HeaderSubTitleFont, HeaderTitleFont } from "../utils/roleFont";
 
 interface HeaderSplitThreeSidebarContainerProps {
@@ -177,13 +168,10 @@ const SubTitlePill = ({
 			if (!node) return;
 			const range = document.createRange();
 			range.selectNodeContents(node);
-			const rects = Array.from(range.getClientRects()).filter(
-				(r) => r.width > 0,
-			);
+			const rects = Array.from(range.getClientRects()).filter((r) => r.width > 0);
 			if (rects.length === 0) return;
 			// l’aperçu peut être mis à l’échelle (transform) : on revient en px non transformés
-			const scale =
-				measure.getBoundingClientRect().width / measure.offsetWidth || 1;
+			const scale = measure.getBoundingClientRect().width / measure.offsetWidth || 1;
 			const left = Math.min(...rects.map((r) => r.left));
 			const right = Math.max(...rects.map((r) => r.right));
 			// +2px : marge anti-arrondi pour que le champ réel ne passe pas à la ligne
@@ -226,9 +214,7 @@ const SubTitlePill = ({
 			<div
 				className="relative [&_textarea]:uppercase [&_textarea]:tracking-[0.1em]"
 				style={{
-					width: lineWidth
-						? `calc(${lineWidth}px + 2 * ${PILL_PAD_X})`
-						: undefined,
+					width: lineWidth ? `calc(${lineWidth}px + 2 * ${PILL_PAD_X})` : undefined,
 					maxWidth: "100%",
 					borderRadius: "9999px",
 					backgroundColor: background,
@@ -274,11 +260,8 @@ export const HeaderSplitThreeMainContainer = ({
 }: HeaderSplitThreeMainContainerProps) => {
 	const primaryColor = GetPrimaryColor();
 	const { watch } = useFormContext();
-	const subTitleSettings: BaseTextSettings = watch(
-		FieldNameHeader.settingsSubTitle,
-	);
-	const subTitleValue: string =
-		watch(FieldNameHeader.subTitle) || placeholderSubTitle;
+	const subTitleSettings: BaseTextSettings = watch(FieldNameHeader.settingsSubTitle);
+	const subTitleValue: string = watch(FieldNameHeader.subTitle) || placeholderSubTitle;
 	const { getSize, getWeight } = useChangeTextFormat({
 		model: subTitleSettings,
 		changeSize: "2px",
@@ -298,11 +281,7 @@ export const HeaderSplitThreeMainContainer = ({
 					text={subTitleValue}
 					fontSize={getSize()}
 					fontWeight={getWeight()}
-					align={
-						subTitleAlign === "right" || subTitleAlign === "center"
-							? subTitleAlign
-							: "left"
-					}
+					align={subTitleAlign === "right" || subTitleAlign === "center" ? subTitleAlign : "left"}
 					background={softPrimary(primaryColor, 45)}
 				>
 					{subTitleCompo}

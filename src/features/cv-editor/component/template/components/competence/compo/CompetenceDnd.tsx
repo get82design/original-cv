@@ -3,10 +3,7 @@ import type { ListItem } from "@utils/type";
 import { Button } from "primereact/button";
 import { useFormContext } from "react-hook-form";
 import { v4 as uuid } from "uuid";
-import {
-	SortableContext,
-	verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { CompetenceCardProps } from "../../../register/competence/CompetenceCardRegister";
 import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
 

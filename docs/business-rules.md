@@ -141,6 +141,15 @@ Features (`AiFeature`) : `IMPORT_CV` \| `REVIEW_CV` \| `REWRITE_SECTION` \| `COV
 - Pattern : `assertCanPay` **avant** l’appel ; `consumeAndLog` **après** succès (re-check solde + `AiEvent` + incrément `iaRequestsUsed`)
 - **Jamais** débiter uniquement côté client
 
+### Résultats IA conservés (`AiResult`)
+
+- Chaque sortie des 5 features payantes est conservée pour que l’utilisateur la revoie (onglet IA de l’éditeur, rechargé à l’ouverture du CV). Pas de re-génération ni de débit à la relecture.
+- Écrite **côté serveur dans la même transaction que le débit** (`consumeAndLog({ result })` → `aiResultService.createInTx`) : payé ⇒ conservé, jamais écrit par le client. `payload` validé par `aiResult.schema` (une ligne dont la forme a changé est ignorée à la lecture).
+- Rattachée à un **CV** (`cvId`, ownership vérifié **avant** l’appel Gemini). CV pas encore enregistré : `cvId` null, puis `ai.attachResults` au premier enregistrement.
+- Rétention : plafond **50 résultats par CV** (les plus anciens sont supprimés à l’écriture) + suppression unitaire / « Tout effacer ». Supprimés avec le CV et avec le compte (cascade), inclus dans l’export RGPD (`aiResults`).
+- Reformulation : conservée **à la génération** ; `appliedAt` posé à l’application au CV (aperçu rouvert en lecture seule une fois appliquée, sinon encore applicable). Affichage « Générée le … ».
+- Distinct de `AiEvent` (journal de stats sans contenu, `userId` null après purge).
+
 ### Compteur IA user
 
 - `iaRequestsUsed` incrémenté sur usages logués / billables
@@ -168,7 +177,7 @@ Noms produit (Kyoto, Berlin…) : vision / catalogue — voir `readme.md`, pas d
 - **Suppression d'un CV** : fichiers supprimés d'abord (`deleteByPrefix("<userId>/<cvId>-")`), puis la ligne en base. Pas de corbeille.
 - **Purge de compte** (après le délai de grâce) : `deleteByPrefix("<userId>/")` (tout le dossier, y compris d'éventuels orphelins), client Stripe supprimé (best effort, les paiements restent chez Stripe pour la comptabilité), puis cascade base.
 - Si le stockage échoue, la suppression s'arrête et l'erreur remonte : rien d'orphelin, l'utilisateur réessaie. Garde-fou : `sanitizeDeletePrefix` refuse un préfixe vide / court / avec `..`.
-- Conservé volontairement : commandes Stripe (`userId` null, aucune donnée perso). Journaux (`AiEvent`, `DownloadEvent`, `ApiErrorEvent`, `CreditSpend`) : `userId` null. Sauvegardes : rotation de l'hébergeur (à mentionner dans la politique de confidentialité).
+- Conservé volontairement : commandes Stripe (`userId` null, aucune donnée perso). Sorties IA (`AiResult`) : supprimées avec le CV / le compte (contiennent des données du CV). Journaux (`AiEvent`, `DownloadEvent`, `ApiErrorEvent`, `CreditSpend`) : `userId` null. Sauvegardes : rotation de l'hébergeur (à mentionner dans la politique de confidentialité).
 
 ## CV public / QR / RGPD (live)
 

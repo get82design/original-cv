@@ -370,7 +370,9 @@ export const cvValidationSchema = z
 			// }
 		}
 		if (isModuleActive(cv.modules, "skill")) {
-			const groups = asSectionItems<ListItem<SkillGroupItemContentInput>>(cv.datas?.skillGroup?.content);
+			const groups = asSectionItems<ListItem<SkillGroupItemContentInput>>(
+				cv.datas?.skillGroup?.content,
+			);
 			groups.forEach((group, gi) => {
 				if (isBlankSkillGroup(group as ListItem<SkillGroupInput>)) return;
 				// optionnel : exiger un titre de groupe s'il y a des skills
@@ -404,7 +406,9 @@ export const cvValidationSchema = z
 			});
 		}
 		if (isModuleActive(cv.modules, "tag")) {
-			const groups = asSectionItems<ListItem<TagGroupItemContentInput>>(cv.datas?.tagGroup?.content);
+			const groups = asSectionItems<ListItem<TagGroupItemContentInput>>(
+				cv.datas?.tagGroup?.content,
+			);
 			groups.forEach((group, gi) => {
 				if (isBlankTagGroup(group as ListItem<TagGroupInput>)) return;
 				// optionnel : exiger un titre de groupe s'il y a des skills
@@ -429,7 +433,9 @@ export const cvValidationSchema = z
 			});
 		}
 		if (isModuleActive(cv.modules, "competence")) {
-			const groups = asSectionItems<ListItem<CompetenceGroupItemContentInput>>(cv.datas?.competenceGroup?.content);
+			const groups = asSectionItems<ListItem<CompetenceGroupItemContentInput>>(
+				cv.datas?.competenceGroup?.content,
+			);
 			groups.forEach((group, gi) => {
 				if (isBlankCompetenceGroup(group as ListItem<CompetenceGroupInput>)) return;
 				// optionnel : exiger un titre de groupe s'il y a des skills

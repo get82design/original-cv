@@ -85,7 +85,7 @@ export const SAFE_RETURN_PATH = /^\/(?!\/)[\w\-/]{0,199}$/;
 
 const CV_SLOT_PRODUCT_LABEL = "Emplacement CV";
 
-const SETTLED_STATUSES =["PAID", "REFUNDED", "PARTIALLY_REFUNDED"] as const;
+const SETTLED_STATUSES = ["PAID", "REFUNDED", "PARTIALLY_REFUNDED"] as const;
 
 function isUniqueConstraint(err: unknown): boolean {
 	return (

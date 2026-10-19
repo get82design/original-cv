@@ -40,16 +40,14 @@ export type SectionItem = ItemGeneralProps & {
 
 type TemplateComponents = NonNullable<TemplateDefaultStyles["components"]>;
 type SectionConfigKey = {
-  [K in keyof TemplateComponents]: TemplateComponents[K] extends { component: string }
-    ? K
-    : never;
+	[K in keyof TemplateComponents]: TemplateComponents[K] extends { component: string } ? K : never;
 }[keyof TemplateComponents];
 type CatalogEntry = {
-  id: string;
-  configKey: SectionConfigKey; // plus "string"
-  register: Record<string, React.ComponentType>;
-  fallback: string;
-  menu?: () => React.ReactNode;
+	id: string;
+	configKey: SectionConfigKey; // plus "string"
+	register: Record<string, React.ComponentType>;
+	fallback: string;
+	menu?: () => React.ReactNode;
 };
 
 export const sectionCatalog: Record<string, CatalogEntry> = {

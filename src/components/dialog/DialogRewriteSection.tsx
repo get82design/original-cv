@@ -13,6 +13,8 @@ interface DialogRewriteSectionProps {
 	loading?: boolean;
 	rewrite: CvRewriteSection | null;
 	selectedType: CvRewriteSectionType | null;
+	/** Aperçu d’une reformulation déjà appliquée : pas de bouton « Appliquer ». */
+	readOnly?: boolean;
 	onHide: () => void;
 	onPickSection: (section: CvRewriteSectionOption) => void;
 	onApply: () => void;
@@ -28,6 +30,7 @@ export const DialogRewriteSection = ({
 	loading = false,
 	rewrite,
 	selectedType,
+	readOnly = false,
 	onHide,
 	onPickSection,
 	onApply,
@@ -44,7 +47,16 @@ export const DialogRewriteSection = ({
 	};
 
 	const footer =
-		step === "preview" ? (
+		step === "preview" && readOnly ? (
+			<div className="flex flex-wrap justify-end gap-2">
+				<Button
+					type="button"
+					label="Fermer"
+					onClick={handleHide}
+					className="bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"
+				/>
+			</div>
+		) : step === "preview" ? (
 			<div className="flex flex-wrap justify-end gap-2">
 				<Button
 					type="button"

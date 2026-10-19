@@ -211,13 +211,13 @@ describe("ai.router", () => {
 			const caller = await createTestCaller(createTestSession(user));
 			const prices = await caller.ai.listFeaturePrices();
 
-		expect(prices.map((p) => p.feature)).toEqual([
-			"REVIEW_CV",
-			"REWRITE_SECTION",
-			"COVER_LETTER",
-			"MATCH_JOB",
-			"MATCH_ROME_FICHE",
-		]);
+			expect(prices.map((p) => p.feature)).toEqual([
+				"REVIEW_CV",
+				"REWRITE_SECTION",
+				"COVER_LETTER",
+				"MATCH_JOB",
+				"MATCH_ROME_FICHE",
+			]);
 			expect(prices.find((p) => p.feature === "REVIEW_CV")).toMatchObject({
 				costFree: null,
 				costPaid: 2,

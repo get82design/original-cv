@@ -60,8 +60,7 @@ export const galleryDemoValues: CvFormValues = {
 								clientKey: "demo-m1-3",
 								order: 3,
 								content: {
-									content:
-										"Formation et intégration de 4 nouveaux vendeurs saisonniers.",
+									content: "Formation et intégration de 4 nouveaux vendeurs saisonniers.",
 								},
 							},
 							{
@@ -224,8 +223,7 @@ export const galleryDemoValues: CvFormValues = {
 					order: 1,
 					content: {
 						title: "Intelligence émotionnelle",
-						description:
-							"Capacité à décoder rapidement les attentes du client.",
+						description: "Capacité à décoder rapidement les attentes du client.",
 						icon: "faBrain",
 						settings: {
 							strength: defaultTokens.itemTitle,
@@ -377,19 +375,16 @@ export const galleryDemoValues: CvFormValues = {
 					order: 2,
 					content: {
 						title: "Soft Skills",
-						competences: [
-							"Écoute active",
-							"Empathie",
-							"Gestion du stress",
-							"Esprit d'équipe",
-						].map((name, i) => ({
-							clientKey: `demo-comp-h-${i}`,
-							order: i + 1,
-							content: {
-								name,
-								competenceId: `demo-comp-h-${i}`, // faux id, pas en DB
-							},
-						})),
+						competences: ["Écoute active", "Empathie", "Gestion du stress", "Esprit d'équipe"].map(
+							(name, i) => ({
+								clientKey: `demo-comp-h-${i}`,
+								order: i + 1,
+								content: {
+									name,
+									competenceId: `demo-comp-h-${i}`, // faux id, pas en DB
+								},
+							}),
+						),
 						settings: {
 							groupTitle: defaultTokens.itemTitle,
 							competences: defaultTokens.body,

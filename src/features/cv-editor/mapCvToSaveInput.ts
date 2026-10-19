@@ -122,22 +122,28 @@ export function mapFormToSaveInput(cv: CvFormValues): CvSaveInput {
 																? { ...m, title: cv.datas?.strength?.title ?? m.title }
 																: m.type === "stat"
 																	? { ...m, title: cv.datas?.stat?.title ?? m.title }
-																: m.type === "philosophy"
-																	? { ...m, title: cv.datas?.philosophy?.title ?? m.title }
-																	: m.type === "passion"
-																		? { ...m, title: cv.datas?.passion?.title ?? m.title }
-																		: m.type === "competence"
-																			? { ...m, title: cv.datas?.competenceGroup?.title ?? m.title }
-																			: m.type === "tag"
-																				? { ...m, title: cv.datas?.tagGroup?.title ?? m.title }
-																				: m.type === "publication"
-																					? { ...m, title: cv.datas?.publication?.title ?? m.title }
-																					: m.type === "achievement"
+																	: m.type === "philosophy"
+																		? { ...m, title: cv.datas?.philosophy?.title ?? m.title }
+																		: m.type === "passion"
+																			? { ...m, title: cv.datas?.passion?.title ?? m.title }
+																			: m.type === "competence"
+																				? {
+																						...m,
+																						title: cv.datas?.competenceGroup?.title ?? m.title,
+																					}
+																				: m.type === "tag"
+																					? { ...m, title: cv.datas?.tagGroup?.title ?? m.title }
+																					: m.type === "publication"
 																						? {
 																								...m,
-																								title: cv.datas?.achievement?.title ?? m.title,
+																								title: cv.datas?.publication?.title ?? m.title,
 																							}
-																						: m,
+																						: m.type === "achievement"
+																							? {
+																									...m,
+																									title: cv.datas?.achievement?.title ?? m.title,
+																								}
+																							: m,
 		),
 		datas: {
 			...cv.datas,
@@ -376,9 +382,7 @@ export function mapFormToSaveInput(cv: CvFormValues): CvSaveInput {
 				? {
 						...cv.datas.stat,
 						content: cv.datas.stat.content
-							.filter(
-								(item) => item.content.label.trim() && item.content.value.trim(),
-							)
+							.filter((item) => item.content.label.trim() && item.content.value.trim())
 							.map((item) => ({
 								...item,
 								content: {

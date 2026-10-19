@@ -2,10 +2,7 @@ import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherC
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
 import { FieldNameCompetence } from "@/features/cv-editor/utils/fields/fieldNameCompetence";
 import type { CompetenceGroupItemContentInput } from "@/services/schemas/cvSave.schema";
-import {
-	horizontalListSortingStrategy,
-	SortableContext,
-} from "@dnd-kit/sortable";
+import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import type { ListItem } from "@utils/type";
 import { Button } from "primereact/button";
 import { useFormContext } from "react-hook-form";

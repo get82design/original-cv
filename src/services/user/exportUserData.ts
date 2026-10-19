@@ -33,56 +33,77 @@ export async function exportUserData(userId: string) {
 		throw new NotFoundError("USER", userId);
 	}
 
-	const [profile, cvRows, unlocked, orders, creditSpends, downloadGrants, aiEvents, downloads] =
-		await Promise.all([
-			profileService.findCompleteByUserId(userId),
-			prisma.cV.findMany({
-				where: { userId },
-				select: { id: true },
-				orderBy: { createdAt: "asc" },
-			}),
-			prisma.unlockedTemplate.findMany({
-				where: { userId },
-				select: { unlockedAt: true, method: true, template: { select: { name: true } } },
-			}),
-			prisma.order.findMany({
-				where: { userId },
-				orderBy: { createdAt: "asc" },
-				select: {
-					kind: true,
-					status: true,
-					productLabel: true,
-					amountCents: true,
-					currency: true,
-					downloadCredits: true,
-					freeDownloads: true,
-					cvSlots: true,
-					refundedAmountCents: true,
-					refundedAt: true,
-					paidAt: true,
-					createdAt: true,
-				},
-			}),
-			prisma.creditSpend.findMany({
-				where: { userId },
-				orderBy: { createdAt: "asc" },
-				select: { kind: true, method: true, creditsSpent: true, label: true, createdAt: true },
-			}),
-			prisma.downloadGrant.findMany({
-				where: { userId },
-				select: { reason: true, amount: true, createdAt: true },
-			}),
-			prisma.aiEvent.findMany({
-				where: { userId },
-				orderBy: { createdAt: "asc" },
-				select: { feature: true, detail: true, creditsSpent: true, createdAt: true },
-			}),
-			prisma.downloadEvent.findMany({
-				where: { userId },
-				orderBy: { createdAt: "asc" },
-				select: { variant: true, cvId: true, createdAt: true },
-			}),
-		]);
+	const [
+		profile,
+		cvRows,
+		unlocked,
+		orders,
+		creditSpends,
+		downloadGrants,
+		aiEvents,
+		aiResults,
+		downloads,
+	] = await Promise.all([
+		profileService.findCompleteByUserId(userId),
+		prisma.cV.findMany({
+			where: { userId },
+			select: { id: true },
+			orderBy: { createdAt: "asc" },
+		}),
+		prisma.unlockedTemplate.findMany({
+			where: { userId },
+			select: { unlockedAt: true, method: true, template: { select: { name: true } } },
+		}),
+		prisma.order.findMany({
+			where: { userId },
+			orderBy: { createdAt: "asc" },
+			select: {
+				kind: true,
+				status: true,
+				productLabel: true,
+				amountCents: true,
+				currency: true,
+				downloadCredits: true,
+				freeDownloads: true,
+				cvSlots: true,
+				refundedAmountCents: true,
+				refundedAt: true,
+				paidAt: true,
+				createdAt: true,
+			},
+		}),
+		prisma.creditSpend.findMany({
+			where: { userId },
+			orderBy: { createdAt: "asc" },
+			select: { kind: true, method: true, creditsSpent: true, label: true, createdAt: true },
+		}),
+		prisma.downloadGrant.findMany({
+			where: { userId },
+			select: { reason: true, amount: true, createdAt: true },
+		}),
+		prisma.aiEvent.findMany({
+			where: { userId },
+			orderBy: { createdAt: "asc" },
+			select: { feature: true, detail: true, creditsSpent: true, createdAt: true },
+		}),
+		prisma.aiResult.findMany({
+			where: { userId },
+			orderBy: { createdAt: "asc" },
+			select: {
+				feature: true,
+				title: true,
+				cvId: true,
+				payload: true,
+				appliedAt: true,
+				createdAt: true,
+			},
+		}),
+		prisma.downloadEvent.findMany({
+			where: { userId },
+			orderBy: { createdAt: "asc" },
+			select: { variant: true, cvId: true, createdAt: true },
+		}),
+	]);
 
 	const cvsRaw = await Promise.all(cvRows.map((row) => cvService.findById(row.id)));
 	const templates = await prisma.cVTemplate.findMany({
@@ -90,7 +111,10 @@ export async function exportUserData(userId: string) {
 		select: { id: true, name: true },
 	});
 	const templateNames = new Map(templates.map((t) => [t.id, t.name]));
-	const cvs = cvsRaw.map((cv) => ({ ...cv, templateName: templateNames.get(cv.templateId) ?? null }));
+	const cvs = cvsRaw.map((cv) => ({
+		...cv,
+		templateName: templateNames.get(cv.templateId) ?? null,
+	}));
 
 	return {
 		exportVersion: USER_DATA_EXPORT_VERSION,
@@ -107,6 +131,7 @@ export async function exportUserData(userId: string) {
 		creditSpends,
 		downloadGrants,
 		aiEvents,
+		aiResults,
 		downloads,
 	};
 }

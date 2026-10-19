@@ -105,7 +105,7 @@ Résumé — détail quotas / monétisation : [`business-rules.md`](./business-r
 | User / plan | `User` (`PlanRole`, `UserRole`, `maxCvs`, crédits DL, quotas IA, `deletedAt` = soft-delete : demande de suppression, grâce 30 j puis purge CRON) |
 | Downloads | `DownloadGrant`, `DownloadEvent`, `DownloadVariant` |
 | PDF export | `PdfJob`, `PdfJobStatus` (async ; débit au `READY`) |
-| IA | `AiEvent`, `AiFeature`, `AiFeaturePrice`, `AiPaymentMethod` |
+| IA | `AiEvent`, `AiResult`, `AiFeature`, `AiFeaturePrice`, `AiPaymentMethod` |
 | Réglages | `AppSetting` (clé / valeur texte, modifiable en admin ; ex. offre emplacement CV) |
 | Dépenses de crédits | `CreditSpend` (`CreditSpendKind`, `CreditSpendMethod`, `label` / `templateId` en snapshot) — achats en crédits hors IA |
 | Crédits admin | `CreditPack`, `Order` (`OrderStatus`, `OrderKind` = `CREDIT_PACK` \| `TEMPLATE_UNLOCK` \| `CV_SLOT` (`cvSlots`, `slotsReclaimed`), `templateId` en snapshot — idempotence webhook + CA), `AdminCreditLog`, `AdminCreditKind` / `Reason` |

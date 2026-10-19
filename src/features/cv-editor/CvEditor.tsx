@@ -42,7 +42,7 @@ import { getClientErrorMessage, isTooManyRequestsError } from "@/utils/clientErr
 import { compactActiveOrders, nextActiveOrderInColumn } from "@/utils/moduleOrder";
 import { useGuestPdfCheckout } from "../billing/useGuestPdfCheckout";
 import { useTemplateUnlockCheckout } from "../billing/useTemplateUnlockCheckout";
-import { useAiAdvice } from "./component/context/AiAdviceContext";
+import { type AiAdviceEntry, useAiAdvice } from "./component/context/AiAdviceContext";
 import { clearEditorSelection, useCreateCvContext } from "./component/context/CreateCvContext";
 import { useCvSignatureVariant } from "./component/context/CvSignatureVariantContext";
 import { useModelAndColorContext } from "./component/context/ModelAndColorContext";
@@ -90,6 +90,10 @@ export const CvEditor = () => {
 	const [visibleRewrite, setVisibleRewrite] = useState(false);
 	const [rewriteResult, setRewriteResult] = useState<CvRewriteResult | null>(null);
 	const [rewriteSectionType, setRewriteSectionType] = useState<CvRewriteSectionType | null>(null);
+	/** Aperçu rouvert depuis l’onglet IA : pas de ré-application au CV. */
+	const [rewriteReadOnly, setRewriteReadOnly] = useState(false);
+	/** Résultat conservé de la reformulation affichée (pour la marquer appliquée). */
+	const [rewriteResultId, setRewriteResultId] = useState<string | null>(null);
 	const [visibleCoverLetter, setVisibleCoverLetter] = useState(false);
 	const [coverLetterResult, setCoverLetterResult] = useState<CvCoverLetter | null>(null);
 	const [visibleMatchJob, setVisibleMatchJob] = useState(false);
@@ -201,7 +205,7 @@ export const CvEditor = () => {
 		void router.replace(router.asPath.split("?")[0] ?? "/", undefined, { shallow: true });
 	}, [router, utils]);
 
-	const { pushAdvice } = useAiAdvice();
+	const { pushResult, markRewriteApplied } = useAiAdvice();
 	const {
 		getValues,
 		setValue,
@@ -618,21 +622,21 @@ export const CvEditor = () => {
 	const executePaidAiAction = async (choice: AiCreditPaymentChoice) => {
 		if (!paymentDialog) return;
 		const pending = paymentDialog.pending;
+		// Rattache le résultat conservé au CV ouvert (absent tant que le CV n’est pas enregistré).
+		const openCvId = (getValues("cvId") as string | undefined)?.trim();
+		const cvIdInput = openCvId && openCvId !== "0" ? { cvId: openCvId } : {};
 		try {
 			if (pending.kind === "review") {
 				setPaymentDialog(null);
 				setCvReview(null);
 				setVisibleCvReview(true);
-				const { review } = await reviewCvMutation.mutateAsync({
+				const { review, result } = await reviewCvMutation.mutateAsync({
 					cvText: pending.cvText,
 					paymentMethod: choice,
+					...cvIdInput,
 				});
 				setCvReview(review);
-				pushAdvice({
-					kind: "review-cv",
-					title: "Relecture générale",
-					review,
-				});
+				if (result) pushResult({ ...result, feature: "REVIEW_CV", payload: review });
 				return;
 			}
 
@@ -640,31 +644,16 @@ export const CvEditor = () => {
 				setPaymentDialog(null);
 				setCoverLetterResult(null);
 				setVisibleCoverLetter(true);
-				const { coverLetter } = await coverLetterMutation.mutateAsync({
+				const { coverLetter, result } = await coverLetterMutation.mutateAsync({
 					cvText: pending.cvText,
 					paymentMethod: choice,
 					...(pending.companyName ? { companyName: pending.companyName } : {}),
 					...(pending.jobTitle ? { jobTitle: pending.jobTitle } : {}),
 					...(pending.jobOffer ? { jobOffer: pending.jobOffer } : {}),
+					...cvIdInput,
 				});
 				setCoverLetterResult(coverLetter);
-				const adviceTitle = pending.companyName
-					? `Lettre · ${pending.companyName}`
-					: pending.jobTitle
-						? `Lettre · ${pending.jobTitle}`
-						: "Lettre de motivation";
-				pushAdvice({
-					kind: "cover-letter",
-					title: adviceTitle,
-					review: {
-						summary: coverLetter.letter.slice(0, 400),
-						strengths: [],
-						improvements: [],
-						quickWins: coverLetter.subject ? [coverLetter.subject] : [],
-						score: null,
-					},
-					coverLetter,
-				});
+				if (result) pushResult({ ...result, feature: "COVER_LETTER", payload: coverLetter });
 				return;
 			}
 
@@ -672,31 +661,16 @@ export const CvEditor = () => {
 				setPaymentDialog(null);
 				setMatchJobResult(null);
 				setVisibleMatchJob(true);
-				const { match } = await matchJobMutation.mutateAsync({
+				const { match, result } = await matchJobMutation.mutateAsync({
 					cvText: pending.cvText,
 					jobOffer: pending.jobOffer,
 					paymentMethod: choice,
 					...(pending.companyName ? { companyName: pending.companyName } : {}),
 					...(pending.jobTitle ? { jobTitle: pending.jobTitle } : {}),
+					...cvIdInput,
 				});
 				setMatchJobResult(match);
-				const adviceTitle = pending.companyName
-					? `Match · ${pending.companyName}`
-					: pending.jobTitle
-						? `Match · ${pending.jobTitle}`
-						: "Comparaison annonce";
-				pushAdvice({
-					kind: "match-job",
-					title: adviceTitle,
-					review: {
-						summary: match.summary,
-						score: match.score,
-						strengths: match.matched,
-						improvements: match.gaps,
-						quickWins: match.keywordsToAdd,
-					},
-					matchJob: match,
-				});
+				if (result) pushResult({ ...result, feature: "MATCH_JOB", payload: match });
 				return;
 			}
 
@@ -704,41 +678,45 @@ export const CvEditor = () => {
 				setPaymentDialog(null);
 				setMatchRomeFicheResult(null);
 				setVisibleFicheMetier(true);
-				const { match } = await matchRomeFicheMutation.mutateAsync({
+				const { match, result } = await matchRomeFicheMutation.mutateAsync({
 					cvText: pending.cvText,
 					ficheText: pending.ficheText,
 					paymentMethod: choice,
 					codeRome: pending.codeRome,
 					libelleRome: pending.libelleRome,
+					...cvIdInput,
 				});
 				setMatchRomeFicheResult(match);
-				pushAdvice({
-					kind: "match-rome-fiche",
-					title: `Fiche · ${pending.libelleRome}`,
-					review: {
-						summary: match.summary,
-						score: match.score,
-						strengths: match.matched,
-						improvements: match.gaps,
-						quickWins: match.keywordsToAdd,
-					},
-					matchJob: match,
-					matchRomeFiche: true,
-				});
+				if (result) pushResult({ ...result, feature: "MATCH_ROME_FICHE", payload: match });
 				return;
 			}
 
 			setPaymentDialog(null);
 			setRewriteSectionType(pending.sectionType);
 			setRewriteResult(null);
+			setRewriteResultId(null);
+			setRewriteReadOnly(false);
 			setVisibleRewrite(true);
-			const { rewrite } = await rewriteSectionMutation.mutateAsync({
+			const { rewrite, result } = await rewriteSectionMutation.mutateAsync({
 				sectionType: pending.sectionType,
 				sectionLabel: pending.sectionLabel,
 				sourceText: pending.sourceText,
 				paymentMethod: choice,
+				...cvIdInput,
 			});
 			setRewriteResult(rewrite);
+			if (result) {
+				setRewriteResultId(result.id);
+				pushResult({
+					...result,
+					feature: "REWRITE_SECTION",
+					payload: {
+						sectionType: pending.sectionType,
+						sectionLabel: pending.sectionLabel,
+						rewrite,
+					},
+				});
+			}
 		} catch (err) {
 			if (pending.kind === "review") setVisibleCvReview(false);
 			else if (pending.kind === "cover-letter") {
@@ -778,9 +756,13 @@ export const CvEditor = () => {
 		setVisibleRewrite(false);
 		setRewriteResult(null);
 		setRewriteSectionType(null);
+		setRewriteResultId(null);
+		setRewriteReadOnly(false);
 	};
 
 	const openRewriteDialog = () => {
+		setRewriteReadOnly(false);
+		setRewriteResultId(null);
 		setRewriteResult(null);
 		setRewriteSectionType(null);
 		setVisibleRewrite(true);
@@ -829,20 +811,7 @@ export const CvEditor = () => {
 		const next = applyCvRewriteToForm(cv, rewriteSectionType, rewriteResult);
 		commitCvFormHistory();
 		reset(next);
-		const sectionLabel =
-			listRewriteableSections(cv).find((s) => s.sectionType === rewriteSectionType)?.label ??
-			rewriteSectionType;
-		pushAdvice({
-			kind: "rewrite-section",
-			title: `Reformulation · ${sectionLabel}`,
-			review: {
-				summary: rewriteResult.rationale,
-				strengths: [],
-				improvements: [],
-				quickWins: [],
-				score: null,
-			},
-		});
+		if (rewriteResultId) markRewriteApplied(rewriteResultId);
 		toast.current?.show({
 			severity: "success",
 			summary: "Section mise à jour",
@@ -880,6 +849,21 @@ export const CvEditor = () => {
 	const openCoverLetterDialog = () => {
 		setCoverLetterResult(null);
 		setVisibleCoverLetter(true);
+	};
+
+	const reopenReviewResult = (review: CvReview) => {
+		setCvReview(review);
+		setVisibleCvReview(true);
+	};
+
+	const reopenRewriteResult = (entry: AiAdviceEntry) => {
+		if (!entry.rewrite || !entry.rewriteSectionType) return;
+		setRewriteSectionType(entry.rewriteSectionType);
+		setRewriteResult(entry.rewrite);
+		setRewriteResultId(entry.id);
+		// Déjà appliquée : aperçu seul. Sinon on peut encore l’appliquer (l’utilisateur l’a payée).
+		setRewriteReadOnly(!!entry.rewriteApplied);
+		setVisibleRewrite(true);
 	};
 
 	const reopenCoverLetterResult = (coverLetter: CvCoverLetter) => {
@@ -1136,12 +1120,14 @@ export const CvEditor = () => {
 					loading={rewriteSectionMutation.isPending}
 					rewrite={rewriteResult}
 					selectedType={rewriteSectionType}
+					readOnly={rewriteReadOnly}
 					onHide={closeRewriteDialog}
 					onPickSection={(section) => {
 						void onPickRewriteSection(section);
 					}}
 					onApply={onApplyRewrite}
 					onBackToPick={() => {
+						setRewriteReadOnly(false);
 						setRewriteResult(null);
 						setRewriteSectionType(null);
 					}}
@@ -1256,6 +1242,8 @@ export const CvEditor = () => {
 								onReopenCoverLetter={reopenCoverLetterResult}
 								onReopenMatchJob={reopenMatchJobResult}
 								onReopenMatchRomeFiche={reopenMatchRomeFicheResult}
+								onReopenReview={reopenReviewResult}
+								onReopenRewrite={reopenRewriteResult}
 							/>
 						)}
 					</div>

@@ -2,9 +2,7 @@ import type { StylePhoto } from "@/services/schemas/cvTemplate.schema";
 
 const FALLBACK_PHOTO = "/assets/img/User-avatar.svg.png";
 
-export function photoStyleClassName(
-	stylePhoto: StylePhoto | null | undefined,
-): string {
+export function photoStyleClassName(stylePhoto: StylePhoto | null | undefined): string {
 	if (stylePhoto === "circle") return "rounded-full";
 	if (stylePhoto === "rounded") return "rounded-2xl";
 	return "rounded";

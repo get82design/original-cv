@@ -85,9 +85,7 @@ describe("LocalPreviewStorage", () => {
 			body: Buffer.from("img"),
 			contentType: "image/jpeg",
 		});
-		expect(result.publicUrl).toMatch(
-			/^\/uploads\/cv-previews\/u1\/cv1-with\.jpg\?v=\d+$/,
-		);
+		expect(result.publicUrl).toMatch(/^\/uploads\/cv-previews\/u1\/cv1-with\.jpg\?v=\d+$/);
 		const disk = await readFile(path.join(dir, "u1", "cv1-with.jpg"));
 		expect(disk.toString()).toBe("img");
 	});

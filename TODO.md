@@ -192,7 +192,7 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 6. Guest / localStorage + paywall
 7. Vignettes PNG + illustrations Tips (parallèle possible avec 3)
 8. RGPD : export, soft-delete 30 j, compteur suppressions — avant ouverture publique
-9. `(?)` Persistance BDD des sorties IA
+9. Persistance BDD des sorties IA (fait)
 10. Acquisition : funnel, GA4 `(?)`, croisement trafic `(?)`
 11. Réflexion plafonds crédits (doc) + checklist légal ouverture prod
 
@@ -240,7 +240,7 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 
 ### IA (optionnel V3)
 
-- [ ] `(?)` Persistance BDD des sorties IA (review / lettre / rewrite) pour comptes connectés — sinon reporter **V4** (abo)
+- [x] Persistance BDD des sorties IA (`AiResult`) : review / lettre / rewrite / matchs, par CV, plafond 50, export + purge RGPD
 
 ### RGPD (V3)
 

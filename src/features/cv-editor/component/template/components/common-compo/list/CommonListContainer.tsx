@@ -10,12 +10,15 @@ interface CommonListContainerProps<T extends WithMissions> {
 	className: string;
 }
 
-export const CommonListContainer = <T extends WithMissions>({ content, elmList, className }: CommonListContainerProps<T>) => {
+export const CommonListContainer = <T extends WithMissions>({
+	content,
+	elmList,
+	className,
+}: CommonListContainerProps<T>) => {
 	const missions = content.content?.missions ?? [];
 	return (
 		<ul className={`pl-4 -mt-0.5 ${className}`}>
-			{missions.length > 0 &&
-                missions.map((item, idx) => elmList(item, idx))}
+			{missions.length > 0 && missions.map((item, idx) => elmList(item, idx))}
 		</ul>
 	);
 };

@@ -1,6 +1,7 @@
 import { prisma } from "../../../lib/prisma";
 import type { AiFeature, AiPaymentMethod } from "../../../generated/prisma/client";
 import { ValidationError } from "../errors";
+import { aiResultService, type AiResultInput, type SavedAiResult } from "./aiResultService";
 
 /** Features facturées en crédits (hors import quotas). */
 export const BILLABLE_AI_FEATURES = [
@@ -143,12 +144,18 @@ export class AiBillingService {
 		feature: BillableAiFeature;
 		choice: AiCreditPaymentChoice;
 		detail?: string | undefined;
-	}): Promise<{ creditsSpent: number; paymentMethod: AiPaymentMethod }> {
+		/** Sortie IA à conserver, écrite dans la même transaction que le débit. */
+		result?: AiResultInput | undefined;
+	}): Promise<{
+		creditsSpent: number;
+		paymentMethod: AiPaymentMethod;
+		result?: SavedAiResult;
+	}> {
 		const options = await this.getBillingOptions(input.userId, input.feature);
 		const { creditsSpent, paymentMethod } = this.resolvePayment(options, input.choice);
 		const trimmed = input.detail?.trim();
 
-		await prisma.$transaction(async (tx) => {
+		const saved = await prisma.$transaction(async (tx) => {
 			const user = await tx.user.findUniqueOrThrow({
 				where: { id: input.userId },
 				select: {
@@ -194,9 +201,11 @@ export class AiBillingService {
 					...(trimmed ? { detail: trimmed.slice(0, 120) } : {}),
 				},
 			});
+
+			return input.result ? aiResultService.createInTx(tx, input.userId, input.result) : undefined;
 		});
 
-		return { creditsSpent, paymentMethod };
+		return { creditsSpent, paymentMethod, ...(saved ? { result: saved } : {}) };
 	}
 
 	private resolvePayment(

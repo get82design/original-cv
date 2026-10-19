@@ -38,6 +38,31 @@ describe("userService.exportData", () => {
 		expect(data.cvs).toHaveLength(0);
 	});
 
+	it("inclut les résultats IA conservés, et jamais ceux d'un autre utilisateur", async () => {
+		const user = await createTestUser();
+		const other = await createTestUser();
+		await prismaTest.aiResult.create({
+			data: {
+				userId: user.id,
+				feature: "COVER_LETTER",
+				title: "Lettre · Acme",
+				payload: { letter: "Madame, Monsieur…", subject: "Candidature" },
+			},
+		});
+		await prismaTest.aiResult.create({
+			data: { userId: other.id, feature: "REVIEW_CV", title: "autre", payload: {} },
+		});
+
+		const data = await userService.exportData(user.id);
+
+		expect(data.aiResults).toHaveLength(1);
+		expect(data.aiResults[0]).toMatchObject({
+			feature: "COVER_LETTER",
+			title: "Lettre · Acme",
+			payload: { subject: "Candidature" },
+		});
+	});
+
 	it("rejette un utilisateur inconnu", async () => {
 		await expect(userService.exportData("inconnu")).rejects.toBeInstanceOf(NotFoundError);
 	});

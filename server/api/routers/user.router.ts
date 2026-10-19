@@ -30,9 +30,9 @@ export const userRouter = router({
 		.mutation(({ input, ctx }) => userService.updateProfile(ctx.session.user.id, input)),
 
 	/** Statut free/paid pour la modal de téléchargement (+ garde-fous CV) */
-	getDownloadStatus: protectedProcedure.input(getDownloadStatusSchema).query(({ ctx, input }) =>
-		userService.getDownloadStatus(ctx.session.user.id, input),
-	),
+	getDownloadStatus: protectedProcedure
+		.input(getDownloadStatusSchema)
+		.query(({ ctx, input }) => userService.getDownloadStatus(ctx.session.user.id, input)),
 
 	/** Export gratuit (avec logo) */
 	consumeFreeDownload: protectedProcedure
@@ -59,15 +59,13 @@ export const userRouter = router({
 		userService.countUserCvs(ctx.session.user.id),
 	),
 
-	register: publicProcedure
-		.input(registerSchema)
-		.mutation(({ input }) =>
-			userService.register({
-				email: input.email,
-				password: input.password,
-				name: input.name ?? "",
-			}),
-		),
+	register: publicProcedure.input(registerSchema).mutation(({ input }) =>
+		userService.register({
+			email: input.email,
+			password: input.password,
+			name: input.name ?? "",
+		}),
+	),
 
 	forgotPassword: publicProcedure
 		.input(forgotPasswordSchema)

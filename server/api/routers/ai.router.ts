@@ -5,12 +5,16 @@ import {
 	type BillableAiFeature,
 } from "../../../src/services/ai/aiBillingService";
 import { cvImportService } from "../../../src/services/ai/cvImportService";
+import { aiResultService } from "../../../src/services/ai/aiResultService";
 import { geminiService } from "../../../src/services/ai/geminiService";
 import { cvRewriteSectionTypeSchema } from "../../../src/services/schemas/cvRewriteSection.schema";
 import { userService } from "../../../src/services/user/userService";
 import { protectedProcedure, router } from "../trpc";
 
 const aiPaymentChoiceSchema = z.enum(["free", "paid"]);
+
+/** CV auquel rattacher le résultat conservé ; absent = CV pas encore enregistré. */
+const cvIdSchema = z.string().trim().min(1).max(64).optional();
 
 const billableFeatureSchema = z.enum([
 	"REVIEW_CV",
@@ -67,18 +71,26 @@ export const aiRouter = router({
 			z.object({
 				cvText: z.string().trim().min(1).max(50_000),
 				paymentMethod: aiPaymentChoiceSchema,
+				cvId: cvIdSchema,
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
 			const userId = ctx.session.user.id;
+			await aiResultService.assertCvOwned(userId, input.cvId);
 			await aiBillingService.assertCanPay(userId, "REVIEW_CV", input.paymentMethod);
 			const review = await geminiService.reviewCv(input.cvText);
-			await aiBillingService.consumeAndLog({
+			const { result } = await aiBillingService.consumeAndLog({
 				userId,
 				feature: "REVIEW_CV",
 				choice: input.paymentMethod,
+				result: {
+					cvId: input.cvId ?? null,
+					feature: "REVIEW_CV",
+					title: "Relecture générale",
+					payload: review,
+				},
 			});
-			return { review };
+			return { review, result };
 		}),
 
 	/**
@@ -91,23 +103,35 @@ export const aiRouter = router({
 				sectionLabel: z.string().trim().min(1).max(120),
 				sourceText: z.string().trim().min(1).max(50_000),
 				paymentMethod: aiPaymentChoiceSchema,
+				cvId: cvIdSchema,
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
 			const userId = ctx.session.user.id;
+			await aiResultService.assertCvOwned(userId, input.cvId);
 			await aiBillingService.assertCanPay(userId, "REWRITE_SECTION", input.paymentMethod);
 			const rewrite = await geminiService.rewriteSection({
 				sectionType: input.sectionType,
 				sectionLabel: input.sectionLabel,
 				sourceText: input.sourceText,
 			});
-			await aiBillingService.consumeAndLog({
+			const { result } = await aiBillingService.consumeAndLog({
 				userId,
 				feature: "REWRITE_SECTION",
 				choice: input.paymentMethod,
 				detail: input.sectionLabel,
+				result: {
+					cvId: input.cvId ?? null,
+					feature: "REWRITE_SECTION",
+					title: `Reformulation · ${input.sectionLabel}`,
+					payload: {
+						sectionType: input.sectionType,
+						sectionLabel: input.sectionLabel,
+						rewrite,
+					},
+				},
 			});
-			return { rewrite };
+			return { rewrite, result };
 		}),
 
 	/**
@@ -121,10 +145,12 @@ export const aiRouter = router({
 				companyName: z.string().trim().max(120).optional(),
 				jobTitle: z.string().trim().max(120).optional(),
 				jobOffer: z.string().trim().max(10_000).optional(),
+				cvId: cvIdSchema,
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
 			const userId = ctx.session.user.id;
+			await aiResultService.assertCvOwned(userId, input.cvId);
 			await aiBillingService.assertCanPay(userId, "COVER_LETTER", input.paymentMethod);
 			const coverLetter = await geminiService.coverLetter({
 				cvText: input.cvText,
@@ -133,13 +159,20 @@ export const aiRouter = router({
 				...(input.jobOffer ? { jobOffer: input.jobOffer } : {}),
 			});
 			const detailParts = [input.jobTitle, input.companyName].filter(Boolean);
-			await aiBillingService.consumeAndLog({
+			const target = input.companyName || input.jobTitle;
+			const { result } = await aiBillingService.consumeAndLog({
 				userId,
 				feature: "COVER_LETTER",
 				choice: input.paymentMethod,
 				...(detailParts.length > 0 ? { detail: detailParts.join(" · ") } : {}),
+				result: {
+					cvId: input.cvId ?? null,
+					feature: "COVER_LETTER",
+					title: target ? `Lettre · ${target}` : "Lettre de motivation",
+					payload: coverLetter,
+				},
 			});
-			return { coverLetter };
+			return { coverLetter, result };
 		}),
 
 	/**
@@ -153,10 +186,12 @@ export const aiRouter = router({
 				jobOffer: z.string().trim().min(1).max(10_000),
 				companyName: z.string().trim().max(120).optional(),
 				jobTitle: z.string().trim().max(120).optional(),
+				cvId: cvIdSchema,
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
 			const userId = ctx.session.user.id;
+			await aiResultService.assertCvOwned(userId, input.cvId);
 			await aiBillingService.assertCanPay(userId, "MATCH_JOB", input.paymentMethod);
 			const match = await geminiService.matchJob({
 				cvText: input.cvText,
@@ -165,13 +200,20 @@ export const aiRouter = router({
 				...(input.jobTitle ? { jobTitle: input.jobTitle } : {}),
 			});
 			const detailParts = [input.jobTitle, input.companyName].filter(Boolean);
-			await aiBillingService.consumeAndLog({
+			const target = input.companyName || input.jobTitle;
+			const { result } = await aiBillingService.consumeAndLog({
 				userId,
 				feature: "MATCH_JOB",
 				choice: input.paymentMethod,
 				...(detailParts.length > 0 ? { detail: detailParts.join(" · ") } : {}),
+				result: {
+					cvId: input.cvId ?? null,
+					feature: "MATCH_JOB",
+					title: target ? `Match · ${target}` : "Comparaison annonce",
+					payload: match,
+				},
 			});
-			return { match };
+			return { match, result };
 		}),
 
 	/**
@@ -185,10 +227,12 @@ export const aiRouter = router({
 				ficheText: z.string().trim().min(1).max(30_000),
 				codeRome: z.string().trim().max(8).optional(),
 				libelleRome: z.string().trim().max(200).optional(),
+				cvId: cvIdSchema,
 			}),
 		)
 		.mutation(async ({ ctx, input }) => {
 			const userId = ctx.session.user.id;
+			await aiResultService.assertCvOwned(userId, input.cvId);
 			await aiBillingService.assertCanPay(userId, "MATCH_ROME_FICHE", input.paymentMethod);
 			const match = await geminiService.matchRomeFiche({
 				cvText: input.cvText,
@@ -197,12 +241,57 @@ export const aiRouter = router({
 				...(input.libelleRome ? { libelleRome: input.libelleRome } : {}),
 			});
 			const detailParts = [input.codeRome, input.libelleRome].filter(Boolean);
-			await aiBillingService.consumeAndLog({
+			const { result } = await aiBillingService.consumeAndLog({
 				userId,
 				feature: "MATCH_ROME_FICHE",
 				choice: input.paymentMethod,
 				...(detailParts.length > 0 ? { detail: detailParts.join(" · ") } : {}),
+				result: {
+					cvId: input.cvId ?? null,
+					feature: "MATCH_ROME_FICHE",
+					title: input.libelleRome ? `Fiche · ${input.libelleRome}` : "Fiche métier",
+					payload: match,
+				},
 			});
-			return { match };
+			return { match, result };
+		}),
+
+	/** Résultats conservés d’un CV (récents d’abord). Sans `cvId` : CV pas encore enregistré. */
+	listResults: protectedProcedure
+		.input(z.object({ cvId: cvIdSchema }))
+		.query(({ ctx, input }) => aiResultService.list(ctx.session.user.id, input.cvId ?? null)),
+
+	deleteResult: protectedProcedure
+		.input(z.object({ id: z.string().min(1) }))
+		.mutation(async ({ ctx, input }) => {
+			await aiResultService.delete(ctx.session.user.id, input.id);
+			return { ok: true };
+		}),
+
+	clearResults: protectedProcedure
+		.input(z.object({ cvId: cvIdSchema }))
+		.mutation(async ({ ctx, input }) => {
+			await aiResultService.clear(ctx.session.user.id, input.cvId ?? null);
+			return { ok: true };
+		}),
+
+	/** CV neuf enregistré : rattache les résultats déjà générés (sans CV) à ce CV. */
+	attachResults: protectedProcedure
+		.input(
+			z.object({
+				cvId: z.string().trim().min(1).max(64),
+				ids: z.array(z.string().min(1)).max(100),
+			}),
+		)
+		.mutation(async ({ ctx, input }) => {
+			await aiResultService.attachToCv(ctx.session.user.id, input.cvId, input.ids);
+			return { ok: true };
+		}),
+
+	markRewriteApplied: protectedProcedure
+		.input(z.object({ id: z.string().min(1) }))
+		.mutation(async ({ ctx, input }) => {
+			await aiResultService.markRewriteApplied(ctx.session.user.id, input.id);
+			return { ok: true };
 		}),
 });

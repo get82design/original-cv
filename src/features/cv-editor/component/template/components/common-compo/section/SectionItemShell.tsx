@@ -83,7 +83,7 @@ export function SectionItemShell({
 		>
 			{leading}
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: sélection item, contient déjà des boutons */}
-            {/* biome-ignore lint/a11y/useKeyWithClickEvents: idem — pas de button wrapper */}
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: idem — pas de button wrapper */}
 			<div
 				className={`relative w-full ${toolbarBgClass}`}
 				onClick={(e) => {

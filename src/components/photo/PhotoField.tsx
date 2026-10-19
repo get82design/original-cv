@@ -1,11 +1,7 @@
 import type { StylePhoto } from "@/services/schemas/cvTemplate.schema";
 import { useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
-import {
-	fileToPhotoDataUrl,
-	photoStyleClassName,
-	resolvePhotoSrc,
-} from "./photoUtils";
+import { fileToPhotoDataUrl, photoStyleClassName, resolvePhotoSrc } from "./photoUtils";
 
 type PhotoFieldProps = {
 	/** Chemin RHF (ex. `photo` ou FieldNameCv.photo) */
@@ -48,9 +44,7 @@ export function PhotoField({
 			const dataUrl = await fileToPhotoDataUrl(file);
 			setValue(name, dataUrl, { shouldDirty: true, shouldTouch: true });
 		} catch (err) {
-			setError(
-				err instanceof Error ? err.message : "Import de la photo impossible.",
-			);
+			setError(err instanceof Error ? err.message : "Import de la photo impossible.");
 		} finally {
 			setBusy(false);
 		}
@@ -86,9 +80,7 @@ export function PhotoField({
 				/>
 			) : null}
 			{error ? (
-				<p className="m-0 max-w-[10rem] text-center text-[10px] text-red-500">
-					{error}
-				</p>
+				<p className="m-0 max-w-[10rem] text-center text-[10px] text-red-500">{error}</p>
 			) : null}
 		</div>
 	);

@@ -23,10 +23,7 @@ import {
 	remesureTextareas,
 } from "@/components/input-writer/input-textarea-cv/InputTextareaCv";
 import type { TemplateStyleCategory } from "../../../generated/prisma/enums";
-import {
-	TEMPLATE_STYLE_OPTIONS,
-	templateStyleLabel,
-} from "@/utils/templateStyleCategory";
+import { TEMPLATE_STYLE_OPTIONS, templateStyleLabel } from "@/utils/templateStyleCategory";
 import {
 	GALLERY_MODIFICATIONS_MAX,
 	isGalleryCardLive,
@@ -447,8 +444,7 @@ export default function ModelList() {
 
 	/** Swap de liste : peindre d’abord les PNG cibles, démonter le live ensuite. */
 	const applyListChange = (next: GalleryListQuery) => {
-		const same =
-			next.styleFilter === styleFilter && next.selectionMode === selectionMode;
+		const same = next.styleFilter === styleFilter && next.selectionMode === selectionMode;
 		if (same && !listOverlay) return;
 
 		const commit = () => {
@@ -484,9 +480,7 @@ export default function ModelList() {
 		: null;
 	const listTransitioning = overlayShown != null;
 	const shown = overlayShown ?? baseShown;
-	const hasMore = listTransitioning
-		? false
-		: shownCount < filteredTemplates.length;
+	const hasMore = listTransitioning ? false : shownCount < filteredTemplates.length;
 	const activeLiveCount = listTransitioning ? 0 : Math.min(liveCount, shownCount);
 	const galleryReady = !listTransitioning && shownCount > 0 && activeLiveCount >= shownCount;
 	const modificationsLocked = isGalleryModificationsLocked(
@@ -572,9 +566,7 @@ export default function ModelList() {
 	const [colorLoading, setColorLoading] = useState(false);
 	const [withPhoto, setWithPhoto] = useState<boolean | null>(null);
 	const [photoSide, setPhotoSide] = useState<"left" | "right" | null>(null);
-	const [stylePhoto, setStylePhoto] = useState<
-		"circle" | "flat" | "rounded" | null
-	>(null);
+	const [stylePhoto, setStylePhoto] = useState<"circle" | "flat" | "rounded" | null>(null);
 	const [sidebarSide, setSidebarSide] = useState<"left" | "right" | null>(null);
 	const [marge, setMarge] = useState<ElmSize | null>(null);
 	const [space, setSpace] = useState<ElmSize | null>(null);

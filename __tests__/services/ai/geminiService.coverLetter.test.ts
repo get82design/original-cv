@@ -96,9 +96,9 @@ describe("geminiService.coverLetter", () => {
 		const { geminiService } = await import("../../../src/services/ai/geminiService");
 		const { ValidationError } = await import("../../../src/services/errors");
 
-		await expect(
-			geminiService.coverLetter({ cvText: "Un CV quelconque" }),
-		).rejects.toBeInstanceOf(ValidationError);
+		await expect(geminiService.coverLetter({ cvText: "Un CV quelconque" })).rejects.toBeInstanceOf(
+			ValidationError,
+		);
 		expect(generateContent).toHaveBeenCalledTimes(2);
 	});
 });

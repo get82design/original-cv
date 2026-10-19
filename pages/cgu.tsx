@@ -72,7 +72,10 @@ export default function CguPage() {
 				<h2>8. Contact</h2>
 				<p>
 					Pour toute question relative aux CGU : voir les coordonnées indiquées dans les{" "}
-					<Link href="/mentions-legales" className="text-primary hover:underline dark:text-primary-dark">
+					<Link
+						href="/mentions-legales"
+						className="text-primary hover:underline dark:text-primary-dark"
+					>
 						mentions légales
 					</Link>
 					.

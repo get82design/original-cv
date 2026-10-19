@@ -59,7 +59,7 @@ export function applyCvRewriteToForm(
 ): CvFormValues {
 	const next = structuredClone(cv);
 	if (!next.datas) next.datas = {};
-    const datas = next.datas;
+	const datas = next.datas;
 
 	switch (sectionType) {
 		case "description": {

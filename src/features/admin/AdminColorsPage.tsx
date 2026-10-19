@@ -273,9 +273,7 @@ export function AdminColorsPage() {
 												icon="pi pi-arrow-up"
 												aria-label={`Monter ${c.name}`}
 												disabled={index === 0 || moveMutation.isPending}
-												onClick={() =>
-													moveMutation.mutate({ id: c.id, direction: "up" })
-												}
+												onClick={() => moveMutation.mutate({ id: c.id, direction: "up" })}
 											/>
 											<Button
 												type="button"
@@ -284,9 +282,7 @@ export function AdminColorsPage() {
 												icon="pi pi-arrow-down"
 												aria-label={`Descendre ${c.name}`}
 												disabled={index === colors.length - 1 || moveMutation.isPending}
-												onClick={() =>
-													moveMutation.mutate({ id: c.id, direction: "down" })
-												}
+												onClick={() => moveMutation.mutate({ id: c.id, direction: "down" })}
 											/>
 										</div>
 									</td>
@@ -339,12 +335,7 @@ export function AdminColorsPage() {
 								setEditing(null);
 							}}
 						/>
-						<Button
-							type="button"
-							label="Enregistrer"
-							loading={saving}
-							onClick={save}
-						/>
+						<Button type="button" label="Enregistrer" loading={saving} onClick={save} />
 					</div>
 				}
 			>
@@ -423,8 +414,8 @@ export function AdminColorsPage() {
 			>
 				{deleteTarget ? (
 					<p className="m-0 text-sm text-zinc-700 dark:text-zinc-200">
-						Supprimer <strong>{deleteTarget.name}</strong> du catalogue ? Les CV qui
-						l’utilisent garderont le nom en base, mais le swatch disparaîtra du sélecteur.
+						Supprimer <strong>{deleteTarget.name}</strong> du catalogue ? Les CV qui l’utilisent
+						garderont le nom en base, mais le swatch disparaîtra du sélecteur.
 					</p>
 				) : null}
 			</Dialog>

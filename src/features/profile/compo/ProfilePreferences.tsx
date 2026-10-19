@@ -37,9 +37,7 @@ export const ProfilePreferences = () => {
 		<>
 			<Toast ref={toast} position="top-center" />
 			<section className="profile-preferences mt-8 rounded-lg border border-zinc-200 bg-zinc-50/80 p-4 dark:border-zinc-700 dark:bg-zinc-900/50">
-				<p className="m-0 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-					Préférences
-				</p>
+				<p className="m-0 text-sm font-semibold text-zinc-900 dark:text-zinc-100">Préférences</p>
 				<p className="m-0 mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
 					Contrôlez l’affichage du guide de première utilisation dans l’éditeur CV.
 				</p>

@@ -141,7 +141,9 @@ export const DialogCoverLetter = ({
 							<p className="m-0 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
 								Lettre
 							</p>
-							<p className="m-0 mt-1 whitespace-pre-wrap text-sm leading-relaxed">{result.letter}</p>
+							<p className="m-0 mt-1 whitespace-pre-wrap text-sm leading-relaxed">
+								{result.letter}
+							</p>
 						</section>
 					</>
 				) : (

@@ -69,7 +69,7 @@ export const RatingCvInput = ({ name, design, ...props }: RatingCvRhf) => {
 										style={{ backgroundColor: n <= value ? `var(--${primaryColor})` : "#d1d5db" }}
 										onClick={(e) => {
 											e.stopPropagation(); // évite le parent (sélection skill, etc.)
-											setSelectInputForm("")
+											setSelectInputForm("");
 											const next = n === value ? Math.max(1, n - 1) : n;
 											field.onChange(toLevel(next));
 										}}
@@ -96,7 +96,7 @@ export const RatingCvInput = ({ name, design, ...props }: RatingCvRhf) => {
 										style={{ backgroundColor: n <= value ? `var(--${primaryColor})` : "#d1d5db" }}
 										onClick={(e) => {
 											e.stopPropagation(); // évite le parent (sélection skill, etc.)
-											setSelectInputForm("")
+											setSelectInputForm("");
 											const next = n === value ? Math.max(1, n - 1) : n;
 											field.onChange(toLevel(next));
 										}}

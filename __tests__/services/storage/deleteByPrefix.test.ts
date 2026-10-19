@@ -87,7 +87,10 @@ describe("R2PreviewStorage.deleteByPrefix", () => {
 		const send = vi
 			.fn()
 			.mockResolvedValueOnce({
-				Contents: [{ Key: "cv-previews/user12345/a-v1.pdf" }, { Key: "cv-previews/user12345/a-v2.pdf" }],
+				Contents: [
+					{ Key: "cv-previews/user12345/a-v1.pdf" },
+					{ Key: "cv-previews/user12345/a-v2.pdf" },
+				],
 				IsTruncated: true,
 				NextContinuationToken: "tok2",
 			})

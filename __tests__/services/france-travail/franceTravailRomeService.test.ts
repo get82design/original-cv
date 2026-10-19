@@ -40,9 +40,9 @@ describe("franceTravailRomeService", () => {
 	});
 
 	it("searchAppellations refuse une query trop courte", async () => {
-		await expect(
-			franceTravailRomeService.searchAppellations({ q: "a" }),
-		).rejects.toBeInstanceOf(ValidationError);
+		await expect(franceTravailRomeService.searchAppellations({ q: "a" })).rejects.toBeInstanceOf(
+			ValidationError,
+		);
 	});
 
 	it("getFicheByCodeRome fusionne métier + fiche et cache", async () => {
@@ -57,9 +57,7 @@ describe("franceTravailRomeService", () => {
 			}
 			return {
 				metier: { code: "M1805", libelle: "Études et développement informatique" },
-				groupesCompetencesMobilisees: [
-					{ competences: [{ libelle: "Coder" }] },
-				],
+				groupesCompetencesMobilisees: [{ competences: [{ libelle: "Coder" }] }],
 				groupesSavoirs: [{ savoirs: [{ libelle: "SQL" }] }],
 			};
 		});

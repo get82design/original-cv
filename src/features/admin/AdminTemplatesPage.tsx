@@ -209,7 +209,9 @@ export function AdminTemplatesPage() {
 			<AppCard className="admin-filters mb-4">
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
 					<div className="min-w-0 flex-1 sm:max-w-md">
-						<label htmlFor="admin-templates-search" className="mb-1 block text-xs text-zinc-500">Recherche</label>
+						<label htmlFor="admin-templates-search" className="mb-1 block text-xs text-zinc-500">
+							Recherche
+						</label>
 						<div className="relative w-full">
 							<i className="pi pi-search pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 text-sm text-zinc-500 dark:text-zinc-400" />
 							<InputText
@@ -223,7 +225,9 @@ export function AdminTemplatesPage() {
 					</div>
 					<div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
 						<div className="w-full sm:w-32">
-							<label htmlFor="admin-templates-active" className="mb-1 block text-xs text-zinc-500">Actif</label>
+							<label htmlFor="admin-templates-active" className="mb-1 block text-xs text-zinc-500">
+								Actif
+							</label>
 							<Dropdown
 								id="admin-templates-active"
 								value={isActive}
@@ -238,7 +242,9 @@ export function AdminTemplatesPage() {
 							/>
 						</div>
 						<div className="w-full sm:w-32">
-							<label htmlFor="admin-templates-premium" className="mb-1 block text-xs text-zinc-500">Premium</label>
+							<label htmlFor="admin-templates-premium" className="mb-1 block text-xs text-zinc-500">
+								Premium
+							</label>
 							<Dropdown
 								id="admin-templates-premium"
 								value={isPremium}
@@ -253,7 +259,12 @@ export function AdminTemplatesPage() {
 							/>
 						</div>
 						<div className="w-full sm:w-36">
-							<label htmlFor="admin-templates-featured" className="mb-1 block text-xs text-zinc-500">À la une</label>
+							<label
+								htmlFor="admin-templates-featured"
+								className="mb-1 block text-xs text-zinc-500"
+							>
+								À la une
+							</label>
 							<Dropdown
 								id="admin-templates-featured"
 								value={isFeatured}
@@ -268,7 +279,9 @@ export function AdminTemplatesPage() {
 							/>
 						</div>
 						<div className="w-full sm:w-40">
-							<label htmlFor="admin-templates-style" className="mb-1 block text-xs text-zinc-500">Style</label>
+							<label htmlFor="admin-templates-style" className="mb-1 block text-xs text-zinc-500">
+								Style
+							</label>
 							<Dropdown
 								id="admin-templates-style"
 								value={styleCategory}
@@ -356,7 +369,9 @@ export function AdminTemplatesPage() {
 									</td>
 									<td className="px-3 py-3 text-xs">
 										{t.stripePriceId ? (
-											<span className="font-medium text-emerald-600 dark:text-emerald-400">Lié</span>
+											<span className="font-medium text-emerald-600 dark:text-emerald-400">
+												Lié
+											</span>
 										) : t.isPremium ? (
 											<span className="text-amber-600 dark:text-amber-400">Non lié</span>
 										) : (
@@ -438,21 +453,36 @@ export function AdminTemplatesPage() {
 					<div className="admin-user-actions flex flex-col gap-4">
 						<div className="flex flex-wrap gap-4">
 							<label htmlFor="admin-templates-active" className="flex items-center gap-2 text-sm">
-								<Checkbox id="admin-templates-active" checked={draftActive} onChange={(e) => setDraftActive(!!e.checked)} />
+								<Checkbox
+									id="admin-templates-active"
+									checked={draftActive}
+									onChange={(e) => setDraftActive(!!e.checked)}
+								/>
 								Actif
 							</label>
 							<label htmlFor="admin-templates-premium" className="flex items-center gap-2 text-sm">
-								<Checkbox id="admin-templates-premium" checked={draftPremium} onChange={(e) => setDraftPremium(!!e.checked)} />
+								<Checkbox
+									id="admin-templates-premium"
+									checked={draftPremium}
+									onChange={(e) => setDraftPremium(!!e.checked)}
+								/>
 								Premium
 							</label>
 							<label htmlFor="admin-templates-featured" className="flex items-center gap-2 text-sm">
-								<Checkbox id="admin-templates-featured" checked={draftFeatured} onChange={(e) => setDraftFeatured(!!e.checked)} />
+								<Checkbox
+									id="admin-templates-featured"
+									checked={draftFeatured}
+									onChange={(e) => setDraftFeatured(!!e.checked)}
+								/>
 								À la une
 							</label>
 						</div>
 
 						<div>
-							<label htmlFor="admin-templates-draft-style" className="mb-1 block text-xs text-zinc-500">
+							<label
+								htmlFor="admin-templates-draft-style"
+								className="mb-1 block text-xs text-zinc-500"
+							>
 								Style marketing
 							</label>
 							<Dropdown
@@ -468,7 +498,12 @@ export function AdminTemplatesPage() {
 
 						<div className="grid gap-3 sm:grid-cols-3">
 							<div>
-								<label htmlFor="admin-templates-price-euros" className="mb-1 block text-xs text-zinc-500">Prix (€)</label>
+								<label
+									htmlFor="admin-templates-price-euros"
+									className="mb-1 block text-xs text-zinc-500"
+								>
+									Prix (€)
+								</label>
 								<InputNumber
 									id="admin-templates-price-euros"
 									value={draftPriceEuros}
@@ -484,7 +519,12 @@ export function AdminTemplatesPage() {
 								/>
 							</div>
 							<div>
-								<label htmlFor="admin-templates-price-credits" className="mb-1 block text-xs text-zinc-500">Prix (crédits)</label>
+								<label
+									htmlFor="admin-templates-price-credits"
+									className="mb-1 block text-xs text-zinc-500"
+								>
+									Prix (crédits)
+								</label>
 								<InputNumber
 									id="admin-templates-price-credits"
 									value={draftPriceCredits}
@@ -498,7 +538,9 @@ export function AdminTemplatesPage() {
 								/>
 							</div>
 							<div>
-								<label htmlFor="admin-templates-sort" className="mb-1 block text-xs text-zinc-500">Ordre</label>
+								<label htmlFor="admin-templates-sort" className="mb-1 block text-xs text-zinc-500">
+									Ordre
+								</label>
 								<InputNumber
 									id="admin-templates-sort"
 									value={draftSort}
@@ -512,7 +554,10 @@ export function AdminTemplatesPage() {
 						</div>
 
 						<div>
-							<label htmlFor="admin-templates-stripe-price" className="mb-1 block text-xs text-zinc-500">
+							<label
+								htmlFor="admin-templates-stripe-price"
+								className="mb-1 block text-xs text-zinc-500"
+							>
 								Price Stripe (unlock €)
 							</label>
 							<InputText
@@ -535,7 +580,12 @@ export function AdminTemplatesPage() {
 							</p>
 							<div className="grid gap-3 sm:grid-cols-2">
 								<div>
-									<label htmlFor="admin-templates-gift-credits" className="mb-1 block text-xs text-zinc-500">Crédits DL</label>
+									<label
+										htmlFor="admin-templates-gift-credits"
+										className="mb-1 block text-xs text-zinc-500"
+									>
+										Crédits DL
+									</label>
 									<InputNumber
 										id="admin-templates-gift-credits"
 										value={draftGiftCredits}
@@ -548,7 +598,12 @@ export function AdminTemplatesPage() {
 									/>
 								</div>
 								<div>
-									<label htmlFor="admin-templates-gift-free" className="mb-1 block text-xs text-zinc-500">Free DL</label>
+									<label
+										htmlFor="admin-templates-gift-free"
+										className="mb-1 block text-xs text-zinc-500"
+									>
+										Free DL
+									</label>
 									<InputNumber
 										id="admin-templates-gift-free"
 										value={draftGiftFree}

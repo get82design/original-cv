@@ -114,8 +114,7 @@ describe("CvStatService.move", () => {
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
 		await expectMoveNoOp({
-			createEntity: async () =>
-				cvStatService.create(cv.id, { label: "a", value: "1", order: 1 }),
+			createEntity: async () => cvStatService.create(cv.id, { label: "a", value: "1", order: 1 }),
 			moveEntity: (id, newOrder) => cvStatService.move(id, newOrder),
 		});
 	});
