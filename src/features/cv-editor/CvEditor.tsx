@@ -16,6 +16,7 @@ import {
 	DialogCoverLetter,
 } from "@/components/dialog/DialogCoverLetter";
 import { DialogCvReviewResult } from "@/components/dialog/DialogCvReviewResult";
+import { DialogBuyCredits } from "@/components/dialog/DialogBuyCredits";
 import { DialogDownloadCv } from "@/components/dialog/DialogDownloadCv";
 import { DialogFicheMetier } from "@/components/dialog/DialogFicheMetier";
 import { DialogMatchJob, type MatchJobFormValues } from "@/components/dialog/DialogMatchJob";
@@ -85,6 +86,7 @@ export const CvEditor = () => {
 	const [itemNoUse, setItemNoUse] = useState<TemplateModule[]>([]);
 	const [visibleDialogDataFromProfile, setVisibleDialogDataFromProfile] = useState(false);
 	const [visibleAssistantIa, setVisibleAssistantIa] = useState(false);
+	const [visibleBuyCredits, setVisibleBuyCredits] = useState(false);
 	const [visibleTips, setVisibleTips] = useState(false);
 	const [visibleOnboarding, setVisibleOnboarding] = useState(false);
 	const [visibleCvReview, setVisibleCvReview] = useState(false);
@@ -1057,8 +1059,10 @@ export const CvEditor = () => {
 					onSignatureVariantChange={(variant) => {
 						void changeSignatureVariant(variant);
 					}}
+					onBuyCredits={() => setVisibleBuyCredits(true)}
 					onAdjust={() => setVisibleAssistantIa(true)}
 				/>
+				<DialogBuyCredits visible={visibleBuyCredits} onHide={() => setVisibleBuyCredits(false)} />
 				<DialogRecentDownloadWarn
 					visible={pendingRecentDownload != null}
 					kind={pendingRecentDownload}

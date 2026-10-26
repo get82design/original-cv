@@ -28,8 +28,10 @@ import { demoProfileIdForTemplate } from "./demoProfiles/templateAssociation";
 import { GalleryModTips } from "./GalleryModTips";
 import {
 	GALLERY_MODIFICATIONS_MAX,
+	type GalleryAccessFilter,
 	isGalleryCardLive,
 	isGalleryModificationsLocked,
+	matchesGalleryAccess,
 	shouldDeferGalleryListSwap,
 	shouldProgressGalleryLive,
 } from "./galleryLiveRules";
@@ -38,12 +40,13 @@ type ElmSize = "sm" | "md" | "lg";
 type StyleFilter = "all" | TemplateStyleCategory;
 type GalleryListQuery = {
 	styleFilter: StyleFilter;
+	accessFilter: GalleryAccessFilter;
 	selectionMode: boolean;
 };
 const MAX_SELECTION = GALLERY_MODIFICATIONS_MAX;
-const SELECTION_LIMIT_MESSAGE = "Pour bien comparer, limitez-vous à 10 modèles";
+const SELECTION_LIMIT_MESSAGE = "Pour bien comparer, limitez-vous à 12 modèles";
 const MODIFICATIONS_LIMIT_MESSAGE =
-	"Pour modifier confortablement, utilisez une sélection (max 10) ou réduisez les modèles affichés.";
+	"Pour modifier confortablement, utilisez une sélection (max 12) ou réduisez les modèles affichés.";
 
 function filterGalleryTemplates(
 	templates: TemplateCv[] | undefined,
@@ -54,6 +57,9 @@ function filterGalleryTemplates(
 	let list = [...templates];
 	if (query.styleFilter !== "all") {
 		list = list.filter((t) => t.styleCategory === query.styleFilter);
+	}
+	if (query.accessFilter !== "all") {
+		list = list.filter((t) => matchesGalleryAccess(t.isPremium, query.accessFilter));
 	}
 	if (query.selectionMode) {
 		list = list.filter((t) => selectedIds.has(t.id));
@@ -197,10 +203,16 @@ function GalleryMiniCv({
 				>
 					<PageLayout deleteSection={() => {}} />
 				</div>
-				<p className="absolute bottom-0 inset-x-0 z-10 text-center text-sm font-semibold px-2 py-1 bg-black/40 text-white">
-					<Link href={`/modeles/${template.slug}`} className="text-white hover:underline">
+				<p className="absolute bottom-0 inset-x-0 z-10 text-center px-2 py-1 bg-black/40 text-white">
+					<Link
+						href={`/modeles/${template.slug}`}
+						className="text-sm font-semibold text-white hover:underline"
+					>
 						{template.name}
 					</Link>
+					<span className="mt-0.5 block text-[10px] font-medium uppercase tracking-wide text-white/80">
+						{templateStyleLabel(template.styleCategory)}
+					</span>
 				</p>
 				<div className="absolute inset-0 z-20 h-full flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 bg-black/40 transition">
 					<Link href={`/modeles/${template.slug}`}>
@@ -259,7 +271,7 @@ function GalleryCard({
 	onSelectionLimit: () => void;
 }) {
 	return (
-		<div className="group relative w-full min-w-0 aspect-[1/1.414] overflow-hidden rounded-lg">
+		<div className="group relative w-full min-w-0 aspect-940/1300 overflow-hidden rounded-lg">
 			<button
 				type="button"
 				aria-label={
@@ -363,12 +375,13 @@ export default function ModelList() {
 	const { data: templates, isLoading: isLoadingTemplates } = trpc.cvTemplate.findAll.useQuery();
 	const { colors } = useModelAndColorContext();
 	const toast = useRef<Toast>(null);
-	const PAGE = 9;
+	const PAGE = 12;
 	const [shownCount, setShownCount] = useState(0); // cartes visibles (images)
 	const [liveCount, setLiveCount] = useState(0); // mini-CV montés (persistés jusqu’au filtre)
 	const [liveArmed, setLiveArmed] = useState(false); // session live démarrée via panneau
 	const [visibleSidebar, setVisibleSidebar] = useState(false);
 	const [styleFilter, setStyleFilter] = useState<StyleFilter>("all");
+	const [accessFilter, setAccessFilter] = useState<GalleryAccessFilter>("all");
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
 	const [selectionMode, setSelectionMode] = useState(false);
 	// Overlay PNG de la liste cible pendant que le live courant reste monté (invisible)
@@ -380,8 +393,8 @@ export default function ModelList() {
 	const pendingListSwapRef = useRef<(() => void) | null>(null);
 
 	const listQuery = useMemo<GalleryListQuery>(
-		() => ({ styleFilter, selectionMode }),
-		[styleFilter, selectionMode],
+		() => ({ styleFilter, accessFilter, selectionMode }),
+		[styleFilter, accessFilter, selectionMode],
 	);
 
 	const filteredTemplates = useMemo(
@@ -396,6 +409,7 @@ export default function ModelList() {
 
 	const selectedCount = selectedIds.size;
 	const chipStyleFilter = listOverlay?.styleFilter ?? styleFilter;
+	const chipAccessFilter = listOverlay?.accessFilter ?? accessFilter;
 	const chipSelectionMode = listOverlay?.selectionMode ?? selectionMode;
 
 	// Changement de liste commitée : retour PNG ; live désarmé jusqu’à réouverture
@@ -453,12 +467,16 @@ export default function ModelList() {
 
 	/** Swap de liste : peindre d’abord les PNG cibles, démonter le live ensuite. */
 	const applyListChange = (next: GalleryListQuery) => {
-		const same = next.styleFilter === styleFilter && next.selectionMode === selectionMode;
+		const same =
+			next.styleFilter === styleFilter &&
+			next.accessFilter === accessFilter &&
+			next.selectionMode === selectionMode;
 		if (same && !listOverlay) return;
 
 		const commit = () => {
 			flushSync(() => {
 				setStyleFilter(next.styleFilter);
+				setAccessFilter(next.accessFilter);
 				setSelectionMode(next.selectionMode);
 				setLiveCount(0);
 				setLiveArmed(false);
@@ -520,7 +538,19 @@ export default function ModelList() {
 	};
 
 	const applyStyleFilter = (filter: StyleFilter) => {
-		applyListChange({ styleFilter: filter, selectionMode: chipSelectionMode });
+		applyListChange({
+			styleFilter: filter,
+			accessFilter: chipAccessFilter,
+			selectionMode: chipSelectionMode,
+		});
+	};
+
+	const applyAccessFilter = (filter: GalleryAccessFilter) => {
+		applyListChange({
+			styleFilter: chipStyleFilter,
+			accessFilter: filter,
+			selectionMode: chipSelectionMode,
+		});
 	};
 
 	const showSelectionLimitMessage = () => {
@@ -556,18 +586,26 @@ export default function ModelList() {
 
 	const applySelection = () => {
 		if (selectedCount === 0 || chipSelectionMode) return;
-		applyListChange({ styleFilter: "all", selectionMode: true });
+		applyListChange({ styleFilter: "all", accessFilter: "all", selectionMode: true });
 	};
 
 	const exitSelectionMode = () => {
 		if (!chipSelectionMode) return;
-		applyListChange({ styleFilter: chipStyleFilter, selectionMode: false });
+		applyListChange({
+			styleFilter: chipStyleFilter,
+			accessFilter: chipAccessFilter,
+			selectionMode: false,
+		});
 	};
 
 	const clearSelection = () => {
 		setSelectedIds(new Set());
 		if (chipSelectionMode) {
-			applyListChange({ styleFilter: chipStyleFilter, selectionMode: false });
+			applyListChange({
+				styleFilter: chipStyleFilter,
+				accessFilter: chipAccessFilter,
+				selectionMode: false,
+			});
 		}
 	};
 
@@ -591,7 +629,7 @@ export default function ModelList() {
 	};
 
 	return (
-		<div className="w-full p-6 relative">
+		<div className="w-full p-3 sm:p-6 relative">
 			<Toast ref={toast} position="top-center" />
 			<Button
 				outlined
@@ -804,7 +842,7 @@ export default function ModelList() {
 					<GalleryModTips />
 				</div>
 			</Sidebar>
-			<AppCard className="min-h-full flex flex-col gap-4 items-center py-8 px-16">
+			<AppCard className="w-full flex flex-col gap-4 items-center py-8 px-4 sm:px-8 lg:px-16">
 				<TitleAppTwo firstPart="Choisissez un modèle" secondPart="CV" size="text-4xl" withSpace />
 				<p>Commencez par choisir un CV parmi notre sélection. Vous pourrez en changer plus tard.</p>
 				{/* Une seule barre : Tous | styles | sélection — free/premium plus tard */}
@@ -812,8 +850,14 @@ export default function ModelList() {
 					<Button
 						size="small"
 						label="Tous"
-						outlined={chipStyleFilter !== "all"}
-						onClick={() => applyStyleFilter("all")}
+						outlined={chipStyleFilter !== "all" || chipAccessFilter !== "all"}
+						onClick={() =>
+							applyListChange({
+								styleFilter: "all",
+								accessFilter: "all",
+								selectionMode: chipSelectionMode,
+							})
+						}
 					/>
 					{TEMPLATE_STYLE_OPTIONS.map((opt) => (
 						<Button
@@ -822,6 +866,21 @@ export default function ModelList() {
 							label={opt.label}
 							outlined={chipStyleFilter !== opt.value}
 							onClick={() => applyStyleFilter(opt.value)}
+						/>
+					))}
+					<span className="mx-1 h-5 w-px bg-gray-300 dark:bg-gray-600" aria-hidden />
+					{(
+						[
+							{ value: "free", label: "Gratuit" },
+							{ value: "premium", label: "Premium" },
+						] as const
+					).map((opt) => (
+						<Button
+							key={opt.value}
+							size="small"
+							label={opt.label}
+							outlined={chipAccessFilter !== opt.value}
+							onClick={() => applyAccessFilter(chipAccessFilter === opt.value ? "all" : opt.value)}
 						/>
 					))}
 					<span className="mx-1 h-5 w-px bg-gray-300 dark:bg-gray-600" aria-hidden />
@@ -872,7 +931,7 @@ export default function ModelList() {
 								className={
 									listTransitioning
 										? "hidden"
-										: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6 [grid-template-columns:repeat(4,minmax(0,1fr))]"
+										: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
 								}
 								aria-hidden={listTransitioning}
 							>
@@ -908,7 +967,7 @@ export default function ModelList() {
 								</p>
 							)}
 							{listTransitioning && overlayShown && overlayShown.length > 0 && (
-								<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6 [grid-template-columns:repeat(4,minmax(0,1fr))]">
+								<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
 									{overlayShown.map((t) => (
 										<GalleryCard
 											key={`overlay-${t.id}`}

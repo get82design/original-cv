@@ -1,5 +1,5 @@
 /** Au-delà de ce nombre de cartes affichées, le panneau Modifications se verrouille. */
-export const GALLERY_MODIFICATIONS_MAX = 10;
+export const GALLERY_MODIFICATIONS_MAX = 12;
 
 /**
  * Verrou panneau Modifications : basé sur les cartes PNG affichées
@@ -10,6 +10,14 @@ export function isGalleryModificationsLocked(
 	max = GALLERY_MODIFICATIONS_MAX,
 ): boolean {
 	return shownCount > max;
+}
+
+export type GalleryAccessFilter = "all" | "free" | "premium";
+
+/** Filtre gratuit / premium de la galerie. */
+export function matchesGalleryAccess(isPremium: boolean, filter: GalleryAccessFilter): boolean {
+	if (filter === "all") return true;
+	return filter === "premium" ? isPremium : !isPremium;
 }
 
 /**

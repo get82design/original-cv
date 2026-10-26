@@ -3,6 +3,7 @@ import {
 	GALLERY_MODIFICATIONS_MAX,
 	isGalleryCardLive,
 	isGalleryModificationsLocked,
+	matchesGalleryAccess,
 	shouldDeferGalleryListSwap,
 	shouldProgressGalleryLive,
 } from "@/features/models-list/galleryLiveRules";
@@ -15,6 +16,23 @@ describe("isGalleryModificationsLocked", () => {
 
 	it("verrouille au-delà de la limite", () => {
 		expect(isGalleryModificationsLocked(GALLERY_MODIFICATIONS_MAX + 1)).toBe(true);
+	});
+});
+
+describe("matchesGalleryAccess", () => {
+	it("« all » garde gratuits et premium", () => {
+		expect(matchesGalleryAccess(true, "all")).toBe(true);
+		expect(matchesGalleryAccess(false, "all")).toBe(true);
+	});
+
+	it("« free » ne garde que les gratuits", () => {
+		expect(matchesGalleryAccess(false, "free")).toBe(true);
+		expect(matchesGalleryAccess(true, "free")).toBe(false);
+	});
+
+	it("« premium » ne garde que les premium", () => {
+		expect(matchesGalleryAccess(true, "premium")).toBe(true);
+		expect(matchesGalleryAccess(false, "premium")).toBe(false);
 	});
 });
 

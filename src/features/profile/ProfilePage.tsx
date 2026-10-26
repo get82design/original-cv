@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
 import { DialogAssistantIa } from "@/components/dialog/DialogAssistantIa";
+import { DialogBuyCredits } from "@/components/dialog/DialogBuyCredits";
 import { DialogDownloadCv } from "@/components/dialog/DialogDownloadCv";
 import {
 	DialogRecentDownloadWarn,
@@ -33,6 +34,7 @@ export const ProfilePage = () => {
 	const isSm = useMediaQuery("(min-width: 640px)");
 	const [downloadCv, setDownloadCv] = useState<CV | null>(null);
 	const [visibleAssistantIa, setVisibleAssistantIa] = useState(false);
+	const [visibleBuyCredits, setVisibleBuyCredits] = useState(false);
 	const [pendingRecentDownload, setPendingRecentDownload] = useState<PendingDownloadKind | null>(
 		null,
 	);
@@ -199,8 +201,10 @@ export const ProfilePage = () => {
 					void onUnlockWithCredits();
 				}}
 				onUnlockWithStripe={onUnlockWithStripe}
+				onBuyCredits={() => setVisibleBuyCredits(true)}
 				onAdjust={() => setVisibleAssistantIa(true)}
 			/>
+			<DialogBuyCredits visible={visibleBuyCredits} onHide={() => setVisibleBuyCredits(false)} />
 			<DialogRecentDownloadWarn
 				visible={pendingRecentDownload != null}
 				kind={pendingRecentDownload}
@@ -245,9 +249,13 @@ export const ProfilePage = () => {
 						</div>
 					</div>
 				</div>
-				<ProfileCreditPacks />
-				<ProfilePreferences />
-				<ProfileDangerZone />
+				<div className="mt-8 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+					<ProfileCreditPacks />
+					<div className="flex flex-col gap-4">
+						<ProfilePreferences />
+						<ProfileDangerZone />
+					</div>
+				</div>
 			</div>
 		</FormProfile>
 	);
