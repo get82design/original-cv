@@ -69,11 +69,11 @@ export const madrid = defineTemplate({
 		socialMedia: {
 			title: "Réseaux",
 			isActive: true,
-			order: 4,
+			order: 5,
 			column: 0,
 			columns: 1,
 		},
-		passion: { isActive: false, column: 0, columns: 1 },
+		passion: { title: "Passions", isActive: true, order: 4, column: 0, columns: 1 },
 		prize: { isActive: false, column: 0, columns: 1 },
 		expertise: { isActive: false, column: 0, columns: 1 },
 	},

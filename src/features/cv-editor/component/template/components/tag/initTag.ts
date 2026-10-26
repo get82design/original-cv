@@ -24,6 +24,7 @@ const defaultSettings: TagContentSettings = {
 	},
 	withGroupTitle: false,
 	design: "tag",
+	groupColumns: 1,
 };
 
 export function createInitTag(opts?: {

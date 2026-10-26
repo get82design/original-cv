@@ -100,20 +100,23 @@ Flux serveur (**async** via `pdfJobService` + tRPC `pdf.start` / `pdf.status`) :
 
 ### Templates premium au seed
 
-- Seedés premium : **Valencia**, **Seville** (`PREMIUM_SEED_TEMPLATE_NAMES`). Le seed pose `isPremium` seulement : `priceCents`, `stripePriceId` (et `unlockGifts`) se posent en admin — sans eux, non vendables.
-- Un re-seed repasse prix / Price Stripe à zéro (`deleteMany` + `createMany`) : à refaire en admin après chaque seed.
+- Seedés premium : **Valencia**, **Seville**, **Rome** (`PREMIUM_SEED_TEMPLATE_NAMES`). Le seed pose `isPremium` seulement : `priceCents`, `stripePriceId` (et `unlockGifts`) se posent en admin — sans eux, non vendables.
+- Le seed **upsert** les templates par nom (`seedCvTemplates`, `prisma/seedDatas/seed.templates.ts`) : il rafraîchit structure, styles, slug et catégorie, et ne réécrit **jamais** les champs commerciaux (`priceCents`, `priceCredits`, `stripePriceId`, `capabilities`, `unlockGifts`, `isActive`, `isFeatured`, `sortOrder`). Un re-seed ne remet donc plus les prix à zéro. `isPremium` est posé à `true` pour les premium du seed, jamais retiré.
+- Un template retiré du seed est supprimé seulement si aucun CV ni déblocage ne le référence ; sinon il est conservé (log du seed).
+- `npm run seed:templates` : upsert des templates seul (sans toucher aux utilisateurs, couleurs ni billing) ; `npm run seed` : reset utilisateurs / couleurs / billing + même upsert.
 
 ### Options premium (gating)
 
 Certaines options de mise en page sont réservées aux templates premium. Source : `src/services/commons/premiumOptions.ts` (fonctions pures).
 
 - Capabilities d’un template : gratuit → aucune ; premium avec `capabilities = null` → toutes les options premium ; premium avec une liste → seulement celles de la liste ; valeur illisible → aucune (refus par défaut).
+- Admin : `/admin/templates` édite les capabilities (case « Toutes » = `null`, sinon une case par option ; liste vide = aucune). Sans effet sur un template gratuit. `adminTemplateService.updateCatalog` valide les clés (`ValidationError` sinon) ; lecture tolérante via `parseStoredCapabilities`.
 - Options actuelles : `secondaryFont` (deuxième police, cibles nom / sous-titre / titres de sections ; catalogue `SECONDARY_FONT_CATALOG`). Décoration des titres : **non** premium.
 - Serveur (source de vérité) : `templateAccessService.assertLayoutAllowed(templateId, layoutGeneral)` → `ForbiddenError` `OPTION_PREMIUM_LOCKED`.
   - **Save** (`cvSaveService`) : contrôle le `layoutGeneral` envoyé, ou celui déjà stocké si le client ne le renvoie pas (changement de template).
   - **Download** (`pdfJobService.start`) : contrôle le layout stocké du CV, après `assertCanDownloadTemplate`.
 - Éditeur : `GeneralSecondaryFont` (cadenas si non autorisé) ; `switchTemplate` retire les options interdites (`stripLockedOptions`). Ce n’est qu’un confort : le serveur refuse de toute façon.
-- Futures options (nouveaux headers, compositions inédites, image de fond) : à ajouter au catalogue `premiumOptions.ts` (clé + détecteur + nettoyage) quand elles seront développées.
+- **Décisions V3 (2026-10)** : un header premium reste **lié à un template premium** (pas d'option « header premium » sur un template gratuit). Les **décors** (`layout.decor`, triangles, traits, fonds) ne sont **pas** une option premium : ils font partie du template, donc de sa valeur (téléchargement verrouillé). Le choix d'un fond par l'utilisateur, sur 2-3 templates seulement, viendra plus tard et sera validé côté serveur. Si une option exclusive devient nécessaire, l'ajouter au catalogue `premiumOptions.ts` (clé + détecteur + nettoyage).
 
 ## IA (live)
 
@@ -220,7 +223,7 @@ Ne pas implémenter / affirmer comme déjà vrai sans re-vérifier :
 | CV en ligne réservé aux abonnés (toutes formules) ; bonus par formule (URL perso, QR perso, boutons…) à définir | **V4** |
 | Finition V1 (header split, tips, footers logo, cover letter, freeze admin, RGPD min, 3 DL/j, modale 10 min) | Voir `docs/v1-roadmap.md` + `TODO.md` — hors scope tant que non demandé |
 | Nouveaux headers, compositions inédites, image de fond **exclusifs** aux templates premium | **V3** — socle de gating **live** (deuxième police) ; ces options restent à développer puis à ajouter à `premiumOptions.ts` |
-| Quels templates sont `isPremium` | **V3** — choix produit en attente ; catalogue entièrement gratuit tant qu’aucun n’est flaggé (le chemin d’achat est prêt) |
+| Quels templates sont `isPremium` | **V3** — 11 au seed (Valencia, Seville, Rome, Athens, Venice, Lima, Quito, Accra, Bogota, Santiago, Nairobi) ; prix unique, Price Stripe à poser en admin (le seed ne l'écrase plus) |
 | Guest / localStorage + paywall | **V3** avec Stripe — livré (impression unique, voir « Impression unique sans compte ») |
 | Tracker candidatures | Parking — après que l’app vive |
 

@@ -28,6 +28,7 @@ import { adminTemplateService } from "../../../src/services/admin/adminTemplateS
 import { adminUnlockService } from "../../../src/services/admin/adminUnlockService";
 import { adminUserService } from "../../../src/services/admin/adminUserService";
 import { aiBillingService } from "../../../src/services/ai/aiBillingService";
+import { PREMIUM_OPTION_KEYS } from "../../../src/services/commons/premiumOptions";
 import { ValidationError } from "../../../src/services/errors";
 import { adminProcedure, router } from "../trpc";
 
@@ -53,6 +54,7 @@ const updateTemplateCatalogSchema = z
 		styleCategory: z.nativeEnum(TemplateStyleCategory).optional(),
 		sortOrder: z.number().int().min(0).max(10_000).optional(),
 		unlockGifts: unlockGiftsSchema.nullable().optional(),
+		capabilities: z.array(z.enum(PREMIUM_OPTION_KEYS)).max(20).nullable().optional(),
 	})
 	.refine(
 		(v) =>
@@ -64,7 +66,8 @@ const updateTemplateCatalogSchema = z
 			typeof v.isFeatured === "boolean" ||
 			typeof v.styleCategory === "string" ||
 			typeof v.sortOrder === "number" ||
-			v.unlockGifts !== undefined,
+			v.unlockGifts !== undefined ||
+			v.capabilities !== undefined,
 		{ message: "Au moins un champ catalogue à mettre à jour" },
 	);
 

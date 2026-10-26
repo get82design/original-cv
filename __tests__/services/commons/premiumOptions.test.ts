@@ -4,6 +4,7 @@ import {
 	findUsedPremiumOptions,
 	getTemplateCapabilities,
 	lockedOptionsMessage,
+	parseStoredCapabilities,
 	stripLockedOptions,
 } from "../../../src/services/commons/premiumOptions";
 
@@ -40,6 +41,25 @@ describe("getTemplateCapabilities", () => {
 	it("premium avec capabilities illisible : aucune option (refus par défaut)", () => {
 		expect(getTemplateCapabilities({ isPremium: true, capabilities: "secondaryFont" })).toEqual([]);
 		expect(getTemplateCapabilities({ isPremium: true, capabilities: { a: 1 } })).toEqual([]);
+	});
+});
+
+describe("parseStoredCapabilities", () => {
+	it("null ou absent : toutes les options (null)", () => {
+		expect(parseStoredCapabilities(null)).toBeNull();
+		expect(parseStoredCapabilities(undefined)).toBeNull();
+	});
+
+	it("liste : dédoublonnée, clés inconnues ignorées, [] conservé", () => {
+		expect(parseStoredCapabilities([])).toEqual([]);
+		expect(parseStoredCapabilities(["secondaryFont", "secondaryFont", "inconnue"])).toEqual([
+			"secondaryFont",
+		]);
+	});
+
+	it("valeur illisible : aucune option", () => {
+		expect(parseStoredCapabilities("secondaryFont")).toEqual([]);
+		expect(parseStoredCapabilities({ a: 1 })).toEqual([]);
 	});
 });
 

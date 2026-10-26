@@ -10,6 +10,8 @@ export enum FieldNameLayoutGeneral {
 	sidebarSide = "layoutGeneral.layout.sidebarSide",
 	headerPlacement = "layoutGeneral.layout.headerPlacement",
 	sidebarFooter = "layoutGeneral.layout.sidebarFooter",
+	decor = "layoutGeneral.layout.decor",
+	descriptionInHeader = "layoutGeneral.layout.descriptionInHeader",
 	stylePhoto = "layoutGeneral.layout.stylePhoto",
 	lockPhotoSide = "layoutGeneral.layout.lockPhotoSide",
 	titleSection = "layoutGeneral.layout.titleSection",

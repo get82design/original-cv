@@ -23,6 +23,7 @@ import {
 	Open_Sans,
 	Oswald,
 	Playfair_Display,
+	Poiret_One,
 	Poppins,
 	Raleway,
 	Roboto,
@@ -258,5 +259,12 @@ export const fontUnbounded = Unbounded({
 export const fontOswald = Oswald({
 	subsets: ["latin"],
 	variable: "--font-oswald",
+	display: "swap",
+});
+
+export const fontPoiretOne = Poiret_One({
+	subsets: ["latin"],
+	weight: "400",
+	variable: "--font-poiretOne",
 	display: "swap",
 });

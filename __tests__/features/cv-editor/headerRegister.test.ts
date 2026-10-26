@@ -42,6 +42,18 @@ describe("HeaderRegister resolve", () => {
 		}
 	});
 
+	it("résout HeaderSplitFour en split : Sidebar et Main propres, distincts de HeaderSplitOne", () => {
+		const entry = resolveHeaderEntry("HeaderSplitFour");
+		const splitOne = resolveHeaderEntry("HeaderSplitOne");
+		expect(entry.kind).toBe("split");
+		if (entry.kind === "split" && splitOne.kind === "split") {
+			expect(entry.Main).toBeTypeOf("function");
+			expect(entry.Main).not.toBe(splitOne.Main);
+			expect(entry.Sidebar).toBeTypeOf("function");
+			expect(entry.Sidebar).not.toBe(splitOne.Sidebar);
+		}
+	});
+
 	it("resolveSplitHeaderEntry retombe sur HeaderSplitOne si mono", () => {
 		const entry = resolveSplitHeaderEntry("HeaderSidebarOne");
 		expect(entry.kind).toBe("split");

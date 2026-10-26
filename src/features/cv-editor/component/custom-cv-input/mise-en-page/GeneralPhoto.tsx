@@ -1,8 +1,8 @@
+import { Tooltip } from "primereact/tooltip";
 import { SelectButtonRhf } from "@/components/input/select-button/SelectButton";
 import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherCacher";
 import { FieldNameLayoutGeneral } from "@/features/cv-editor/utils/fields/fieldNameLayoutGeneral";
 import type { StylePhoto } from "@/services/schemas/cvTemplate.schema";
-import { Tooltip } from "primereact/tooltip";
 
 interface SideOption {
 	name: string;
@@ -32,6 +32,9 @@ const styleShapeClass: Record<StylePhoto, string> = {
 	flat: "rounded-none",
 	rounded: "rounded-[5px]",
 	circle: "rounded-full",
+	// non proposé dans le dock (réservé aux templates) : entrée requise par le type seulement
+	diamond: "rotate-45 rounded-none",
+	bubble: "rounded-full rounded-bl-[2px]",
 };
 
 export const GeneralPhoto = ({

@@ -1,5 +1,5 @@
-import { LegalPageShell } from "@/components/legal/LegalPageShell";
 import Link from "next/link";
+import { LegalPageShell } from "@/components/legal/LegalPageShell";
 
 export default function CguPage() {
 	return (
@@ -28,6 +28,13 @@ export default function CguPage() {
 					Le contenu des CV et lettres générés ou saisis reste sous votre responsabilité. Les
 					téléchargements et certaines actions IA consomment des crédits selon les règles affichées
 					dans l’application. Les crédits ne sont pas remboursables sauf obligation légale.
+				</p>
+				<p>
+					Si vous ajoutez une photo à votre CV, vous garantissez disposer des droits nécessaires sur
+					cette image et, si elle représente une personne, de son accord. Les CV d’exemple présentés
+					sur le site (modèles, aperçus) sont fictifs : leurs noms et parcours sont inventés et
+					leurs photos sont générées par intelligence artificielle et servent uniquement
+					d’illustration.
 				</p>
 			</section>
 			<section className="flex flex-col gap-2">

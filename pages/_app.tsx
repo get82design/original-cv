@@ -37,6 +37,7 @@ import {
 	fontNunitoSans,
 	fontOpenSans,
 	fontPlayfair,
+	fontPoiretOne,
 	fontPoppins,
 	fontRaleway,
 	fontRoboto,
@@ -84,6 +85,7 @@ const cvFontVariables = [
 	fontJosefinSans.variable,
 	fontUnbounded.variable,
 	fontOswald.variable,
+	fontPoiretOne.variable,
 ].join(" ");
 
 export default function App({ Component, pageProps }: AppProps) {

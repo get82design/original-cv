@@ -4,10 +4,17 @@ import {
 	headerSidebarOneTokenDefaults,
 	headerSidebarThreeTokenDefaults,
 	headerSidebarTwoTokenDefaults,
+	headerSplitEightTokenDefaults,
+	headerSplitFourTokenDefaults,
+	headerSplitNineTokenDefaults,
 	headerSplitOneTokenDefaults,
+	headerSplitSevenTokenDefaults,
+	headerSplitSixTokenDefaults,
 	headerSplitThreeTokenDefaults,
 	headerSplitTwoTokenDefaults,
 	headerThreeTokenDefaults,
+	headerTopOneTokenDefaults,
+	headerTopTwoTokenDefaults,
 	headerTwoTokenDefaults,
 	mergeTokenOverrides,
 } from "./headerTokenDefaults";
@@ -463,7 +470,74 @@ export const sevilleTokens = defineTokens(
 	mergeTokenOverrides(headerSidebarThreeTokenDefaults, denseBody),
 );
 
+/** Santiago — HeaderSplitNine (nom blanc dans le bandeau), titres de section en bandeau, corps dense. */
+export const santiagoTokens = defineTokens(
+	mergeTokenOverrides(headerSplitNineTokenDefaults, denseBody, {
+		sectionTitle: {
+			sizeModel: "15px",
+			weightModel: 700,
+			colorSelect: "black",
+			textAlign: "center",
+		},
+	}),
+);
+
+/** Bogota — HeaderSplitEight (nom en trait léger), titres de section fins et noirs, corps dense. */
+export const bogotaTokens = defineTokens(
+	mergeTokenOverrides(headerSplitEightTokenDefaults, denseBody, {
+		sectionTitle: { sizeModel: "22px", weightModel: 300, colorSelect: "black" },
+	}),
+);
+
+/** Accra — HeaderSplitSeven (nom en police display), titres de section fins et noirs, corps dense. */
+export const accraTokens = defineTokens(
+	mergeTokenOverrides(headerSplitSevenTokenDefaults, denseBody, {
+		sectionTitle: { sizeModel: "26px", weightModel: 400, colorSelect: "black" },
+	}),
+);
+
+/** Quito — HeaderSplitSix (nom sur deux lignes, trait derrière), titres de section noirs, corps dense. */
+export const quitoTokens = defineTokens(
+	mergeTokenOverrides(headerSplitSixTokenDefaults, denseBody, {
+		sectionTitle: { colorSelect: "black" },
+	}),
+);
+
+/** Lima — HeaderTopOne (photo à droite), nom et titres de section dans la couleur du CV, corps dense. */
+export const limaTokens = defineTokens(
+	mergeTokenOverrides(headerTopOneTokenDefaults, denseBody, {
+		headerNom: { colorSelect: "primaryColor" },
+		headerPrenom: { colorSelect: "primaryColor" },
+		headerTitle: { colorSelect: "primaryColor" },
+		sectionTitle: { colorSelect: "primaryColor" },
+	}),
+);
+
+/** Venice — HeaderTopOne (description + contacts en rangée) + corps dense, titres de section en couleur. */
+export const veniceTokens = defineTokens(
+	mergeTokenOverrides(headerTopOneTokenDefaults, denseBody, {
+		sectionTitle: { colorSelect: "primaryColor" },
+	}),
+);
+
+/** Athens — HeaderSplitOne + corps dense (sidebar sombre, photo en losange). */
+export const athensTokens = defineTokens(
+	mergeTokenOverrides(headerSplitOneTokenDefaults, denseBody),
+);
+
+/** Rome — HeaderSplitFour (bandeau gris + barre d'accent) + corps dense. */
+export const romeTokens = defineTokens(
+	mergeTokenOverrides(headerSplitFourTokenDefaults, denseBody),
+);
+
 /** Valencia — HeaderSplitThree (grand nom + pastille) + corps dense. */
 export const valenciaTokens = defineTokens(
 	mergeTokenOverrides(headerSplitThreeTokenDefaults, denseBody),
+);
+
+/** Nairobi — HeaderTopTwo (carte de couleur), titres de section noirs en gras, corps dense. */
+export const nairobiTokens = defineTokens(
+	mergeTokenOverrides(headerTopTwoTokenDefaults, denseBody, {
+		sectionTitle: { colorSelect: "black" },
+	}),
 );

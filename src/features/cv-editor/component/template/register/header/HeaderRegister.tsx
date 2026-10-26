@@ -5,13 +5,32 @@ import { HeaderOne } from "../../components/headers/HeaderOne";
 import { HeaderSidebarOne } from "../../components/headers/HeaderSidebarOne";
 import { HeaderSidebarThree } from "../../components/headers/HeaderSidebarThree";
 import { HeaderSidebarTwo } from "../../components/headers/HeaderSidebarTwo";
+import {
+	HeaderSplitEightMain,
+	HeaderSplitEightSidebar,
+} from "../../components/headers/HeaderSplitEight";
+import {
+	HeaderSplitFourMain,
+	HeaderSplitFourSidebar,
+} from "../../components/headers/HeaderSplitFour";
+import {
+	HeaderSplitNineMain,
+	HeaderSplitNineSidebar,
+} from "../../components/headers/HeaderSplitNine";
 import { HeaderSplitOneMain, HeaderSplitOneSidebar } from "../../components/headers/HeaderSplitOne";
+import {
+	HeaderSplitSevenMain,
+	HeaderSplitSevenSidebar,
+} from "../../components/headers/HeaderSplitSeven";
+import { HeaderSplitSixMain, HeaderSplitSixSidebar } from "../../components/headers/HeaderSplitSix";
 import {
 	HeaderSplitThreeMain,
 	HeaderSplitThreeSidebar,
 } from "../../components/headers/HeaderSplitThree";
 import { HeaderSplitTwoMain, HeaderSplitTwoSidebar } from "../../components/headers/HeaderSplitTwo";
 import { HeaderThree } from "../../components/headers/HeaderThree";
+import { HeaderTopOne } from "../../components/headers/HeaderTopOne";
+import { HeaderTopTwo } from "../../components/headers/HeaderTopTwo";
 import { HeaderTwo } from "../../components/headers/HeaderTwo";
 
 /** Header monobloc (`top` / `sidebar`) — HeaderOne…Four, HeaderSidebar* (futurs HeaderTop*). */
@@ -42,6 +61,8 @@ export const HeaderRegister: Record<string, HeaderEntry> = {
 	HeaderTwo: { kind: "mono", Component: HeaderTwo },
 	HeaderThree: { kind: "mono", Component: HeaderThree },
 	HeaderFour: { kind: "mono", Component: HeaderFour },
+	HeaderTopOne: { kind: "mono", Component: HeaderTopOne },
+	HeaderTopTwo: { kind: "mono", Component: HeaderTopTwo },
 	HeaderSidebarOne: { kind: "mono", Component: HeaderSidebarOne },
 	HeaderSidebarTwo: { kind: "mono", Component: HeaderSidebarTwo },
 	HeaderSidebarThree: { kind: "mono", Component: HeaderSidebarThree },
@@ -55,6 +76,31 @@ export const HeaderRegister: Record<string, HeaderEntry> = {
 		kind: "split",
 		Sidebar: HeaderSplitThreeSidebar,
 		Main: HeaderSplitThreeMain,
+	},
+	HeaderSplitNine: {
+		kind: "split",
+		Sidebar: HeaderSplitNineSidebar,
+		Main: HeaderSplitNineMain,
+	},
+	HeaderSplitEight: {
+		kind: "split",
+		Sidebar: HeaderSplitEightSidebar,
+		Main: HeaderSplitEightMain,
+	},
+	HeaderSplitSeven: {
+		kind: "split",
+		Sidebar: HeaderSplitSevenSidebar,
+		Main: HeaderSplitSevenMain,
+	},
+	HeaderSplitSix: {
+		kind: "split",
+		Sidebar: HeaderSplitSixSidebar,
+		Main: HeaderSplitSixMain,
+	},
+	HeaderSplitFour: {
+		kind: "split",
+		Sidebar: HeaderSplitFourSidebar,
+		Main: HeaderSplitFourMain,
 	},
 };
 

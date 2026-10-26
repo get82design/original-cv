@@ -44,7 +44,7 @@ export const seville = defineTemplate({
 		},
 		strength: { isActive: false, column: 1 },
 		project: { isActive: false, column: 1 },
-		volunteering: { isActive: false, column: 1 },
+		volunteering: { title: "Bénévolat", isActive: true, order: 4, column: 1 },
 		philosophy: { isActive: false, column: 1 },
 		certification: { isActive: false, column: 1 },
 		formation: { isActive: false, column: 1 },

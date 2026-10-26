@@ -1,6 +1,7 @@
 import { RadioRhf } from "@/components/input/radio/RadioRhf";
 import { moduleField } from "@/features/cv-editor/utils/fields/moduleField";
 import { Menu } from "primereact/menu";
+import { isModuleInSidebar, PAGE_LAYOUT_FIELD } from "@/features/cv-editor/utils/isModuleInSidebar";
 import { useFormContext } from "react-hook-form";
 import { useRef } from "react";
 import { ToolbarOptionsButton } from "@/features/cv-editor/component/template/components/common-compo/section/ToolbarOptionsButton";
@@ -12,7 +13,7 @@ export const SocialMediaSectionMenu = () => {
 	const pathDesign = moduleField(modules, "socialMedia", "settings", "content");
 
 	const socialMediaMod = modules?.find((m: { type: string }) => m.type === "socialMedia");
-	const inSidebar = (socialMediaMod?.column ?? 0) === 0;
+	const inSidebar = isModuleInSidebar(watch(PAGE_LAYOUT_FIELD), socialMediaMod?.column);
 
 	// → modules.{i}.settings.content
 	const columnsPath = `${pathDesign}.columns`;

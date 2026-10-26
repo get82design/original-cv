@@ -17,6 +17,7 @@ import { resolveMonoHeaderEntry } from "../../template/register/header/HeaderReg
 import { CvPageShell } from "../shared/CvPageShell";
 import type { SectionItem } from "../shared/SectionCatalog";
 import { SectionSortableContext } from "../shared/SectionSortableContext";
+import { useCvDecor } from "../shared/useCvDecor";
 import { useCvPageDnd } from "../shared/useCvPageDnd";
 import {
 	useCvPageScrollLock,
@@ -49,6 +50,8 @@ export const OneColumnModel = ({ deleteSection }: OneColumnModelProps) => {
 		useCvPageDnd([itemUse]);
 
 	const primaryColor = GetPrimaryColor() ?? "white";
+	// 1 colonne : seuls les décors de zone « page » ont un sens (pas de sidebar ni de main).
+	const cvDecor = useCvDecor();
 	const accent = watch("layoutGeneral.layout.pageAccent");
 	const shade = accent?.shade;
 	const marge = (watch("layoutGeneral.layout.marge") ?? "md") as CvMarge;
@@ -133,7 +136,7 @@ export const OneColumnModel = ({ deleteSection }: OneColumnModelProps) => {
 						// biome-ignore lint/suspicious/noArrayIndexKey: <index de page A4 stable>
 						<div key={`cv-page-${pageIndex}`} className="flex flex-col gap-2">
 							{pages.length > 1 && (
-								<p className="text-xs text-muted-color m-0 px-1">
+								<p data-cv-page-label className="text-xs text-muted-color m-0 px-1">
 									Page {pageIndex + 1} / {pages.length}
 								</p>
 							)}
@@ -142,6 +145,8 @@ export const OneColumnModel = ({ deleteSection }: OneColumnModelProps) => {
 								paddingClass={paddingDoc}
 								pagePad={pagePad}
 								background={background}
+								pageDecor={cvDecor.forPage(pageIndex, pages.length, "page")}
+								primaryColor={primaryColor}
 							>
 								{pageIndex === 0 && (
 									// biome-ignore lint/a11y/noStaticElementInteractions: wrapper header : PhotoField déjà en bouton

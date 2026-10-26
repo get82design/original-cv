@@ -28,9 +28,10 @@ export const ElementList = ({
 	const { watch, setValue } = useFormContext();
 	const { setSelectModifInput, setSelectInputForm } = useCreateCvContext();
 	return (
-		<li className="relative -mb-1 flex gap-2" /*key={content.id}*/>
-			<p className="-mt-0.5">- </p>
+		<li className="relative flex gap-2" /*key={content.id}*/>
+			<p className="leading-[1.2] text-[13px]">- </p>
 			<TextareaCv
+				className="block [&_textarea]:block"
 				placeholder={placeholder}
 				name={`${pathContent}.missions.${idx}.content.content`}
 				onClick={() => {

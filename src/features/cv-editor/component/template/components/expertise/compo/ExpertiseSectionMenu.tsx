@@ -1,6 +1,7 @@
 import { RadioRhf } from "@/components/input/radio/RadioRhf";
 import { moduleField } from "@/features/cv-editor/utils/fields/moduleField";
 import { Menu } from "primereact/menu";
+import { isModuleInSidebar, PAGE_LAYOUT_FIELD } from "@/features/cv-editor/utils/isModuleInSidebar";
 import { useRef } from "react";
 import { useFormContext } from "react-hook-form";
 import { ToolbarOptionsButton } from "@/features/cv-editor/component/template/components/common-compo/section/ToolbarOptionsButton";
@@ -12,7 +13,7 @@ export const ExpertiseSectionMenu = () => {
 	const pathDesign = moduleField(modules, "expertise", "settings", "content");
 
 	const expertiseMod = modules?.find((m: { type: string }) => m.type === "expertise");
-	const inSidebar = (expertiseMod?.column ?? 0) === 0;
+	const inSidebar = isModuleInSidebar(watch(PAGE_LAYOUT_FIELD), expertiseMod?.column);
 
 	// → modules.{i}.settings.content
 	const designPath = `${pathDesign}.design`;

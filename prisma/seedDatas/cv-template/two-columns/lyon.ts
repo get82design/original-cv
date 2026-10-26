@@ -57,7 +57,7 @@ export const lyon = defineTemplate({
 		},
 		tag: { title: "Skills", design: "border", isActive: true, order: 2, column: 0 },
 		socialMedia: { title: "Réseaux", isActive: true, order: 3, column: 0, columns: 1 },
-		passion: { isActive: false, column: 0, columns: 1 },
+		passion: { title: "Passions", isActive: true, order: 4, column: 0, columns: 1 },
 		prize: { isActive: false, column: 0, columns: 1 },
 		expertise: { isActive: false, column: 0, columns: 1 },
 	},

@@ -16,6 +16,7 @@ export const austin = defineTemplate({
 		stylePhoto: "circle",
 		listStyle: "none",
 		marge: "sm",
+		space: "lg",
 		titleSection: {
 			...sharedLayout.titleSection,
 			withLigneDessus: true,
@@ -26,7 +27,8 @@ export const austin = defineTemplate({
 		experience: { title: "Expériences", isActive: true, order: 2 },
 		education: { title: "Formations", isActive: true, order: 3, columns: 1 },
 		language: { design: "bars", isActive: true, order: 4, columns: 3 },
-		tag: { title: "Skills", design: "border", isActive: true, order: 5 },
+		skill: { title: "Skills", isActive: true, order: 5, groupColumns: 3, itemColumns: 1 },
+		tag: { title: "Tags", isActive: false },
 		strength: { title: "Atouts", isActive: true, order: 6, columns: 1 },
 		socialMedia: { title: "Réseaux", isActive: true, order: 7 },
 	},

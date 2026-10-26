@@ -31,6 +31,7 @@ import { CertificationSectionMenu } from "../../template/components/certificatio
 import { PrizeSectionMenu } from "../../template/components/prize/compo/PrizeSectionMenu";
 import { SocialMediaSectionMenu } from "../../template/components/social-media/compo/SocialMediaSectionMenu";
 import { SkillGroupSectionMenu } from "../../template/components/skill/compo/SkillGroupSectionMenu";
+import { TagGroupSectionMenu } from "../../template/components/tag/compo/TagGroupSectionMenu";
 import type { TemplateDefaultStyles } from "@/services/schemas/cvTemplate.schema";
 
 export type SectionItem = ItemGeneralProps & {
@@ -175,6 +176,7 @@ export const sectionCatalog: Record<string, CatalogEntry> = {
 		configKey: "sectionTag",
 		register: TagRegister,
 		fallback: "SectionTagOne",
+		menu: () => <TagGroupSectionMenu />,
 	},
 	philosophy: {
 		id: "section-philosophy",
@@ -194,11 +196,13 @@ export function buildItemUse(
 	}>,
 	templateConfig: TemplateDefaultStyles | null | undefined,
 	column?: number, // plus tard : filtrer par colonne
+	options?: { descriptionInHeader?: boolean | undefined },
 ): SectionItem[] {
 	if (!modules) return [];
 
 	return modules
 		.filter((m) => m.isActive)
+		.filter((m) => !(options?.descriptionInHeader && m.type === "description"))
 		.filter((m) => column == null || (m.column ?? 0) === column)
 		.map((mod) => {
 			const entry = sectionCatalog[mod.type];

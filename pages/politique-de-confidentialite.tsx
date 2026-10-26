@@ -27,6 +27,10 @@ export default function PolitiqueConfidentialitePage() {
 					<li>Compte : email, nom (optionnel), mot de passe hashé, rôle / plan.</li>
 					<li>Profil et CV : informations professionnelles que vous saisissez ou importez.</li>
 					<li>
+						Photo (facultative) : l’image que vous ajoutez à votre CV est enregistrée avec celui-ci
+						pour l’afficher et l’exporter.
+					</li>
+					<li>
 						Usage : événements techniques (téléchargements, actions IA, erreurs) pour quotas,
 						facturation crédits et amélioration du service.
 					</li>

@@ -112,6 +112,7 @@ export const CardStrengthOne = ({
 				}
 				titleCompo={
 					<TextareaCv
+						className="block [&_textarea]:block"
 						placeholder="Quel est votre atout ?"
 						onClick={() => {
 							setSelectModifInput(`${pathContent}.settings.strength`);
@@ -133,6 +134,7 @@ export const CardStrengthOne = ({
 							setSelectModifInput(`${pathContent}.settings.description`);
 							setSelectInputForm(`${pathContent}.settings.withDescription`);
 						}}
+						className="block [&_textarea]:block"
 						placeholder="Décrivez nous cette compétence et comment vous l'avez acquise?"
 						textColor={watchModelDescription?.colorSelect}
 						textAlign={watchModelDescription?.textAlign}
@@ -164,7 +166,7 @@ export const ContentStrengthContainer = ({
 	descriptionCompo,
 }: ContentStrngthContainerProps) => {
 	return (
-		<div className="flex gap-3 items-start pb-1 px-2 relative mt-1">
+		<div className="flex gap-3 items-start pb-0 px-2 relative mt-0.5">
 			<CommonPointList general={general} withIconMarge />
 			{item.content.settings?.withIcon && iconComponent}
 			<div className="w-full flex flex-col gap-0">

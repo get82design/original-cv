@@ -49,12 +49,20 @@ export function isPremiumOptionKey(value: unknown): value is PremiumOptionKey {
 	return typeof value === "string" && (PREMIUM_OPTION_KEYS as readonly string[]).includes(value);
 }
 
-export function getTemplateCapabilities(template: TemplateCapabilitiesFields): PremiumOptionKey[] {
-	if (!template.isPremium) return [];
-	const raw = template.capabilities;
-	if (raw === null || raw === undefined) return [...PREMIUM_OPTION_KEYS];
+/**
+ * Lecture de `CVTemplate.capabilities` tel que stocké : `null` = toutes les options (premium),
+ * tableau = restriction (clés inconnues ignorées), valeur illisible = aucune option.
+ * Sans garde « premium » : voir `getTemplateCapabilities` pour l'accès effectif.
+ */
+export function parseStoredCapabilities(raw: unknown): PremiumOptionKey[] | null {
+	if (raw === null || raw === undefined) return null;
 	if (!Array.isArray(raw)) return [];
 	return [...new Set(raw.filter(isPremiumOptionKey))];
+}
+
+export function getTemplateCapabilities(template: TemplateCapabilitiesFields): PremiumOptionKey[] {
+	if (!template.isPremium) return [];
+	return parseStoredCapabilities(template.capabilities) ?? [...PREMIUM_OPTION_KEYS];
 }
 
 /** Options premium utilisées par ce layoutGeneral. */

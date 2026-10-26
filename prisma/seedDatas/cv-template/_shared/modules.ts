@@ -76,11 +76,15 @@ export type ModuleOverrides = Partial<{
 	volunteering: BaseOverride;
 
 	// levels
-	skill: BaseOverride & { design?: LevelDesign };
+	skill: BaseOverride & {
+		design?: LevelDesign;
+		groupColumns?: 1 | 2 | 3;
+		itemColumns?: 1 | 2 | 3 | 4;
+	};
 	language: BaseOverride & { design?: LevelDesign; columns?: 1 | 2 | 3 | 4 };
 	expertise: BaseOverride & { design?: LevelDesign; columns?: 1 | 2 | 3 | 4 };
 	// tags
-	tag: BaseOverride & { design?: TagDesign };
+	tag: BaseOverride & { design?: TagDesign; groupColumns?: 1 | 2 };
 	// modules avec columns seulement
 	education: BaseOverride & { columns?: 1 | 2 | 3 | 4 };
 	competence: BaseOverride & { columns?: 1 | 2 | 3 | 4 };

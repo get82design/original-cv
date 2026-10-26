@@ -52,6 +52,40 @@ export interface CvSignatureStyle {
 	rowHeight: number;
 }
 
+/**
+ * Habillage réellement appliqué : un template dont le décor occupe le bas de page n'accepte que
+ * `minimal` (mention + logo seuls), sinon la bande ou les triangles de la signature se superposent
+ * au décor du template.
+ */
+export function resolveSignatureVariant(
+	variant: CvSignatureVariantId,
+	bottomOccupiedByDecor: boolean,
+): CvSignatureVariantId {
+	return bottomOccupiedByDecor ? "minimal" : variant;
+}
+
+/**
+ * Couleur de la mention « Édité sur … » (à gauche de la ligne de signature). Elle tombe sur la
+ * sidebar quand celle-ci est à gauche : blanche si la colonne est sombre (`sidebarFg` = white),
+ * noir d'impression sinon. Seul l'habillage « Sobre » est concerné : « Bande » et « Angles »
+ * posent leur propre fond clair sous la ligne.
+ */
+export function resolveMentionColor(input: {
+	decoration: CvSignatureDecoration;
+	pageLayout: string | null | undefined;
+	sidebarSide: "left" | "right" | null | undefined;
+	sidebarFg: "white" | "black" | null;
+}): string {
+	const twoColumns =
+		input.pageLayout === "TwoColumnSideBar" || input.pageLayout === "TwoColumnCenter";
+	const onDarkSidebar =
+		input.decoration === "none" &&
+		twoColumns &&
+		(input.sidebarSide ?? "left") === "left" &&
+		input.sidebarFg === "white";
+	return onDarkSidebar ? "#ffffff" : PRINT_INK;
+}
+
 /** Noir d'impression du logo — réutilisé pour le texte sur bande claire. */
 const PRINT_INK = "#1d1d1b";
 

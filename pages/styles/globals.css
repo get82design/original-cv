@@ -472,7 +472,8 @@ html.dark #panel-modif-cv.cv-modif-tabview {
 .p-dialog.dialog-admin-template,
 .p-dialog.dialog-admin-color,
 .p-dialog.dialog-admin-credit-pack,
-.p-dialog.dialog-profile-from-cv {
+.p-dialog.dialog-profile-from-cv,
+.p-dialog.dialog-photo-crop {
     background: #ffffff;
     border: 1px solid #e4e4e7;
     color: #18181b;
@@ -527,7 +528,8 @@ html.dark .p-dialog.dialog-delete-account,
 html.dark .p-dialog.dialog-admin-template,
 html.dark .p-dialog.dialog-admin-color,
 html.dark .p-dialog.dialog-admin-credit-pack,
-html.dark .p-dialog.dialog-profile-from-cv {
+html.dark .p-dialog.dialog-profile-from-cv,
+html.dark .p-dialog.dialog-photo-crop {
     background: #18181b;
     border-color: #3f3f46;
     color: #f4f4f5;
@@ -1902,4 +1904,8 @@ html.dark .p-dropdown-panel.admin-dropdown-panel .p-dropdown-empty-message {
 .cv-print-root .p-rating,
 .cv-print-root .p-rating * {
 	pointer-events: none;
+}
+/* Recadrage photo : footer plus aéré (couleurs gérées par le bloc light/dark des dialogs) */
+.p-dialog.dialog-photo-crop .p-dialog-footer {
+    padding: 1rem 1.25rem;
 }

@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { Menu } from "primereact/menu";
+import { isModuleInSidebar, PAGE_LAYOUT_FIELD } from "@/features/cv-editor/utils/isModuleInSidebar";
 import { useFormContext } from "react-hook-form";
 import { RadioRhf } from "@/components/input/radio/RadioRhf";
 import { moduleField } from "@/features/cv-editor/utils/fields/moduleField";
@@ -12,7 +13,7 @@ export const LanguageSectionMenu = () => {
 	const pathDesign = moduleField(modules, "language", "settings", "content");
 
 	const languageMod = modules?.find((m: { type: string }) => m.type === "language");
-	const inSidebar = (languageMod?.column ?? 0) === 0;
+	const inSidebar = isModuleInSidebar(watch(PAGE_LAYOUT_FIELD), languageMod?.column);
 
 	// → modules.{i}.settings.content
 	const designPath = `${pathDesign}.design`;

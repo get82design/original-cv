@@ -33,23 +33,24 @@ export const berlin = defineTemplate({
 	},
 	modules: {
 		// main (colonne 1)
-		description: { title: "Présentation", isActive: true, order: 1, column: 1 },
-		experience: { title: "Expériences", isActive: true, order: 2, column: 1 },
+		philosophy: { title: "Philosophie", isActive: true, order: 1, column: 1 },
+		description: { title: "Présentation", isActive: true, order: 2, column: 1 },
+		experience: { title: "Expériences", isActive: true, order: 3, column: 1 },
 		education: {
 			title: "Formations",
 			isActive: true,
-			order: 3,
+			order: 4,
 			column: 1,
 			columns: 1,
 		},
 		strength: {
 			title: "Atouts",
 			isActive: true,
-			order: 4,
+			order: 5,
 			column: 1,
-			columns: 1,
+			columns: 2,
 		},
-		project: { isActive: true, column: 1 },
+		project: { isActive: true, order: 6, column: 1 },
 		// sidebar (colonne 0)
 		language: {
 			design: "bars",
@@ -72,9 +73,8 @@ export const berlin = defineTemplate({
 			column: 0,
 			columns: 1,
 		},
-		passion: { isActive: false, column: 0, columns: 1 },
+		passion: { title: "Passions", isActive: true, order: 5, column: 0, columns: 1 },
 		volunteering: { isActive: false, column: 1 },
-		philosophy: { isActive: false, column: 1 },
 		certification: { isActive: false, column: 1 },
 		formation: { isActive: false, column: 1 },
 		achievement: { isActive: false, column: 1 },

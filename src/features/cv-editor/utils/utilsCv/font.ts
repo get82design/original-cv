@@ -49,7 +49,8 @@ export type SecondaryFontTarget = "headerTitle" | "headerSubTitle" | "sectionTit
 export function getCvTypographyVars(typography?: {
 	fontFamily?: FontSlug;
 	roles?: Partial<
-		Record<"body" | "headerTitle" | "headerSubTitle" | "sectionTitle" | "accent", FontSlug>
+		Record<"body", FontSlug> &
+			Record<"headerTitle" | "headerSubTitle" | "sectionTitle" | "accent", RoleFontSlug>
 	>;
 	secondaryFont?: SecondaryFontSlug;
 	secondaryFontTargets?: readonly SecondaryFontTarget[];
@@ -59,14 +60,19 @@ export function getCvTypographyVars(typography?: {
 	const roles = typography?.roles ?? {};
 	const templateBody = roles.body ?? userFont;
 
-	const resolve = (role?: FontSlug) => toVar(role && role !== templateBody ? role : userFont);
+	const roleVar = (slug: RoleFontSlug) =>
+		slug in FONT_CATALOG
+			? toVar(slug as FontSlug)
+			: `var(${SECONDARY_FONT_CATALOG[slug as SecondaryFontSlug].cssVar})`;
+	const resolve = (role?: RoleFontSlug) =>
+		role && role !== templateBody ? roleVar(role) : toVar(userFont);
 
 	// Deuxième police : uniquement sur les rôles ciblés, jamais sur le corps du CV.
 	const secondary = typography?.secondaryFont
 		? `var(${SECONDARY_FONT_CATALOG[typography.secondaryFont].cssVar})`
 		: null;
 	const targets = typography?.secondaryFontTargets ?? [];
-	const resolveRole = (target: SecondaryFontTarget, templateRole?: FontSlug) =>
+	const resolveRole = (target: SecondaryFontTarget, templateRole?: RoleFontSlug) =>
 		secondary && targets.includes(target) ? secondary : resolve(templateRole);
 
 	return {
@@ -98,9 +104,13 @@ export const SECONDARY_FONT_CATALOG = {
 	josefinSans: { label: "Josefin Sans", cssVar: "--font-josefinSans" },
 	unbounded: { label: "Unbounded", cssVar: "--font-unbounded" },
 	oswald: { label: "Oswald", cssVar: "--font-oswald" },
+	poiretOne: { label: "Poiret One", cssVar: "--font-poiretOne" },
 } as const;
 
 export type SecondaryFontSlug = keyof typeof SECONDARY_FONT_CATALOG;
+
+/** Police qu'un template peut imposer pour un rôle : catalogue de base ou secondaire. */
+export type RoleFontSlug = FontSlug | SecondaryFontSlug;
 
 export const FONT_CATALOG = {
 	inter: { label: "Inter", cssVar: "--font-inter" },

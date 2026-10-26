@@ -1,16 +1,18 @@
+import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { ListItem } from "@utils/type";
+import { Button } from "primereact/button";
+import { useFormContext } from "react-hook-form";
+import { MdAdd } from "react-icons/md";
+import { RadioRhf } from "@/components/input/radio/RadioRhf";
+import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherCacher";
+import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
+import { FieldNameTag } from "@/features/cv-editor/utils/fields/fieldNameTag";
+import { moduleField } from "@/features/cv-editor/utils/fields/moduleField";
+import { COL_CLASS } from "@/features/cv-editor/utils/utilsCv/cols";
 import type { TagGroupItemContentInput } from "@/services/schemas/cvSave.schema";
 import type { TagContentSettings } from "@/services/schemas/cvTemplate.schema";
-import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
-import { useFormContext } from "react-hook-form";
-import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherCacher";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Button } from "primereact/button";
-import { FieldNameTag } from "@/features/cv-editor/utils/fields/fieldNameTag";
-import { MdAdd } from "react-icons/md";
 import type { GroupTagCardProps } from "../../../register/tag/GroupTagCardRegister";
-import { RadioRhf } from "@/components/input/radio/RadioRhf";
-import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
 
 interface TagGroupDndProps {
 	watchTags: ListItem<TagGroupItemContentInput>[];
@@ -40,6 +42,10 @@ export const TagGroupDnd = ({
 }: TagGroupDndProps) => {
 	const { sectionSelected, setSectionSelected } = useCreateCvContext();
 	const { setValue, watch } = useFormContext();
+
+	const modules = watch("modules");
+	const groupColsPath = `${moduleField(modules, "tag", "settings", "content")}.groupColumns`;
+	const groupCols = (Number(watch(groupColsPath) ?? 1) === 2 ? 2 : 1) as 1 | 2;
 
 	const applyDesign = (idx: number, design: TagDesign) => {
 		const settingsBase = `datas.tagGroup.content.${idx}.content.settings`;
@@ -101,7 +107,9 @@ export const TagGroupDnd = ({
 			items={watchTags.map((s) => s.clientKey)}
 			strategy={verticalListSortingStrategy}
 		>
-			<div className="tags-grid">
+			<div
+				className={`tags-grid grid items-start ${COL_CLASS[groupCols]} ${groupCols === 1 ? "gap-1" : "gap-x-4 gap-y-1"}`}
+			>
 				{watchTags.map((tag, index) => (
 					// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
 					// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item

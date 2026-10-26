@@ -54,7 +54,7 @@ export const lisbon = defineTemplate({
 		},
 		tag: {
 			title: "Skills",
-			design: "hashtag",
+			design: "tag",
 			isActive: true,
 			order: 2,
 			column: 0,

@@ -38,6 +38,7 @@ import { resolveSidebarFg } from "../shared/ColumnFgContext";
 import { CvPageShell } from "../shared/CvPageShell";
 import type { SectionItem } from "../shared/SectionCatalog";
 import { SectionSortableContext } from "../shared/SectionSortableContext";
+import { useCvDecor } from "../shared/useCvDecor";
 import { useCvPageDnd } from "../shared/useCvPageDnd";
 import {
 	useCvPageScrollLock,
@@ -105,6 +106,8 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 				? `${hue}${sidebarShadeBgColor ?? ""}`
 				: undefined;
 	const columnFg = resolveSidebarFg(sidebarFg, sidebarShadeBgColor);
+	const cvDecor = useCvDecor();
+	const columnBg = cssToken ? `var(--${cssToken})` : undefined;
 
 	const headerKey = watch("layoutGeneral.defaultStyles")?.components?.sectionHeader ?? "HeaderOne";
 	const HeaderComponent = resolveMonoHeaderEntry(headerKey).Component;
@@ -150,9 +153,9 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 				sectionIds: sidebarIds,
 				heights: heightsForPack,
 				headerHeight: headerHeights.sidebar,
-				contentHeight: columnBodyHeight,
+				contentHeight: columnBodyHeight - cvDecor.sidebarReservePx,
 			}),
-		[sidebarIds, heightsForPack, headerHeights.sidebar, columnBodyHeight],
+		[sidebarIds, heightsForPack, headerHeights.sidebar, columnBodyHeight, cvDecor.sidebarReservePx],
 	);
 
 	const mainPages = useMemo(
@@ -161,9 +164,9 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 				sectionIds: mainIds,
 				heights: heightsForPack,
 				headerHeight: headerHeights.main,
-				contentHeight: columnBodyHeight,
+				contentHeight: columnBodyHeight - cvDecor.mainReservePx,
 			}),
-		[mainIds, heightsForPack, headerHeights.main, columnBodyHeight],
+		[mainIds, heightsForPack, headerHeights.main, columnBodyHeight, cvDecor.mainReservePx],
 	);
 
 	const pages = useMemo(
@@ -233,7 +236,7 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 					{pages.map((page, pageIndex) => (
 						<div key={twoColumnPageKey(page)} className="flex flex-col gap-2">
 							{pages.length > 1 && (
-								<p className="text-xs text-muted-color m-0 px-1">
+								<p data-cv-page-label className="text-xs text-muted-color m-0 px-1">
 									Page {pageIndex + 1} / {pages.length}
 								</p>
 							)}
@@ -242,6 +245,8 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 								paddingClass=""
 								pagePad={pagePad}
 								background={background}
+								pageDecor={cvDecor.forPage(pageIndex, pages.length, "page")}
+								primaryColor={primaryColor}
 							>
 								<div className="flex h-full min-h-0 flex-col">
 									{pageIndex === 0 && headerPlacement === "top" && (
@@ -264,6 +269,9 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 												sidebarSide === "right" ? "order-2" : "order-1"
 											} ${columnPadding}`}
 											fg={columnFg}
+											decor={cvDecor.forPage(pageIndex, pages.length, "sidebar")}
+											primaryColor={primaryColor}
+											columnBg={columnBg}
 											style={{
 												backgroundColor: cssToken ? `var(--${cssToken})` : undefined,
 											}}
@@ -298,6 +306,8 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 
 										<ColumnDropZone
 											column={1}
+											decor={cvDecor.forPage(pageIndex, pages.length, "main")}
+											primaryColor={primaryColor}
 											pageIndex={pageIndex}
 											className={`col-span-4 ${
 												sidebarSide === "right" ? "order-1" : "order-2"

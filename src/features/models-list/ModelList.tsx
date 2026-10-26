@@ -1,29 +1,31 @@
-import { AppCard } from "@/components/card/AppCard";
-import { TitleAppTwo } from "@/components/title/TitleAppTwo";
 import { trpc } from "@utils/trpc";
 import type { Color, TemplateCv } from "@utils/trpc.types";
+import Image from "next/image";
 import Link from "next/link";
 import { Button } from "primereact/button";
-import { FormProvider, useForm } from "react-hook-form";
-import { OneColumnModel } from "../cv-editor/component/kit-dnd/one-column-model/OneColumnModel";
-import { switchTemplate } from "../cv-editor/utils/applyTemplateToForm";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
-import { useModelAndColorContext } from "../cv-editor/component/context/ModelAndColorContext";
-import { galleryDemoValues } from "./galleryDemoValues";
-import { TemplateCatalogBadges } from "@/components/badge/TemplateCatalogBadges";
 import { ProgressSpinner } from "primereact/progressspinner";
-import { PageLayoutRegister } from "../cv-editor/component/kit-dnd/register/PageLayoutRegister";
-import Image from "next/image";
 import { Sidebar } from "primereact/sidebar";
 import { Toast } from "primereact/toast";
-import { GalleryModTips } from "./GalleryModTips";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { FormProvider, useForm } from "react-hook-form";
+import { TemplateCatalogBadges } from "@/components/badge/TemplateCatalogBadges";
+import { AppCard } from "@/components/card/AppCard";
 import {
 	CV_TEXTAREA_RECALC_EVENT,
 	remesureTextareas,
 } from "@/components/input-writer/input-textarea-cv/InputTextareaCv";
-import type { TemplateStyleCategory } from "../../../generated/prisma/enums";
+import { TitleAppTwo } from "@/components/title/TitleAppTwo";
 import { TEMPLATE_STYLE_OPTIONS, templateStyleLabel } from "@/utils/templateStyleCategory";
+import type { TemplateStyleCategory } from "../../../generated/prisma/enums";
+import { useModelAndColorContext } from "../cv-editor/component/context/ModelAndColorContext";
+import { OneColumnModel } from "../cv-editor/component/kit-dnd/one-column-model/OneColumnModel";
+import { PageLayoutRegister } from "../cv-editor/component/kit-dnd/register/PageLayoutRegister";
+import { switchTemplate } from "../cv-editor/utils/applyTemplateToForm";
+import { buildDemoFormValues, getDemoProfile } from "./demoProfiles";
+import { applyTemplateItemSettings } from "./demoProfiles/applyTemplateItemSettings";
+import { demoProfileIdForTemplate } from "./demoProfiles/templateAssociation";
+import { GalleryModTips } from "./GalleryModTips";
 import {
 	GALLERY_MODIFICATIONS_MAX,
 	isGalleryCardLive,
@@ -91,9 +93,16 @@ function GalleryMiniCv({
 	space: ElmSize | null;
 }) {
 	const methods = useForm({
-		defaultValues: switchTemplate(galleryDemoValues, template, {
-			updateModules: true,
-		}),
+		defaultValues: switchTemplate(
+			applyTemplateItemSettings(
+				buildDemoFormValues(getDemoProfile(demoProfileIdForTemplate(template.name))),
+				template,
+			),
+			template,
+			{
+				updateModules: true,
+			},
+		),
 	});
 
 	const key =
@@ -175,7 +184,7 @@ function GalleryMiniCv({
 		<FormProvider {...methods}>
 			<div
 				ref={ref}
-				className="group absolute inset-0 overflow-hidden"
+				className="group absolute inset-0 overflow-hidden [&_[data-cv-page-label]]:hidden"
 				style={{ opacity: scale == null ? 0 : 1 }}
 			>
 				<div
@@ -930,6 +939,10 @@ export default function ModelList() {
 						)}
 					</>
 				)}
+				<p className="mt-2 mb-0 text-center text-xs text-muted-color">
+					Aperçus réalisés avec des profils fictifs : les noms et parcours sont inventés, les photos
+					sont générées par intelligence artificielle.
+				</p>
 			</AppCard>
 		</div>
 	);

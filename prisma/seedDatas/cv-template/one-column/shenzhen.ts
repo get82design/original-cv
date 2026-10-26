@@ -15,8 +15,8 @@ export const shenzhen = defineTemplate({
 		stylePhoto: "circle",
 		photoSide: "left",
 		listStyle: "line",
-		marge: "sm",
-		space: "sm",
+		marge: "md",
+		space: "md",
 		titleSection: {
 			withIcon: true,
 			iconStyle: "flat",
@@ -31,6 +31,8 @@ export const shenzhen = defineTemplate({
 		language: { design: "bars", isActive: true, order: 4, columns: 3 },
 		tag: { title: "Skills", design: "tag", isActive: true, order: 5 },
 		strength: { title: "Atouts", isActive: true, order: 6, columns: 1 },
-		socialMedia: { title: "Réseaux", isActive: true, order: 7 },
+		passion: { title: "Passions", isActive: true, order: 7, columns: 3 },
+		socialMedia: { title: "Réseaux", isActive: true, order: 8 },
+		project: { title: "Projets", isActive: true, order: 9 },
 	},
 });

@@ -1,10 +1,13 @@
+import type { JSX } from "react";
+import { useFormContext } from "react-hook-form";
 import { InputTextCv } from "@/components/input-writer/input-text-cv/InputTextCv";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
 import { FieldNameLayoutGeneral } from "@/features/cv-editor/utils/fields/fieldNameLayoutGeneral";
 import type { BaseTextSettings } from "@/services/schemas/cvTemplate.schema";
-import type { JSX } from "react";
-import { useFormContext } from "react-hook-form";
 import { TitleSectionContainer } from "./TitleSectionContainer";
+
+/** Titres aérés : sur le conteneur et sur le champ (un champ de saisie peut ne pas hériter l'espacement). */
+export const TITLE_WIDE_LETTERS = "tracking-[0.18em] [&_input]:tracking-[0.18em]";
 
 interface TitleSectionProps {
 	fieldName: string;
@@ -28,6 +31,7 @@ export const TitleSection = ({
 	const watchGeneral = watch(FieldNameLayoutGeneral.layout);
 	const watchSlugTemplate = watch(FieldNameLayoutGeneral.slugTemplate);
 	const watchTextTransform = watch(FieldNameLayoutGeneral.textTransform);
+	const wideLetters = watchGeneral?.titleSection?.letterSpacing === "wide";
 	return (
 		<TitleSectionContainer
 			icon={icon}
@@ -46,7 +50,9 @@ export const TitleSection = ({
 						changeSize: "2px",
 						model: watchInput,
 					}}
-					className={`w-full mt-1 ${watchTextTransform ? watchTextTransform : ""}`}
+					className={`w-full mt-1 ${watchTextTransform ? watchTextTransform : ""} ${
+						wideLetters ? TITLE_WIDE_LETTERS : ""
+					}`}
 					forceWidthFull={true}
 				/>
 			}

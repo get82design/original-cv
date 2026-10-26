@@ -1,5 +1,6 @@
 import { moduleField } from "@/features/cv-editor/utils/fields/moduleField";
 import { Menu } from "primereact/menu";
+import { isModuleInSidebar, PAGE_LAYOUT_FIELD } from "@/features/cv-editor/utils/isModuleInSidebar";
 import { useFormContext } from "react-hook-form";
 import { useRef } from "react";
 import { RadioRhf } from "@/components/input/radio/RadioRhf";
@@ -12,7 +13,7 @@ export const StatSectionMenu = () => {
 	const pathDesign = moduleField(modules, "stat", "settings", "content");
 
 	const statMod = modules?.find((m: { type: string }) => m.type === "stat");
-	const inSidebar = (statMod?.column ?? 0) === 0;
+	const inSidebar = isModuleInSidebar(watch(PAGE_LAYOUT_FIELD), statMod?.column);
 
 	const columnsPath = `${pathDesign}.columns`;
 	const watchColumns = watch(columnsPath);

@@ -1,5 +1,6 @@
 import { RadioRhf } from "@/components/input/radio/RadioRhf";
 import { Menu } from "primereact/menu";
+import { isModuleInSidebar, PAGE_LAYOUT_FIELD } from "@/features/cv-editor/utils/isModuleInSidebar";
 import { moduleField } from "@/features/cv-editor/utils/fields/moduleField";
 import { useFormContext } from "react-hook-form";
 import { useRef } from "react";
@@ -12,7 +13,7 @@ export const FormationSectionMenu = () => {
 	const pathDesign = moduleField(modules, "formation", "settings", "content");
 
 	const formationMod = modules?.find((m: { type: string }) => m.type === "formation");
-	const inSidebar = (formationMod?.column ?? 0) === 0;
+	const inSidebar = isModuleInSidebar(watch(PAGE_LAYOUT_FIELD), formationMod?.column);
 
 	// → modules.{i}.settings.content
 	const columnsPath = `${pathDesign}.columns`;

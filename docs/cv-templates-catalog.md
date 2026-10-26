@@ -8,7 +8,7 @@ Sources code :
 Config layout / headers UI : `[cv-layout-config.md](./cv-layout-config.md)`.
 
 **Workflow actuel (pré-prod)** : on crée / itère les templates via **seeds** (`defineTemplate` + re-seed), pas via un builder admin.  
-**Admin** `/admin/templates` : flags catalogue seulement (`isActive`, `isPremium`, prix, `stripePriceId`, featured, sort, unlock gifts ; `capabilities` pas encore éditable en admin) — **pas** de création de structure / layout / modules.
+**Admin** `/admin/templates` : flags catalogue seulement (`isActive`, `isPremium`, prix, `stripePriceId`, featured, sort, unlock gifts, `capabilities`) — **pas** de création de structure / layout / modules.
 
 ### `variant` (sections)
 
@@ -58,6 +58,7 @@ export const kyotoTokens = defineTokens(
 | `headerSplitTwoTokenDefaults`   | HeaderSplitTwo   | Amsterdam, Antwerp, Cologne, Dublin, Ghent, Rotterdam                                   |
 | `headerSidebarThreeTokenDefaults` | HeaderSidebarThree | Seville (premium) |
 | `headerSplitThreeTokenDefaults` | HeaderSplitThree | Valencia (premium) |
+| `headerSplitFourTokenDefaults` | HeaderSplitFour | Rome (premium) |
 
 
  Oslo : preset HeaderTwo + overrides historiques (`weightSelect: "md"` titre, sous-titre plus gros).  
@@ -74,14 +75,14 @@ Anciens thèmes de test **retirés** : `classique` / `moderne` / `minimal` (fich
 
 | Indicateur                                | Valeur                                                      |
 | ----------------------------------------- | ----------------------------------------------------------- |
-| Templates **actifs** dans `seedTemplates` | **52**                                                      |
-| Premium (`isPremium`) au seed             | **2** (Valencia, Seville via `PREMIUM_SEED_TEMPLATE_NAMES`) ; prix + `stripePriceId` à poser en admin |
+| Templates **actifs** dans `seedTemplates` | **61**                                                      |
+| Premium (`isPremium`) au seed             | **11** (Valencia, Seville, Rome, Athens, Venice, Lima, Quito, Accra, Bogota, Santiago, Nairobi via `PREMIUM_SEED_TEMPLATE_NAMES`) ; prix + `stripePriceId` à poser en admin |
 | Hors seed                                 | —                                                           |
 
 
-Dernière revue : **2026-10-13** (+ **2 premium** : Valencia = `HeaderSplitThree`, Seville = `HeaderSidebarThree` + décor de fin de sidebar `sidebarFooter`). Précédente : 2026-10-07 (`HeaderSidebarTwo`).
+Dernière revue : **2026-10-24** (+ **Nairobi**, 11e premium : `HeaderTopTwo` (carte arrondie + photo qui chevauche), sidebar gauche sur panneau gris flottant `rounded-panel` ; + **Santiago**, 10e premium : `HeaderSplitNine`, bandeau de couleur qui traverse la page, sidebar sombre à droite ; modèle 7). Précédente : 2026-10-23 (+ **Bogota**, 9e premium : `HeaderSplitEight`, photo à cheval sur la jonction des colonnes ; modèle 3). Précédente : 2026-10-23 (+ **Accra**, 8e premium : `HeaderSplitSeven`, panneau de sidebar en arche (`svgShape` `arch-panel`), police display Poiret One imposée par le template ; modèle 2). Précédente : 2026-10-23 (+ **Quito**, 7e premium : `HeaderSplitSix` (nom sur deux lignes, trait de la couleur du CV derrière le nom, photo à droite), titres de section aérés `letterSpacing: "wide"` ; modèle 6). Précédente : 2026-10-23 (+ **Lima**, 6e premium : `HeaderTopOne` photo à droite, fond en vagues `svgShape` ; modèle 12). Précédente : 2026-10-23 (+ **Venice**, 5e premium : `HeaderTopOne` (description saisie dans le header, rangée de contacts pleine largeur), sidebar à droite ; modèle 11). Précédente : 2026-10-22 (+ **Athens**, 4e premium : `HeaderSplitOne`, photo en losange bordée, décor `footerBand`). Précédente : 2026-10-21 (+ **Rome**, 3e premium : `HeaderSplitFour`, premier template à utiliser les décors `layout.decor` — voir [`cv-layout-config.md`](./cv-layout-config.md) §4c). Précédente : 2026-10-13 (+ **2 premium** : Valencia = `HeaderSplitThree`, Seville = `HeaderSidebarThree` + décor de fin de sidebar `sidebarFooter`). Précédente : 2026-10-07 (`HeaderSidebarTwo`).
 
-**Premium au seed** : `PREMIUM_SEED_TEMPLATE_NAMES` (`cv-template/index.ts`) → `prisma/seed.ts` pose `isPremium: true` (`capabilities` = `null` : toutes les options premium). **Pas de prix ni de `stripePriceId` au seed** : à poser en admin pour qu’ils soient vendables.
+**Premium au seed** : `PREMIUM_SEED_TEMPLATE_NAMES` (`cv-template/index.ts`) → `prisma/seed.ts` pose `isPremium: true` (`capabilities` = `null` : toutes les options premium). **Pas de prix ni de `stripePriceId` au seed** : à poser en admin pour qu’ils soient vendables. Le seed est un upsert : ces champs commerciaux (et `capabilities`) survivent à un re-seed.
 
 ---
 
@@ -93,7 +94,7 @@ Dernière revue : **2026-10-13** (+ **2 premium** : Valencia = `HeaderSplitThree
 | pageLayout             | Nb  | Templates                                                                                                                                                         |
 | ---------------------- | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `OneColumnModel`       | 16  | Austin, Denver, Eindhoven, Geneva, Helsinki, Kyoto, Nara, Oslo, Oxford, Portland, Reykjavik, Seoul, Shenzhen, Stockholm, Tallinn, Zurich                          |
-| `TwoColumnSideBar`     | 19  | Amsterdam, Berlin, Brussels, Chicago, Copenhagen, Dublin, Florence, Frankfurt, Glasgow, Hamburg, Krakow, Lisbon, Rotterdam, Seattle, Seville, Singapore, Tokyo, Toronto, Valencia |
+| `TwoColumnSideBar`     | 28  | Accra, Amsterdam, Athens, Berlin, Bogota, Brussels, Chicago, Copenhagen, Dublin, Florence, Frankfurt, Glasgow, Hamburg, Krakow, Lima, Lisbon, Nairobi, Quito, Rome, Rotterdam, Santiago, Seattle, Seville, Singapore, Tokyo, Toronto, Valencia, Venice |
 | `TwoColumnCenter`      | 17  | Antwerp, Barcelona, Bilbao, Bordeaux, Bruges, Budapest, Cologne, Genoa, Ghent, Lyon, Madrid, Milan, Munich, Naples, Porto, Prague, Vienna                         |
 | `OneColumnWithLeftBar` | 0   | —                                                                                                                                                                 |
 
@@ -113,10 +114,17 @@ Dernière revue : **2026-10-13** (+ **2 premium** : Valencia = `HeaderSplitThree
 | `HeaderFour`       | 10  | Austin, Barcelona, Chicago, Eindhoven, Madrid, Oxford, Portland, Tallinn, Tokyo, Zurich |
 | `HeaderSidebarOne` | 6   | Frankfurt, Genoa, Milan, Naples, Singapore, Toronto                                     |
 | `HeaderSidebarTwo` | 6   | Bilbao, Bruges, Brussels, Copenhagen, Glasgow, Porto                                    |
-| `HeaderSplitOne`   | 6   | Berlin, Bordeaux, Hamburg, Lyon, Munich, Seattle                                        |
-| `HeaderSplitTwo`   | 6   | Amsterdam, Antwerp, Cologne, Dublin, Ghent, Rotterdam                                   |
+| `HeaderSplitOne`   | 7   | Athens (premium), Berlin, Bordeaux, Hamburg, Lyon, Munich, Seattle                                                    |
+| `HeaderSplitTwo`   | 6   | Amsterdam, Antwerp, Cologne, Dublin, Ghent, Rotterdam                                              |
 | `HeaderSidebarThree` | 1   | Seville (premium)                                                                      |
 | `HeaderSplitThree` | 1   | Valencia (premium)                                                                     |
+| `HeaderSplitFour`  | 1   | Rome (premium)                                                                         |
+| `HeaderSplitSix`   | 1   | Quito (premium)                                                                        |
+| `HeaderSplitSeven` | 1   | Accra (premium)                                                                        |
+| `HeaderSplitEight` | 1   | Bogota (premium)                                                                       |
+| `HeaderSplitNine`  | 1   | Santiago (premium)                                                                     |
+| `HeaderTopTwo`     | 1   | Nairobi (premium)                                                                      |
+| `HeaderTopOne`    | 2   | Lima (premium), Venice (premium)                                                                     |
 
 
 ---
@@ -130,9 +138,9 @@ Défaut seed (`sharedLayout`) : `top`. Effet réel surtout en layouts 2 colonnes
 
 | headerPlacement | Nb  | Templates                                                                                                                                                                                                                            |
 | --------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `top`           | 26  | Austin, Barcelona, Budapest, Chicago*, Denver, Eindhoven, Florence*, Geneva, Helsinki, Krakow*, Kyoto, Lisbon*, Madrid, Nara, Oslo, Oxford, Portland, Prague, Reykjavik, Seoul, Shenzhen, Stockholm, Tallinn, Tokyo*, Vienna, Zurich |
+| `top`           | 29  | Austin, Barcelona, Budapest, Chicago*, Denver, Eindhoven, Florence*, Geneva, Helsinki, Krakow*, Kyoto, Lima, Lisbon*, Madrid, Nairobi, Nara, Oslo, Oxford, Portland, Prague, Reykjavik, Seoul, Shenzhen, Stockholm, Tallinn, Tokyo*, Venice, Vienna, Zurich |
 | `sidebar`       | 13  | Bilbao, Bruges, Brussels, Copenhagen, Frankfurt, Genoa, Glasgow, Milan, Naples, Porto, Seville, Singapore, Toronto                                                                                                                            |
-| `split`         | 13  | Amsterdam, Antwerp, Berlin, Bordeaux, Cologne, Dublin, Ghent, Hamburg, Lyon, Munich, Rotterdam, Seattle, Valencia                                                                                                                              |
+| `split`         | 15  | Amsterdam, Antwerp, Athens, Berlin, Bogota, Bordeaux, Cologne, Dublin, Ghent, Hamburg, Lyon, Munich, Quito, Rome, Rotterdam, Santiago, Seattle, Valencia                                                                                                                                    |
 
 
  Chicago, Florence, Krakow, Lisbon, Tokyo : `TwoColumnSideBar` + `headerPlacement: "top"` hérité (pas de `sidebar` / `split` explicite).
@@ -198,6 +206,15 @@ Défaut seed (`sharedLayout`) : `top`. Effet réel surtout en layouts 2 colonnes
 | 50  | Bilbao     | TwoColumnCenter  | HeaderSidebarTwo | sidebar         | green-700   | non (sidebar sombre Hamburg) |
 | 51  | Valencia   | TwoColumnSideBar | HeaderSplitThree   | split           | green-600   | **oui** (photo + contacts sidebar, grand nom + pastille) |
 | 52  | Seville    | TwoColumnSideBar | HeaderSidebarThree | sidebar         | teal-600    | **oui** (bandeau couleur, photo à cheval, sidebar claire) |
+| 53  | Rome       | TwoColumnSideBar | HeaderSplitFour    | split           | amber-500   | **oui** (sidebar sombre, photo en bulle (coin bas-gauche cassé) à bordure blanche sur un triangle d'accent, bandeau gris pour le nom, trait de colonne ; décors `layout.decor`) |
+| 54  | Athens     | TwoColumnSideBar | HeaderSplitOne     | split           | yellow-600  | **oui** (photo en losange bordée d'or `stylePhoto: "diamond"` + `photoBorder`, trait d'or `columnRule`, bandeau de pied `footerBand`) |
+| 55  | Venice     | TwoColumnSideBar | HeaderTopOne       | top             | orange-600  | **oui** (header pleine largeur : description saisie dans le header `descriptionInHeader`, rangée de contacts adresse / e-mail / téléphone / âge / permis ; sidebar à droite, grande colonne sans couleur) |
+| 56  | Lima       | TwoColumnSideBar | HeaderTopOne       | top             | blue-800    | **oui** (photo à droite, colonne étroite à droite, contacts sur deux lignes (`contactsStyle: "labeled"`, comme Lima), fond de page en vagues claires : la forme SVG `svgShape` `wave-duo` dans deux coins opposés (haut-droit, bas-gauche), couleurs dérivées de celle du CV ; forme provisoire) |
+| 57  | Quito      | TwoColumnSideBar | HeaderSplitSix    | split           | blue-900    | **oui** (sidebar bleu clair avec les coordonnées, prénom léger + nom gras traversé à moitié par un trait de la couleur du CV (nuance de la sidebar, 17 px), intitulé espacé, photo à droite ; titres de section serif aérés ; sans décor) |
+| 58  | Accra      | TwoColumnSideBar | HeaderSplitSeven  | split           | taupe-600   | **oui** (panneau de sidebar beige à coin arrondi en arche `svgShape` `arch-panel`, photo ronde + contacts empilés centrés, nom en Poiret One avec étoiles, fin trait vertical, compétences en pastilles ; formes SVG provisoires) |
+| 59  | Bogota     | TwoColumnSideBar | HeaderSplitEight  | split           | black       | **oui** (sidebar gris clair avec coordonnées sans icône, photo carrée arrondie à bordure blanche **à cheval sur la jonction** des colonnes, nom en trait léger sur deux lignes, intitulé en capitales ; sans décor) |
+| 60  | Santiago   | TwoColumnSideBar | HeaderSplitNine   | split           | orange-500  | **oui** (sidebar sombre à droite, bandeau orange qui traverse la page avec nom et intitulé blancs, photo ronde à anneau sombre qui chevauche le bandeau, titres de section en bandeaux, bandeau de pied sur toute la largeur de la page) |
+| 61  | Nairobi    | TwoColumnSideBar | HeaderTopTwo      | top             | orange-500  | **oui** (carte arrondie en nuance -300 qui passe sous la photo (contour blanc), texte noir, 5 coordonnées sans icône ; sidebar gauche sur panneau gris flottant `rounded-panel`, compétences en barres ; « Profil » en grande colonne) |
 
 
 ---
@@ -213,6 +230,7 @@ Défaut seed (`sharedLayout`) : `top`. Effet réel surtout en layouts 2 colonnes
 3. L’exporter dans `prisma/seedDatas/cv-template/index.ts` (`seedTemplates`).
 4. Recalculer les tableaux **Par pageLayout / sectionHeader / headerPlacement** + ligne détaillée + ligne preset typo.
 5. Mettre à jour la date « Dernière revue » et le compteur synthèse.
-6. Re-seed : `npm run seed` (createMany + pool limité — OK avec `next dev` ouvert).
+6. Re-seed : `npm run seed:templates` (upsert des templates seuls, prix / Price Stripe conservés) ou `npm run seed` (reset utilisateurs / couleurs / billing + même upsert). Un CV déjà créé garde le layout copié à sa création : en créer un nouveau pour voir un template modifié.
+7. Template à décors : renseigner `layout.decor` (voir [`cv-layout-config.md`](./cv-layout-config.md) §4c) ; l'ajouter aussi à `PREMIUM_SEED_TEMPLATE_NAMES` s'il est premium, et au mapping `templateStyleCategories.ts` (sinon le seed throw). Mettre à jour les tests de comptage (`templateStyleCategories.test.ts`).
 
 Pas besoin d’admin builder tant que le catalogue évolue surtout en seed pré-prod.

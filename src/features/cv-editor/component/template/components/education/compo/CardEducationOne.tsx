@@ -103,6 +103,7 @@ export const CardEducationOne = ({
 				item={item}
 				educationNameCompo={
 					<TextareaCv
+						className="block [&_textarea]:block"
 						placeholder="Nom et niveau du diplôme"
 						onClick={() => {
 							setSelectModifInput(`${pathContent}.settings.diplome`);
@@ -137,6 +138,7 @@ export const CardEducationOne = ({
 				}
 				educationEtablissementCompo={
 					<InputTextCv
+						className="[&_input]:leading-[1.2]"
 						placeholder="Etablissement"
 						onClick={() => {
 							setSelectModifInput(`${pathContent}.settings.etablissement`);
@@ -152,6 +154,7 @@ export const CardEducationOne = ({
 				}
 				educationVilleCompo={
 					<InputTextCv
+						className="[&_input]:leading-[1.2]"
 						placeholder="Ville"
 						onClick={() => {
 							setSelectModifInput(`${pathContent}.settings.ville`);
@@ -188,13 +191,13 @@ export const ContentEducationContainer = ({
 	educationVilleCompo,
 }: ContentEducationContainerProps) => {
 	return (
-		<div className="w-full flex flex-col gap-0 pb-1 mt-1">
-			<div className="w-full flex justify-between items-start relative -mb-2">
+		<div className="w-full flex flex-col gap-0 pb-0 mt-0.5">
+			<div className="w-full flex justify-between items-start relative">
 				<CommonPointList general={general} />
 				<div className="w-4/5">{educationNameCompo}</div>
 				<div className="w-1/5">{item?.content?.settings?.withYear && educationYearCompo}</div>
 			</div>
-			<div className="flex gap-1 items-end">
+			<div className="flex gap-1 items-end -mt-1.5 min-w-0 w-full [&>div]:min-w-0 [&>div]:shrink [&_input]:min-w-0 [&_input]:max-w-full">
 				{item?.content?.settings?.withEtablissement && educationEtablissementCompo}
 				{item?.content?.settings?.withVille && item?.content?.settings?.withEtablissement && (
 					<p>/</p>

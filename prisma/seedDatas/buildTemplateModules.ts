@@ -133,6 +133,7 @@ export function buildSkillModule(
 		isActive?: boolean;
 		design?: "stars" | "dots" | "bars";
 		groupColumns?: SkillContentSettings["groupColumns"];
+		itemColumns?: SkillContentSettings["itemColumns"];
 	},
 ) {
 	return {
@@ -148,6 +149,7 @@ export function buildSkillModule(
 				design: opts.design ?? "stars",
 				withGroupTitle: true,
 				groupColumns: opts.groupColumns ?? 1,
+				...(opts.itemColumns ? { itemColumns: opts.itemColumns } : {}),
 			},
 		},
 	};
@@ -186,6 +188,7 @@ export function buildTagModule(
 		title: string;
 		isActive?: boolean;
 		design?: TagContentSettings["design"];
+		groupColumns?: TagContentSettings["groupColumns"];
 	},
 ) {
 	const design = opts.design ?? "tag";
@@ -207,6 +210,7 @@ export function buildTagModule(
 				},
 				withGroupTitle: true,
 				design,
+				groupColumns: opts.groupColumns ?? 1,
 			},
 		},
 	};

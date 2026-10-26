@@ -74,13 +74,13 @@ export const EducationDnd = ({
 			strategy={verticalListSortingStrategy}
 		>
 			<div
-				className={`educations-grid grid items-start ${COL_CLASS[colOfEducation as keyof typeof COL_CLASS] ?? "grid-cols-1"} gap-x-6 gap-y-2`}
+				className={`educations-grid grid items-start ${COL_CLASS[colOfEducation as keyof typeof COL_CLASS] ?? "grid-cols-1"} gap-x-6 gap-y-1`}
 			>
 				{watchEducations.map((education, index) => (
 					// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
 					// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
 					<div
-						className="education-card w-full"
+						className="education-card w-full min-w-0"
 						key={education.clientKey}
 						onClick={(e) => {
 							e.stopPropagation();

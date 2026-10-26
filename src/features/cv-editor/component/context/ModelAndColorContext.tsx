@@ -7,7 +7,8 @@ interface ModelAndColorContextProps {
 	modeles: TemplateCv[];
 }
 
-const ModelAndColorContext = createContext<ModelAndColorContextProps | null>(null);
+/** Exporté pour les tests (fournir des listes vides sans interroger le serveur). */
+export const ModelAndColorContext = createContext<ModelAndColorContextProps | null>(null);
 
 export const useModelAndColorContext = () => {
 	const context = useContext(ModelAndColorContext);

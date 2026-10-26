@@ -27,9 +27,16 @@ export const nara = defineTemplate({
 		experience: { title: "Expériences", isActive: true, order: 2 },
 		education: { title: "Formations", isActive: true, order: 3, columns: 2 },
 		language: { design: "stars", isActive: true, order: 4, columns: 3 },
-		competence: { title: "Compétences", isActive: true, order: 5, columns: 2 },
+		competence: { title: "Compétences", isActive: false, columns: 2 },
 		strength: { title: "Atouts", isActive: true, order: 6, columns: 2 },
 		passion: { title: "Passions", isActive: false, columns: 3 },
-		skill: { title: "Skills", design: "stars", isActive: false },
+		skill: {
+			title: "Skills",
+			design: "stars",
+			isActive: true,
+			order: 5,
+			groupColumns: 2,
+			itemColumns: 1,
+		},
 	},
 });

@@ -101,6 +101,38 @@ describe("adminTemplateService", () => {
 		expect(updated.unlockGifts).toBeNull();
 	});
 
+	it("updateCatalog pose, restreint puis rend toutes les capabilities", async () => {
+		const template = await createTestTemplate();
+		expect(await adminTemplateService.getTemplate(template.id)).toMatchObject({
+			capabilities: null,
+		});
+
+		const restricted = await adminTemplateService.updateCatalog(template.id, {
+			capabilities: ["secondaryFont", "secondaryFont"],
+		});
+		expect(restricted.capabilities).toEqual(["secondaryFont"]);
+
+		const none = await adminTemplateService.updateCatalog(template.id, { capabilities: [] });
+		expect(none.capabilities).toEqual([]);
+
+		const all = await adminTemplateService.updateCatalog(template.id, { capabilities: null });
+		expect(all.capabilities).toBeNull();
+	});
+
+	it("updateCatalog accepte capabilities seul comme patch valide", async () => {
+		const template = await createTestTemplate();
+		await expect(
+			adminTemplateService.updateCatalog(template.id, { capabilities: [] }),
+		).resolves.toMatchObject({ capabilities: [] });
+	});
+
+	it("updateCatalog rejette une option premium inconnue", async () => {
+		const template = await createTestTemplate();
+		await expect(
+			adminTemplateService.updateCatalog(template.id, { capabilities: ["inconnue"] }),
+		).rejects.toMatchObject({ message: "Option premium inconnue : inconnue" });
+	});
+
 	it("getTemplate throws NotFound", async () => {
 		await expect(adminTemplateService.getTemplate("missing-template")).rejects.toBeInstanceOf(
 			NotFoundError,

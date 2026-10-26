@@ -15,8 +15,8 @@ export const portland = defineTemplate({
 		photoSide: "right",
 		stylePhoto: "circle",
 		listStyle: "none",
-		marge: "sm",
-		space: "sm",
+		marge: "md",
+		space: "md",
 		titleSection: {
 			...sharedLayout.titleSection,
 			withLigneDessous: true,
@@ -28,7 +28,8 @@ export const portland = defineTemplate({
 		education: { title: "Formations", isActive: true, order: 3, columns: 2 },
 		language: { design: "bars", isActive: true, order: 4, columns: 3 },
 		tag: { title: "Skills", design: "tag", isActive: true, order: 5 },
-		strength: { title: "Atouts", isActive: true, order: 6 },
+		strength: { title: "Atouts", isActive: true, order: 6, columns: 2 },
+		passion: { title: "Passions", isActive: true, order: 7, columns: 3 },
 		socialMedia: { title: "Réseaux", isActive: false },
 	},
 });

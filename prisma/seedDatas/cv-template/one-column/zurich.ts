@@ -15,8 +15,8 @@ export const zurich = defineTemplate({
 		stylePhoto: "circle",
 		photoSide: "right",
 		listStyle: "none",
-		marge: "sm",
-		space: "sm",
+		marge: "md",
+		space: "md",
 		titleSection: {
 			...sharedLayout.titleSection,
 			withLigneDessous: true,

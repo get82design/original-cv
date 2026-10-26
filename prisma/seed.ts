@@ -1,12 +1,10 @@
-import { prisma } from "../lib/prisma";
-import users from "./seedDatas/seed.users.json";
-import colors from "./seedDatas/seed.colors.json";
-import { PREMIUM_SEED_TEMPLATE_NAMES, seedTemplates } from "./seedDatas/cv-template";
-import { styleCategoryForTemplateName } from "./seedDatas/cv-template/templateStyleCategories";
-import { buildCvClaraDelorme } from "./seedDatas/seed.cvs";
-import { seedBilling } from "./seedDatas/seed.billing";
-import { slugifyTemplateName } from "../src/services/cv/templateSlug";
 import { UserRole } from "../generated/prisma/enums";
+import { prisma } from "../lib/prisma";
+import { seedBilling } from "./seedDatas/seed.billing";
+import colors from "./seedDatas/seed.colors.json";
+import { seedDemoCvs } from "./seedDatas/seed.demoCvs";
+import { seedCvTemplates } from "./seedDatas/seed.templates";
+import users from "./seedDatas/seed.users.json";
 import "dotenv/config";
 import { hash } from "bcrypt";
 import type { Prisma } from "../generated/prisma/client";
@@ -15,7 +13,6 @@ async function main() {
 	console.log("🌱 Démarrage des seeds...");
 
 	await deleteUsers();
-	await deleteTemplates();
 	await deleteColors();
 	await deleteBilling();
 
@@ -23,18 +20,11 @@ async function main() {
 	console.info("^^usersResult", usersResult);
 	const colorsResult = await buildColors();
 	console.info("^^colors", colorsResult);
-	const templatesResult = await buildTemplates();
+	const templatesResult = await seedCvTemplates(prisma);
 	console.info("^^templates", templatesResult);
 
-	const templateStockholm = await prisma.cVTemplate.findFirst({
-		where: { name: "Stockholm" },
-	});
-	if (!templateStockholm) {
-		throw new Error("Template Stockholm not found");
-	}
-
-	await buildCvClaraDelorme(usersResult[0]!.id, templateStockholm.id);
-	console.info("^^cv Clara Delorme créé");
+	const demoCvs = await seedDemoCvs(prisma, usersResult[0]!.id);
+	console.info("^^cv exemples créés", demoCvs);
 
 	await seedBilling(prisma);
 	console.info("^^billing (tarifs IA + packs) seedé");
@@ -44,10 +34,6 @@ async function main() {
 
 async function deleteUsers() {
 	await prisma.user.deleteMany();
-}
-
-async function deleteTemplates() {
-	await prisma.cVTemplate.deleteMany();
 }
 
 async function deleteColors() {
@@ -87,22 +73,6 @@ async function buildUsers() {
 		result.push(await prisma.user.create({ data }));
 	}
 	return result;
-}
-
-/**
- * buildTemplates — createMany = 1 requête (évite Promise.all × N connexions).
- */
-async function buildTemplates() {
-	return prisma.cVTemplate.createMany({
-		data: seedTemplates.map((el) => ({
-			name: el.name,
-			slug: slugifyTemplateName(el.name),
-			structure: el.structure,
-			defaultStyles: el.defaultStyles,
-			styleCategory: styleCategoryForTemplateName(el.name),
-			isPremium: PREMIUM_SEED_TEMPLATE_NAMES.has(el.name),
-		})),
-	});
 }
 
 /**

@@ -64,7 +64,7 @@ export const dublin = defineTemplate({
 			column: 0,
 			columns: 1,
 		},
-		passion: { isActive: false, column: 0, columns: 1 },
+		passion: { title: "Passions", isActive: true, order: 5, column: 0, columns: 1 },
 		volunteering: { isActive: false, column: 1 },
 		philosophy: { isActive: false, column: 1 },
 		certification: { isActive: false, column: 1 },

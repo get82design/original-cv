@@ -38,7 +38,7 @@ function resolveSidebarColumns(opts: {
 function forceSidebarInnerColumns(modules: CvModulesInput[], movedType: string): CvModulesInput[] {
 	return modules.map((mod) => {
 		if (mod.type !== movedType) return mod;
-		if (mod.type === "skill") {
+		if (mod.type === "skill" || mod.type === "tag") {
 			const settings = (mod.settings ?? {}) as Record<string, unknown>;
 			const content = (settings.content ?? {}) as Record<string, unknown>;
 			return {

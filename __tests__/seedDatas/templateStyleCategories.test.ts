@@ -59,13 +59,22 @@ const EXPECTED_SEED_NAMES = [
 	"Bilbao",
 	"Valencia",
 	"Seville",
+	"Rome",
+	"Athens",
+	"Venice",
+	"Lima",
+	"Quito",
+	"Accra",
+	"Bogota",
+	"Santiago",
+	"Nairobi",
 ] as const;
 
 describe("templateStyleCategories seed map", () => {
-	it("couvre les 52 templates seed sans orphelin", () => {
+	it("couvre les 61 templates seed sans orphelin", () => {
 		const mapNames = Object.keys(TEMPLATE_STYLE_BY_NAME).sort();
 		expect(mapNames).toEqual([...EXPECTED_SEED_NAMES].sort());
-		expect(mapNames).toHaveLength(52);
+		expect(mapNames).toHaveLength(61);
 	});
 
 	it("assigne les 5 styles marketing attendus", () => {

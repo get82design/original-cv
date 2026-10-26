@@ -2,6 +2,11 @@ import type { Prisma } from "../../../generated/prisma/client";
 import { Prisma as PrismaNS } from "../../../generated/prisma/client";
 import type { TemplateStyleCategory } from "../../../generated/prisma/enums";
 import { prisma } from "../../../lib/prisma";
+import {
+	isPremiumOptionKey,
+	type PremiumOptionKey,
+	parseStoredCapabilities,
+} from "../commons/premiumOptions";
 import { parseUnlockGifts, type TemplateUnlockGifts } from "../commons/templateAccess";
 import { NotFoundError, ValidationError } from "../errors";
 
@@ -17,6 +22,8 @@ export type AdminTemplateListItem = {
 	styleCategory: TemplateStyleCategory;
 	sortOrder: number;
 	unlockGifts: TemplateUnlockGifts | null;
+	/** Options premium autorisées : `null` = toutes (template premium), `[]` = aucune. */
+	capabilities: PremiumOptionKey[] | null;
 	cvCount: number;
 	unlockCount: number;
 };
@@ -40,6 +47,8 @@ export type AdminTemplateCatalogPatch = {
 	sortOrder?: number | undefined;
 	/** null = vider les cadeaux */
 	unlockGifts?: TemplateUnlockGifts | null | undefined;
+	/** null = toutes les options premium ; liste = restriction ; [] = aucune. */
+	capabilities?: readonly string[] | null | undefined;
 };
 
 const catalogSelect = {
@@ -54,6 +63,7 @@ const catalogSelect = {
 	styleCategory: true,
 	sortOrder: true,
 	unlockGifts: true,
+	capabilities: true,
 	_count: {
 		select: {
 			cvs: true,
@@ -74,6 +84,7 @@ function toListItem(t: {
 	styleCategory: TemplateStyleCategory;
 	sortOrder: number;
 	unlockGifts: unknown;
+	capabilities: unknown;
 	_count: { cvs: number; unlockedTemplates: number };
 }): AdminTemplateListItem {
 	return {
@@ -88,6 +99,7 @@ function toListItem(t: {
 		styleCategory: t.styleCategory,
 		sortOrder: t.sortOrder,
 		unlockGifts: parseUnlockGifts(t.unlockGifts),
+		capabilities: parseStoredCapabilities(t.capabilities),
 		cvCount: t._count.cvs,
 		unlockCount: t._count.unlockedTemplates,
 	};
@@ -168,6 +180,7 @@ export class AdminTemplateService {
 		const hasStyle = typeof patch.styleCategory === "string";
 		const hasSort = typeof patch.sortOrder === "number";
 		const hasGifts = patch.unlockGifts !== undefined;
+		const hasCapabilities = patch.capabilities !== undefined;
 
 		if (
 			!hasIsActive &&
@@ -178,7 +191,8 @@ export class AdminTemplateService {
 			!hasFeatured &&
 			!hasStyle &&
 			!hasSort &&
-			!hasGifts
+			!hasGifts &&
+			!hasCapabilities
 		) {
 			throw new ValidationError("Aucun champ catalogue à mettre à jour");
 		}
@@ -188,6 +202,12 @@ export class AdminTemplateService {
 		}
 		if (hasPriceCredits && patch.priceCredits != null && patch.priceCredits < 0) {
 			throw new ValidationError("priceCredits doit être ≥ 0");
+		}
+		const unknownCapabilities = (patch.capabilities ?? []).filter(
+			(key) => !isPremiumOptionKey(key),
+		);
+		if (unknownCapabilities.length > 0) {
+			throw new ValidationError(`Option premium inconnue : ${unknownCapabilities.join(", ")}`);
 		}
 
 		const existing = await prisma.cVTemplate.findUnique({
@@ -214,6 +234,13 @@ export class AdminTemplateService {
 				const parsed = parseUnlockGifts(patch.unlockGifts);
 				data.unlockGifts = parsed == null ? PrismaNS.DbNull : (parsed as Prisma.InputJsonValue);
 			}
+		}
+
+		if (hasCapabilities) {
+			data.capabilities =
+				patch.capabilities === null
+					? PrismaNS.DbNull
+					: ([...new Set(patch.capabilities)] as Prisma.InputJsonValue);
 		}
 
 		await prisma.cVTemplate.update({ where: { id }, data });

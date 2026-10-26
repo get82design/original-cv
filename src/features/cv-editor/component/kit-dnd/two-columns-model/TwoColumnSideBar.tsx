@@ -37,7 +37,7 @@ import { resolveSidebarFg } from "../shared/ColumnFgContext";
 import { CvPageShell } from "../shared/CvPageShell";
 import type { SectionItem } from "../shared/SectionCatalog";
 import { SectionSortableContext } from "../shared/SectionSortableContext";
-import { SIDEBAR_FOOTER_HEIGHT_PX, SidebarFooterShape } from "../shared/SidebarFooterShape";
+import { useCvDecor } from "../shared/useCvDecor";
 import { useCvPageDnd } from "../shared/useCvPageDnd";
 import {
 	useCvPageScrollLock,
@@ -100,7 +100,8 @@ export function TwoColumnSideBar({ deleteSection }: TwoColumnSideBarProps) {
 				? `${hue}${sidebarShadeBgColor ?? ""}`
 				: undefined;
 	const columnFg = resolveSidebarFg(sidebarFg, sidebarShadeBgColor);
-	const sidebarFooter = Boolean(watch(FieldNameLayoutGeneral.sidebarFooter));
+	const cvDecor = useCvDecor();
+	const columnBg = cssToken ? `var(--${cssToken})` : undefined;
 
 	const headerKey = watch("layoutGeneral.defaultStyles")?.components?.sectionHeader ?? "HeaderOne";
 	const HeaderComponent = resolveMonoHeaderEntry(headerKey).Component;
@@ -150,10 +151,10 @@ export function TwoColumnSideBar({ deleteSection }: TwoColumnSideBarProps) {
 				sectionIds: sidebarIds,
 				heights: heightsForPack,
 				headerHeight: headerHeights.sidebar,
-				// le décor de bas de sidebar (dernière page) ne doit jamais recouvrir une section
-				contentHeight: columnBodyHeight - (sidebarFooter ? SIDEBAR_FOOTER_HEIGHT_PX : 0),
+				// un décor de bas de sidebar (ex. pied creusé) ne doit jamais recouvrir une section
+				contentHeight: columnBodyHeight - cvDecor.sidebarReservePx,
 			}),
-		[sidebarIds, heightsForPack, headerHeights.sidebar, columnBodyHeight, sidebarFooter],
+		[sidebarIds, heightsForPack, headerHeights.sidebar, columnBodyHeight, cvDecor.sidebarReservePx],
 	);
 
 	const mainPages = useMemo(
@@ -162,9 +163,9 @@ export function TwoColumnSideBar({ deleteSection }: TwoColumnSideBarProps) {
 				sectionIds: mainIds,
 				heights: heightsForPack,
 				headerHeight: headerHeights.main,
-				contentHeight: columnBodyHeight,
+				contentHeight: columnBodyHeight - cvDecor.mainReservePx,
 			}),
-		[mainIds, heightsForPack, headerHeights.main, columnBodyHeight],
+		[mainIds, heightsForPack, headerHeights.main, columnBodyHeight, cvDecor.mainReservePx],
 	);
 
 	const pages = useMemo(
@@ -235,7 +236,7 @@ export function TwoColumnSideBar({ deleteSection }: TwoColumnSideBarProps) {
 						// biome-ignore lint/suspicious/noArrayIndexKey: index de page A4 stable
 						<div key={`cv-page-2col-${pageIndex}`} className="flex flex-col gap-2">
 							{pages.length > 1 && (
-								<p className="text-xs text-muted-color m-0 px-1">
+								<p data-cv-page-label className="text-xs text-muted-color m-0 px-1">
 									Page {pageIndex + 1} / {pages.length}
 								</p>
 							)}
@@ -244,6 +245,8 @@ export function TwoColumnSideBar({ deleteSection }: TwoColumnSideBarProps) {
 								paddingClass=""
 								pagePad={pagePad}
 								background={background}
+								pageDecor={cvDecor.forPage(pageIndex, pages.length, "page")}
+								primaryColor={primaryColor}
 							>
 								<div className="flex h-full min-h-0 flex-col">
 									{pageIndex === 0 && headerPlacement === "top" && (
@@ -266,6 +269,9 @@ export function TwoColumnSideBar({ deleteSection }: TwoColumnSideBarProps) {
 												sidebarSide === "right" ? "order-2" : "order-1"
 											} ${columnPadding}`}
 											fg={columnFg}
+											decor={cvDecor.forPage(pageIndex, pages.length, "sidebar")}
+											primaryColor={primaryColor}
+											columnBg={columnBg}
 											style={{
 												backgroundColor: cssToken ? `var(--${cssToken})` : undefined,
 											}}
@@ -296,16 +302,12 @@ export function TwoColumnSideBar({ deleteSection }: TwoColumnSideBarProps) {
 												const item = sidebarById.get(id);
 												return item ? renderSection(item, "sections-container-left") : null;
 											})}
-											{sidebarFooter && pageIndex === pages.length - 1 && (
-												<SidebarFooterShape
-													color={`var(--${primaryColor})`}
-													columnBg={cssToken ? `var(--${cssToken})` : "#fff"}
-												/>
-											)}
 										</ColumnDropZone>
 
 										<ColumnDropZone
 											column={1}
+											decor={cvDecor.forPage(pageIndex, pages.length, "main")}
+											primaryColor={primaryColor}
 											pageIndex={pageIndex}
 											className={`col-span-5 ${
 												sidebarSide === "right" ? "order-1 pr-0" : "order-2 pl-0"

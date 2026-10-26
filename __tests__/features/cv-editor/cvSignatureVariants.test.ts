@@ -3,6 +3,8 @@ import {
 	CV_SIGNATURE_MAX_FOOTPRINT_PX,
 	CV_SIGNATURE_VARIANTS,
 	cvSignatureStyle,
+	resolveMentionColor,
+	resolveSignatureVariant,
 } from "@/features/cv-editor/utils/cvSignatureVariants";
 
 const TEAL = { name: "teal", primary: "-600" };
@@ -12,6 +14,20 @@ describe("CV_SIGNATURE_VARIANTS", () => {
 		const ids = CV_SIGNATURE_VARIANTS.map((v) => v.id);
 		expect(ids).toEqual(["minimal", "band", "corners"]);
 		expect(new Set(ids).size).toBe(ids.length);
+	});
+});
+
+describe("resolveSignatureVariant", () => {
+	it("bas de page libre : l'habillage choisi est conservé", () => {
+		expect(resolveSignatureVariant("minimal", false)).toBe("minimal");
+		expect(resolveSignatureVariant("band", false)).toBe("band");
+		expect(resolveSignatureVariant("corners", false)).toBe("corners");
+	});
+
+	it("bas de page occupé par un décor du template : toujours minimal", () => {
+		expect(resolveSignatureVariant("band", true)).toBe("minimal");
+		expect(resolveSignatureVariant("corners", true)).toBe("minimal");
+		expect(resolveSignatureVariant("minimal", true)).toBe("minimal");
 	});
 });
 
@@ -69,5 +85,40 @@ describe("cvSignatureStyle", () => {
 			const footprint = Math.max(style.decorationHeight, style.rowBottom + style.rowHeight);
 			expect(footprint).toBeLessThanOrEqual(CV_SIGNATURE_MAX_FOOTPRINT_PX);
 		}
+	});
+});
+
+describe("resolveMentionColor", () => {
+	const dark = {
+		decoration: "none",
+		pageLayout: "TwoColumnSideBar",
+		sidebarSide: "left",
+		sidebarFg: "white",
+	} as const;
+
+	it("sidebar sombre à gauche, habillage sobre : mention blanche", () => {
+		expect(resolveMentionColor(dark)).toBe("#ffffff");
+		expect(resolveMentionColor({ ...dark, pageLayout: "TwoColumnCenter" })).toBe("#ffffff");
+		// sidebarSide absent = à gauche
+		expect(resolveMentionColor({ ...dark, sidebarSide: undefined })).toBe("#ffffff");
+	});
+
+	it("sidebar claire (fg noir) ou sans thème : noir d'impression", () => {
+		expect(resolveMentionColor({ ...dark, sidebarFg: "black" })).toBe("#1d1d1b");
+		expect(resolveMentionColor({ ...dark, sidebarFg: null })).toBe("#1d1d1b");
+	});
+
+	it("sidebar à droite : la mention (à gauche) est sur le main, donc noir", () => {
+		expect(resolveMentionColor({ ...dark, sidebarSide: "right" })).toBe("#1d1d1b");
+	});
+
+	it("1 colonne : noir", () => {
+		expect(resolveMentionColor({ ...dark, pageLayout: "OneColumnModel" })).toBe("#1d1d1b");
+		expect(resolveMentionColor({ ...dark, pageLayout: undefined })).toBe("#1d1d1b");
+	});
+
+	it("habillage « Bande » ou « Angles » : fond clair sous la ligne, donc noir", () => {
+		expect(resolveMentionColor({ ...dark, decoration: "band" })).toBe("#1d1d1b");
+		expect(resolveMentionColor({ ...dark, decoration: "corners" })).toBe("#1d1d1b");
 	});
 });

@@ -90,6 +90,35 @@ describe("admin.updateTemplateCatalog", () => {
 		expect(cleared.unlockGifts).toBeNull();
 	});
 
+	it("met à jour les capabilities et refuse une clé inconnue", async () => {
+		const template = await createTestTemplate();
+		const admin = await createTestUser();
+		const caller = await createTestCaller(
+			createTestSession({
+				id: admin.id,
+				email: admin.email,
+				role: "ADMIN",
+			}),
+		);
+
+		const restricted = await caller.admin.updateTemplateCatalog({
+			id: template.id,
+			capabilities: ["secondaryFont"],
+		});
+		expect(restricted.capabilities).toEqual(["secondaryFont"]);
+
+		const all = await caller.admin.updateTemplateCatalog({ id: template.id, capabilities: null });
+		expect(all.capabilities).toBeNull();
+
+		await expect(
+			caller.admin.updateTemplateCatalog({
+				id: template.id,
+				// biome-ignore lint/suspicious/noExplicitAny: clé volontairement invalide
+				capabilities: ["inconnue"] as any,
+			}),
+		).rejects.toMatchObject({ code: "BAD_REQUEST" });
+	});
+
 	it("rejects update with no catalog field (Zod refine)", async () => {
 		const template = await createTestTemplate();
 		const admin = await createTestUser();

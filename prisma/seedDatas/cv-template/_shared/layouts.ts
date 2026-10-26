@@ -13,6 +13,7 @@ export const sharedLayout = {
 	headerPrimaryColor: false,
 	titleSection: {
 		textTransform: "capitalize",
+		letterSpacing: "normal",
 		withIcon: false,
 		iconStyle: "flat",
 		withLigneDessous: false,
@@ -33,4 +34,7 @@ export const sharedLayout = {
 	},
 	listStyle: "none",
 	sidebarFooter: false,
+	descriptionInHeader: false,
+	contactsStyle: "inline",
+	decor: [],
 } satisfies TemplateLayout;

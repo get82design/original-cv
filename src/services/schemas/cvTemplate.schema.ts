@@ -1,4 +1,5 @@
 import z from "zod";
+import { DECOR_SHAPE_KEYS } from "./decorShapes";
 
 const baseModuleSchema = z.object({
 	column: z.number().int().min(0).default(0),
@@ -150,6 +151,7 @@ export const tagContentSchema = z
 	.extend({
 		withGroupTitle: z.boolean().default(true),
 		design: tagDisplaySchema.default("tag"),
+		groupColumns: z.union([z.literal(1), z.literal(2)]).default(1),
 	});
 
 const tagModuleSchema = baseModuleSchema.extend({
@@ -517,10 +519,67 @@ export const secondaryFontSlugSchema = z.enum([
 	"josefinSans",
 	"unbounded",
 	"oswald",
+	"poiretOne",
 ]);
+
+/** Police imposée par un template pour un rôle (nom, sous-titre, titres) : catalogue de base ou secondaire. */
+export const templateRoleFontSchema = z.union([fontSlugSchema, secondaryFontSlugSchema]);
 
 /** Rôles que la deuxième police peut cibler : nom, sous-titre du CV, titres de sections. */
 export const secondaryFontTargetSchema = z.enum(["headerTitle", "headerSubTitle", "sectionTitle"]);
+
+/**
+ * Décors de page (couche derrière le contenu) : formes pleines, traits, fonds.
+ * Les kinds sont ajoutés au fil des templates qui en ont besoin (pas de catalogue spéculatif).
+ */
+export const decorKindSchema = z.enum([
+	"cornerTriangle", // triangle plein dans un angle
+	"columnRule", // trait vertical le long d'une colonne
+	"sidebarArcFooter", // pied de sidebar creusé d'un arc (ex-`sidebarFooter`)
+	"footerBand", // bandeau de couleur en bas de page, devant les fonds de colonne
+	"svgShape", // forme SVG du catalogue (vagues, fonds…), couleurs dérivées de celle du CV
+]);
+
+export const decorItemSchema = z.object({
+	kind: decorKindSchema,
+	/** Zone de référence : page entière, colonne 0 (sidebar) ou colonne 1 (main). */
+	zone: z.enum(["page", "sidebar", "main"]).default("page"),
+	/** Pages concernées (`last` = dernière page du CV). */
+	pages: z.enum(["first", "last", "all"]).default("all"),
+	anchor: z
+		.enum([
+			"top-left",
+			"top-right",
+			"bottom-left",
+			"bottom-right",
+			"top",
+			"bottom",
+			"left",
+			"right",
+		])
+		.default("top-left"),
+	/** Couleur en token (comme `sidebarTheme`) : jamais de valeur CSS libre. */
+	color: colorSelectSchema.default("primaryColor"),
+	shade: z
+		.enum(["-100", "-200", "-300", "-400", "-500", "-600", "-700", "-800", "-900"])
+		.optional(),
+	/** Côté d'un triangle ou épaisseur d'un trait, en px ; absent = valeur par défaut du type de décor. */
+	size: z.number().min(1).max(1000).optional(),
+	/**
+	 * Triangle : ajoute à `size` l'écart de la marge de page par rapport à « sm », pour que la photo
+	 * garde la même place sur le triangle quelle que soit la marge. `size` vaut donc pour la marge « sm ».
+	 */
+	growWithMargin: z.boolean().optional(),
+	opacity: z.number().min(0).max(1).default(1),
+	/** Décalage horizontal en px (négatif = vers la gauche) : un trait peut déborder dans l'écart entre colonnes. */
+	offset: z.number().min(-48).max(48).optional(),
+	/** Décalage vertical en px (négatif = vers le haut) : une forme peut remonter sous un header. */
+	offsetY: z.number().min(-48).max(48).optional(),
+	/** `svgShape` : clé de la forme du catalogue (obligatoire pour ce type). `size` = largeur en px. */
+	shape: z.enum(DECOR_SHAPE_KEYS).optional(),
+});
+
+export const DECOR_MAX_ITEMS = 6;
 
 export const templateLayoutSchema = z.object({
 	columns: z.number().min(1),
@@ -533,16 +592,29 @@ export const templateLayoutSchema = z.object({
 	lockPhotoSide: z.boolean().default(false),
 	/** Décor de fin de CV en bas de la sidebar (dernière page) — TwoColumnSideBar uniquement. */
 	sidebarFooter: z.boolean().default(false),
+	/** Description du CV saisie dans le header (fixe, hors sections) : la section « Description » est masquée. */
+	descriptionInHeader: z.boolean().default(false),
+	/** Contacts du header `HeaderTopOne` : `inline` = icône + valeur sur une ligne ; `labeled` = titre au-dessus de la valeur, icône à gauche en haut. */
+	contactsStyle: z.enum(["inline", "labeled"]).default("inline"),
+	/** Décors de page ; `[]` par défaut (les CV déjà enregistrés restent valides). */
+	decor: z
+		.array(
+			decorItemSchema.refine((d) => d.kind !== "svgShape" || d.shape !== undefined, {
+				message: "Un décor svgShape demande une forme (`shape`)",
+			}),
+		)
+		.max(DECOR_MAX_ITEMS)
+		.default([]),
 	typography: z
 		.object({
 			fontFamily: fontSlugSchema.default("inter"), // niveau 1 : choix user (plus tard)
 			roles: z
 				.object({
 					body: fontSlugSchema.default("inter"),
-					headerTitle: fontSlugSchema.default("inter"),
-					headerSubTitle: fontSlugSchema.default("inter"),
-					sectionTitle: fontSlugSchema.default("inter"),
-					accent: fontSlugSchema.optional(),
+					headerTitle: templateRoleFontSchema.default("inter"),
+					headerSubTitle: templateRoleFontSchema.default("inter"),
+					sectionTitle: templateRoleFontSchema.default("inter"),
+					accent: templateRoleFontSchema.optional(),
 				})
 				.default({
 					body: "inter",
@@ -563,7 +635,19 @@ export const templateLayoutSchema = z.object({
 				sectionTitle: "inter",
 			},
 		}),
-	stylePhoto: z.enum(["circle", "flat", "rounded"]).default("circle"),
+	// `diamond` et `bubble` (cercle au coin bas-gauche cassé) : réservés aux templates
+	// (pas proposés dans le dock « Photo » de l'éditeur)
+	stylePhoto: z.enum(["circle", "flat", "rounded", "diamond", "bubble"]).default("circle"),
+	/** Bordure de la photo (toutes formes) : couleur en token, épaisseur en px. */
+	photoBorder: z
+		.object({
+			color: colorSelectSchema.default("primaryColor"),
+			shade: z
+				.enum(["-100", "-200", "-300", "-400", "-500", "-600", "-700", "-800", "-900"])
+				.optional(),
+			width: z.number().min(1).max(24).default(3),
+		})
+		.optional(),
 	listStyle: z.enum(["none", "line", "point"]).default("none"),
 	headerPrimaryColor: z.boolean().default(false),
 	sidebarTheme: z
@@ -577,6 +661,8 @@ export const templateLayoutSchema = z.object({
 		.optional(),
 	titleSection: z.object({
 		textTransform: z.enum(["capitalize", "uppercase"]).default("capitalize"),
+		/** Espacement des lettres des titres de section : `wide` = titres aérés (ex. modèle 6). */
+		letterSpacing: z.enum(["normal", "wide"]).default("normal"),
 		withIcon: z.boolean().default(false),
 		iconStyle: z.enum(["icon", "flat", "rounded"]).default("icon"),
 		iconColor: colorSelectSchema.optional(),
@@ -650,6 +736,13 @@ export const templateDefaultStylesSchema = z.object({
 				"HeaderSplitTwo",
 				"HeaderSidebarThree",
 				"HeaderSplitThree",
+				"HeaderSplitFour",
+				"HeaderTopOne",
+				"HeaderTopTwo",
+				"HeaderSplitSix",
+				"HeaderSplitSeven",
+				"HeaderSplitEight",
+				"HeaderSplitNine",
 			]),
 			sectionExperience: z.object({
 				component: z.enum(["SectionExperienceOne", "SectionExperienceTwo"]),
@@ -809,6 +902,8 @@ export type UpdateCvTemplateInput = z.infer<typeof updateCvTemplateSchema>;
 export type TemplateModule = z.infer<typeof templateModuleSchema>;
 export type TemplateLayout = z.infer<typeof templateLayoutSchema>;
 export type StylePhoto = NonNullable<TemplateLayout["stylePhoto"]>;
+export type DecorKind = z.infer<typeof decorKindSchema>;
+export type DecorItem = z.infer<typeof decorItemSchema>;
 export type HeaderPlacement = NonNullable<TemplateLayout["headerPlacement"]>;
 export type ElmSize = z.infer<typeof elmSizeSchema>;
 export type BaseTextSettings = z.infer<typeof baseSettingsSchema>;

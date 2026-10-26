@@ -233,6 +233,83 @@ export const headerSidebarThreeTokenDefaults: HeaderTokenPreset = {
 };
 
 /**
+ * HeaderTopOne — header pleine largeur : nom gras + intitulé, description et rangée de contacts.
+ * Base catalogue : Venice.
+ */
+export const headerTopOneTokenDefaults: HeaderTokenPreset = {
+	headerNom: { textAlign: "left", sizeModel: "28px", weightModel: 700, colorSelect: "black" },
+	headerPrenom: { textAlign: "left", sizeModel: "28px", weightModel: 700, colorSelect: "black" },
+	headerTitle: { sizeModel: "28px", weightModel: 700, colorSelect: "black", textAlign: "left" },
+	headerSubTitle: {
+		sizeModel: "15px",
+		weightModel: 500,
+		colorSelect: "primaryColor",
+		textAlign: "left",
+	},
+	headerContent: { sizeModel: "12px", textAlign: "left" },
+};
+
+/**
+ * HeaderSplitNine — nom et intitulé blancs dans un bandeau de couleur qui traverse la page ; photo qui
+ * chevauche le bandeau. Base catalogue : Santiago.
+ */
+export const headerSplitNineTokenDefaults: HeaderTokenPreset = {
+	headerNom: { textAlign: "left", sizeModel: "40px", weightModel: 700, colorSelect: "white" },
+	headerPrenom: { textAlign: "left", sizeModel: "40px", weightModel: 700, colorSelect: "white" },
+	headerTitle: { sizeModel: "40px", weightModel: 700, colorSelect: "white", textAlign: "left" },
+	headerSubTitle: { sizeModel: "18px", weightModel: 400, colorSelect: "white", textAlign: "left" },
+	headerContent: { sizeModel: "13px", textAlign: "left" },
+};
+
+/**
+ * HeaderSplitEight — prénom puis NOM sur deux lignes en trait léger, intitulé en capitales ; photo à cheval
+ * sur la jonction des colonnes ; coordonnées en sidebar. Base catalogue : Bogota.
+ */
+export const headerSplitEightTokenDefaults: HeaderTokenPreset = {
+	headerNom: { textAlign: "left", sizeModel: "56px", weightModel: 300, colorSelect: "black" },
+	headerPrenom: { textAlign: "left", sizeModel: "56px", weightModel: 300, colorSelect: "black" },
+	headerTitle: { sizeModel: "56px", weightModel: 300, colorSelect: "black", textAlign: "left" },
+	headerSubTitle: { sizeModel: "14px", weightModel: 500, colorSelect: "black", textAlign: "left" },
+	headerContent: { sizeModel: "13px", textAlign: "left" },
+};
+
+/**
+ * HeaderSplitSeven — prénom et nom sur deux lignes en police display (rôle « titre »), étoiles,
+ * intitulé ; photo et contacts empilés en sidebar. Base catalogue : Accra.
+ */
+export const headerSplitSevenTokenDefaults: HeaderTokenPreset = {
+	headerNom: { textAlign: "left", sizeModel: "64px", weightModel: 400, colorSelect: "black" },
+	headerPrenom: { textAlign: "left", sizeModel: "64px", weightModel: 400, colorSelect: "black" },
+	headerTitle: { sizeModel: "64px", weightModel: 400, colorSelect: "black", textAlign: "left" },
+	headerSubTitle: { sizeModel: "18px", weightModel: 500, colorSelect: "black", textAlign: "left" },
+	headerContent: { sizeModel: "13px", textAlign: "center" },
+};
+
+/**
+ * HeaderSplitSix — prénom léger puis nom gras (trait derrière le nom), intitulé espacé, photo à droite ; coordonnées
+ * en sidebar. Base catalogue : Quito.
+ */
+export const headerSplitSixTokenDefaults: HeaderTokenPreset = {
+	headerNom: { textAlign: "left", sizeModel: "44px", weightModel: 800, colorSelect: "black" },
+	headerPrenom: { textAlign: "left", sizeModel: "44px", weightModel: 400, colorSelect: "black" },
+	headerTitle: { sizeModel: "44px", weightModel: 800, colorSelect: "black", textAlign: "left" },
+	headerSubTitle: { sizeModel: "13px", weightModel: 500, colorSelect: "gray", textAlign: "left" },
+	headerContent: { sizeModel: "12px", textAlign: "left" },
+};
+
+/**
+ * HeaderSplitFour — nom en gras + intitulé espacé dans un bandeau gris clair (main), photo + contacts
+ * (sidebar sombre). Base catalogue : Rome.
+ */
+export const headerSplitFourTokenDefaults: HeaderTokenPreset = {
+	headerNom: { textAlign: "left", sizeModel: "30px", weightModel: 800, colorSelect: "black" },
+	headerPrenom: { textAlign: "left", sizeModel: "30px", weightModel: 800, colorSelect: "black" },
+	headerTitle: { sizeModel: "30px", weightModel: 800, colorSelect: "black", textAlign: "left" },
+	headerSubTitle: { sizeModel: "13px", weightModel: 500, colorSelect: "gray", textAlign: "left" },
+	headerContent: { sizeModel: "12px", textAlign: "left" },
+};
+
+/**
  * HeaderSplitThree — grand nom gris clair + intitulé en pastille (main), photo + contacts (sidebar).
  * Base catalogue : Valencia.
  */
@@ -257,4 +334,16 @@ export const headerSplitThreeTokenDefaults: HeaderTokenPreset = {
 		textAlign: "left",
 	},
 	headerContent: { sizeModel: "12px", textAlign: "left" },
+};
+
+/**
+ * HeaderTopTwo — nom et intitulé blancs sur une carte de couleur, coordonnées sans icône.
+ * Base catalogue : Nairobi.
+ */
+export const headerTopTwoTokenDefaults: HeaderTokenPreset = {
+	headerNom: { textAlign: "left", sizeModel: "30px", weightModel: 800, colorSelect: "black" },
+	headerPrenom: { textAlign: "left", sizeModel: "30px", weightModel: 800, colorSelect: "black" },
+	headerTitle: { sizeModel: "30px", weightModel: 800, colorSelect: "black", textAlign: "left" },
+	headerSubTitle: { sizeModel: "15px", weightModel: 500, colorSelect: "black", textAlign: "left" },
+	headerContent: { sizeModel: "12px", textAlign: "left", colorSelect: "black" },
 };

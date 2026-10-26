@@ -67,7 +67,9 @@ import {
 	listRewriteableSections,
 } from "./utils/extractCvSectionForRewrite";
 import { FieldNameHeader } from "./utils/fields/fieldNameHeader";
+import { FieldNameLayoutGeneral } from "./utils/fields/fieldNameLayoutGeneral";
 import { flattenCvFormToText } from "./utils/flattenCvFormToText";
+import { modulesForAddMenu } from "./utils/headerDescription";
 import { isTemplateLocked } from "./utils/isTemplateLocked";
 import { getCvTypographyVars } from "./utils/utilsCv/font";
 
@@ -216,6 +218,7 @@ export const CvEditor = () => {
 	const isLg = useMediaQuery("(min-width: 1024px)");
 	const isXl = useMediaQuery("(min-width: 1440px)");
 	const modules = watch("modules") as TemplateModule[];
+	const descriptionInHeader = watch(FieldNameLayoutGeneral.descriptionInHeader) as boolean | undefined;
 	const watchHeaderSubtitle = (watch(FieldNameHeader.subTitle) as string | undefined) ?? "";
 	const watchTemplateId = watch("templateId") as string | undefined;
 	const watchCvId = watch("cvId") as string | undefined;
@@ -279,7 +282,7 @@ export const CvEditor = () => {
 
 	useEffect(() => {
 		if (!modules) return;
-		const next = modules.filter((module) => module.isActive === false);
+		const next = modulesForAddMenu(modules, descriptionInHeader);
 		setItemNoUse((prev) => {
 			if (
 				prev.length === next.length &&
@@ -289,7 +292,7 @@ export const CvEditor = () => {
 			}
 			return next;
 		});
-	}, [modules]);
+	}, [modules, descriptionInHeader]);
 
 	useEffect(() => {
 		const onPointerDown = (e: PointerEvent) => {

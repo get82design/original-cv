@@ -15,6 +15,11 @@ import { trpc } from "@utils/trpc";
 import type { AdminTemplateListItem } from "@/services/admin/adminTemplateService";
 import { TemplateStyleCategory } from "../../../generated/prisma/enums";
 import { TEMPLATE_STYLE_OPTIONS, templateStyleLabel } from "@/utils/templateStyleCategory";
+import {
+	PREMIUM_OPTION_KEYS,
+	PREMIUM_OPTION_LABELS,
+	type PremiumOptionKey,
+} from "@/services/commons/premiumOptions";
 
 type TemplateRow = AdminTemplateListItem;
 
@@ -70,6 +75,9 @@ export function AdminTemplatesPage() {
 	const [draftStripePriceId, setDraftStripePriceId] = useState("");
 	const [draftGiftCredits, setDraftGiftCredits] = useState<number | null>(null);
 	const [draftGiftFree, setDraftGiftFree] = useState<number | null>(null);
+	/** `true` = capabilities `null` (toutes les options premium) ; sinon la liste `draftCapKeys`. */
+	const [draftCapAll, setDraftCapAll] = useState(true);
+	const [draftCapKeys, setDraftCapKeys] = useState<PremiumOptionKey[]>([]);
 
 	useEffect(() => {
 		if (status === "loading") return;
@@ -133,6 +141,8 @@ export function AdminTemplatesPage() {
 		setDraftStripePriceId(row.stripePriceId ?? "");
 		setDraftGiftCredits(row.unlockGifts?.downloadCredits ?? null);
 		setDraftGiftFree(row.unlockGifts?.freeDownloads ?? null);
+		setDraftCapAll(row.capabilities === null);
+		setDraftCapKeys(row.capabilities ?? []);
 	};
 
 	const saveEdit = () => {
@@ -152,6 +162,7 @@ export function AdminTemplatesPage() {
 			priceCents: draftPriceEuros == null ? null : Math.round(draftPriceEuros * 100),
 			priceCredits: draftPriceCredits,
 			stripePriceId: draftStripePriceId.trim() || null,
+			capabilities: draftCapAll ? null : draftCapKeys,
 			unlockGifts: hasGifts
 				? {
 						...(draftGiftCredits != null && draftGiftCredits > 0
@@ -616,6 +627,50 @@ export function AdminTemplatesPage() {
 									/>
 								</div>
 							</div>
+						</div>
+
+						<div>
+							<p className="mb-2 m-0 text-xs font-medium uppercase tracking-wide text-zinc-500">
+								Options premium autorisées
+							</p>
+							<div className="flex flex-col gap-2">
+								<label
+									htmlFor="admin-templates-cap-all"
+									className="flex items-center gap-2 text-sm"
+								>
+									<Checkbox
+										inputId="admin-templates-cap-all"
+										checked={draftCapAll}
+										disabled={!draftPremium}
+										onChange={(e) => setDraftCapAll(!!e.checked)}
+									/>
+									Toutes les options (défaut d’un modèle premium)
+								</label>
+								{PREMIUM_OPTION_KEYS.map((key) => (
+									<label
+										key={key}
+										htmlFor={`admin-templates-cap-${key}`}
+										className="flex items-center gap-2 pl-6 text-sm"
+									>
+										<Checkbox
+											inputId={`admin-templates-cap-${key}`}
+											checked={draftCapAll || draftCapKeys.includes(key)}
+											disabled={!draftPremium || draftCapAll}
+											onChange={(e) =>
+												setDraftCapKeys((prev) =>
+													e.checked ? [...new Set([...prev, key])] : prev.filter((k) => k !== key),
+												)
+											}
+										/>
+										{PREMIUM_OPTION_LABELS[key]}
+									</label>
+								))}
+							</div>
+							<p className="mt-1 mb-0 text-xs text-zinc-500">
+								{draftPremium
+									? "Décocher « Toutes » pour restreindre ; sans aucune option cochée, le modèle n’en autorise aucune."
+									: "Sans effet : un modèle gratuit n’autorise aucune option premium."}
+							</p>
 						</div>
 					</div>
 				) : null}

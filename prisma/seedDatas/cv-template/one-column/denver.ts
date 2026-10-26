@@ -32,5 +32,6 @@ export const denver = defineTemplate({
 		tag: { title: "Skills", design: "tag", isActive: true, order: 5 },
 		strength: { title: "Atouts", isActive: true, order: 6, columns: 1 },
 		socialMedia: { title: "Réseaux", isActive: true, order: 7 },
+		passion: { title: "Passions", isActive: true, order: 8, columns: 3 },
 	},
 });

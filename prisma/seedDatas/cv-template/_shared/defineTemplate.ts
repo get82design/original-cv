@@ -29,7 +29,14 @@ export function defineTemplate(opts: {
 		| "HeaderSplitOne"
 		| "HeaderSplitTwo"
 		| "HeaderSidebarThree"
-		| "HeaderSplitThree";
+		| "HeaderSplitThree"
+		| "HeaderSplitFour"
+		| "HeaderTopOne"
+		| "HeaderTopTwo"
+		| "HeaderSplitSix"
+		| "HeaderSplitSeven"
+		| "HeaderSplitEight"
+		| "HeaderSplitNine";
 	/** `1` = Section*One ; `2` = Section*Two — réservé aux OneColumnModel (jamais 2 cols). */
 	variant: 1 | 2;
 	pageLayout?: PageLayout;
