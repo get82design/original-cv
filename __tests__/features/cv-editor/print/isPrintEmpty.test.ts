@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPrintEmpty } from "../isPrintEmpty";
+import { isPrintEmpty } from "@/features/cv-editor/print/isPrintEmpty";
 
 describe("isPrintEmpty", () => {
 	it("considère vide null / undefined / blanc", () => {
