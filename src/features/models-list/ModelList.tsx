@@ -291,7 +291,7 @@ function GalleryCard({
 					}
 					onToggleSelected();
 				}}
-				className={`absolute top-2 left-2 z-40 flex h-7 w-7 items-center justify-center rounded-md border shadow-sm transition-opacity duration-150 ${
+				className={`absolute top-2 left-2 z-40 hidden sm:flex h-7 w-7 items-center justify-center rounded-md border shadow-sm transition-opacity duration-150 ${
 					selected
 						? "opacity-100 border-teal-500 bg-teal-500 text-white"
 						: `opacity-0 group-hover:opacity-100 focus:opacity-100 ${
@@ -639,7 +639,7 @@ export default function ModelList() {
 						? MODIFICATIONS_LIMIT_MESSAGE
 						: "Aperçu interactif : couleurs, photo, marges…"
 				}
-				className={`fixed z-40 bg-white dark:bg-gray-800 text-primary-color dark:text-primary-color-dark top-28 -right-11 rotate-270 ${
+				className={`fixed z-40 hidden sm:inline-flex bg-white dark:bg-gray-800 text-primary-color dark:text-primary-color-dark top-28 -right-11 rotate-270 ${
 					modificationsLocked ? "opacity-50" : ""
 				}`}
 				onClick={openModifications}
@@ -883,7 +883,7 @@ export default function ModelList() {
 							onClick={() => applyAccessFilter(chipAccessFilter === opt.value ? "all" : opt.value)}
 						/>
 					))}
-					<span className="mx-1 h-5 w-px bg-gray-300 dark:bg-gray-600" aria-hidden />
+					<span className="mx-1 hidden sm:block h-5 w-px bg-gray-300 dark:bg-gray-600" aria-hidden />
 					{chipSelectionMode ? (
 						<>
 							<Button
@@ -905,10 +905,11 @@ export default function ModelList() {
 								}
 								outlined
 								disabled={selectedCount === 0}
+									className="hidden sm:inline-flex"
 								onClick={applySelection}
 							/>
 							{selectedCount > 0 && (
-								<Button size="small" text label="Tout décocher" onClick={clearSelection} />
+								<Button size="small" text className="hidden sm:inline-flex" label="Tout décocher" onClick={clearSelection} />
 							)}
 						</>
 					)}

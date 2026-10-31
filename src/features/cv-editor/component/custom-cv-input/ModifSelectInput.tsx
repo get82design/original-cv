@@ -18,7 +18,12 @@ import {
 import type { CvFormValues } from "@/services/schemas/cvSave.schema";
 import type { BaseTextSettings } from "@/services/schemas/cvTemplate.schema";
 
-export const ModifSelectInput = () => {
+interface ModifSelectInputProps {
+	/** Mobile : Taille / Épaisseur sur une ligne chacune (libellé à gauche), panneau plus bas. */
+	compact?: boolean;
+}
+
+export const ModifSelectInput = ({ compact = false }: ModifSelectInputProps) => {
 	const { watch, setValue, getValues } = useFormContext<CvFormValues>();
 	const { selectModifInput, sectionSelected } = useCreateCvContext();
 	const watchSelectInput = selectModifInput
@@ -107,13 +112,21 @@ export const ModifSelectInput = () => {
 							</div>
 						)}
 					</div>
-					<div className="w-full grid grid-cols-1 gap-4">
-						<div className="w-full flex justify-between">
+					<div className={`w-full grid grid-cols-1 ${compact ? "gap-2" : "gap-4"}`}>
+						<div className={compact ? "w-full flex flex-col gap-2" : "w-full flex justify-between"}>
 							{watchSelectInput?.sizeSelect ? (
-								<SelectSize watchSelectInput={watchSelectInput} select={selectModifInput} />
+								<SelectSize
+										watchSelectInput={watchSelectInput}
+										select={selectModifInput}
+										inline={compact}
+									/>
 							) : null}
 							{watchSelectInput?.weightSelect ? (
-								<SelectWeight watchSelectInput={watchSelectInput} select={selectModifInput} />
+								<SelectWeight
+										watchSelectInput={watchSelectInput}
+										select={selectModifInput}
+										inline={compact}
+									/>
 							) : null}
 						</div>
 						<div className="w-full flex justify-between gap-2">

@@ -69,13 +69,13 @@ export const DialogDataFromProfile = ({ visible, onHide, profile }: DialogDataFr
 			visible={visible}
 			onHide={onHide}
 			header="Données du profil"
-			style={{ width: "900px", maxWidth: "85vw" }}
+			style={{ width: "900px", maxWidth: "96vw" }}
 			className="dialog-data-from-profile"
 			footer={footer}
 		>
-			<div className="flex flex-col gap-4 p-4">
-				<div className="flex justify-center items-center gap-4">
-					<p className="text-zinc-900 dark:text-zinc-100">
+			<div className="flex flex-col gap-3 p-0 md:gap-4 md:p-4">
+				<div className="flex flex-col items-center gap-2 md:flex-row md:justify-center md:gap-4">
+					<p className="m-0 w-full text-zinc-900 dark:text-zinc-100 md:w-auto">
 						Souhaitez vous remplacer le contenu de votre CV par les infos stockées sur votre tableau
 						de bord ?
 					</p>
@@ -90,8 +90,8 @@ export const DialogDataFromProfile = ({ visible, onHide, profile }: DialogDataFr
 					severity="info"
 					text="Info Message"
 					content={
-						<div className="w-full flex gap-2">
-							<MdInfo className="text-sky-600 dark:text-sky-400 size-8 shrink-0" />
+						<div className="w-full flex gap-2 text-sm md:text-base">
+							<MdInfo className="text-sky-600 dark:text-sky-400 mt-2 size-6 md:size-8 shrink-0" />
 							{selectedOption === "yes" ? (
 								<div className="flex flex-col gap-2">
 									<p>

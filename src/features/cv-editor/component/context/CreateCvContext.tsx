@@ -12,6 +12,11 @@ interface CreateCvContextProps {
 	setSelectInputForm: (e: string) => void;
 	sectionSelected: string;
 	setSectionSelected: (e: string) => void;
+	/** Mobile : emplacements du panneau sous le CV où sont téléportées les barres d'outils. */
+	mobileSectionSlot: HTMLElement | null;
+	setMobileSectionSlot: (el: HTMLElement | null) => void;
+	mobileItemSlot: HTMLElement | null;
+	setMobileItemSlot: (el: HTMLElement | null) => void;
 	// listItemsUse: ItemMemory[][]
 	// setListItemsUse: (e: ItemMemory[][]) => void
 	// listItemsNoUse: ItemMemory[]
@@ -25,6 +30,10 @@ const CreateCvContext = createContext<CreateCvContextProps>({
 	setSelectInputForm: (e: string) => e,
 	sectionSelected: "",
 	setSectionSelected: (e: string) => e,
+	mobileSectionSlot: null,
+	setMobileSectionSlot: () => undefined,
+	mobileItemSlot: null,
+	setMobileItemSlot: () => undefined,
 	// listItemsUse: [],
 	// listItemsNoUse: [],
 	// setListItemsUse: (e: ItemMemory[][]) => e,
@@ -67,6 +76,8 @@ export const CreateCvProvider = ({ children }: PropsWithChildren) => {
 	const [selectModifInput, setSelectModifInput] = useState("");
 	const [sectionSelected, setSectionSelected] = useState("");
 	const [selectInputForm, setSelectInputForm] = useState("");
+	const [mobileSectionSlot, setMobileSectionSlot] = useState<HTMLElement | null>(null);
+	const [mobileItemSlot, setMobileItemSlot] = useState<HTMLElement | null>(null);
 	// const [listItemsUse, setListItemsUse] = useState<ItemMemory[][]>([])
 	// const [listItemsNoUse, setListItemsNoUse] = useState<ItemMemory[]>([])
 
@@ -104,6 +115,10 @@ export const CreateCvProvider = ({ children }: PropsWithChildren) => {
 		// setListItemsNoUse,
 		sectionSelected,
 		setSectionSelected,
+		mobileSectionSlot,
+		setMobileSectionSlot,
+		mobileItemSlot,
+		setMobileItemSlot,
 	};
 	return <CreateCvContext.Provider value={value}>{children}</CreateCvContext.Provider>;
 };

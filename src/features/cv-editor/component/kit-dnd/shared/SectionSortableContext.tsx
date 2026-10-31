@@ -1,9 +1,11 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useCreateCvContext } from "../../context/CreateCvContext";
+import { CvMobileSectionToolbar } from "./CvMobileSectionToolbar";
 import { MdCloudDownload, MdDelete, MdDragIndicator } from "react-icons/md";
 import type { ItemGeneralProps } from "@utils/type";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { DialogDataSectionFromProfile } from "../../dialog/dataFromProfile/DialogDataSectionFromProfile";
 import {
 	CV_TOOLBAR_ICON_SIZE,
@@ -30,7 +32,7 @@ export const SectionSortableContext = ({
 		},
 	});
 
-	const { sectionSelected } = useCreateCvContext();
+	const { sectionSelected, mobileSectionSlot } = useCreateCvContext();
 
 	const ContentComponent = item.content;
 
@@ -43,9 +45,9 @@ export const SectionSortableContext = ({
 	const isSectionSelected = item.id === sectionSelected;
 
 	return (
-		<div ref={setNodeRef} style={style} className="section-card relative">
+		<div ref={setNodeRef} style={style} className="section-card relative" data-section-id={item.id}>
 			{isSectionSelected ? (
-				<div className="absolute z-100 bg-white dark:bg-gray-800 w-auto left-0 -top-7 rounded-md flex gap-0 items-center border border-gray-200 dark:border-gray-600 shadow-sm">
+				<div className="absolute z-100 bg-white dark:bg-gray-800 w-auto left-0 -top-7 rounded-md flex gap-0 items-center border border-gray-200 dark:border-gray-600 shadow-sm max-md:hidden">
 					<div
 						className={cvToolbarIconBtnClass}
 						title="Déplacer"
@@ -83,6 +85,17 @@ export const SectionSortableContext = ({
 					</button>
 				</div>
 			) : null}
+			{isSectionSelected && mobileSectionSlot
+				? createPortal(
+						<CvMobileSectionToolbar
+							sectionId={item.id}
+							sectionMenu={sectionMenu}
+							onFetchFromProfile={() => setVisibleDialogDataSectionFromProfile(true)}
+							onDelete={() => deleteSection(item)}
+						/>,
+						mobileSectionSlot,
+					)
+				: null}
 			{ContentComponent && <ContentComponent />}
 			{visibleDialogDataSectionFromProfile && (
 				<DialogDataSectionFromProfile

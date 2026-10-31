@@ -47,6 +47,7 @@ export const InputTextCv = ({
 	const { control, watch } = useFormContext();
 	const { getSize, getWeight } = useChangeTextFormat(dataInput);
 	const isLg = useMediaQuery("(min-width: 1024px)");
+	const isMd = useMediaQuery("(min-width: 768px)");
 	const isPrint = useCvPrintChrome() != null;
 	const watchedValue = watch(name);
 
@@ -63,7 +64,8 @@ export const InputTextCv = ({
 
 	return (
 		<div className={`card flex ${className} relative`}>
-			{!isLg && (
+			{/* < md : le panneau est affiché sous le CV (CvMobileModifPanel) */}
+			{isMd && !isLg && (
 				<OverlayPanel style={{ minWidth: "450px" }} ref={op}>
 					<ModifSelectInput />
 				</OverlayPanel>

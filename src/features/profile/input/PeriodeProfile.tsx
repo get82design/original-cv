@@ -80,7 +80,11 @@ export const PeriodeProfile = ({
 					op.current?.toggle(e);
 				}}
 			/>
-			<OverlayPanel ref={op} style={{ width: "600px" }}>
+			<OverlayPanel
+				ref={op}
+				className="cv-periode-overlay"
+				style={{ width: "min(600px, calc(100vw - 2rem))" }}
+			>
 				<TabView>
 					<TabPanel
 						headerClassName="w-1/2"

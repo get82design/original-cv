@@ -18,6 +18,7 @@ export const DialogCvOnboarding = ({
 	onDismissPermanently,
 }: DialogCvOnboardingProps) => {
 	const [activeIndex, setActiveIndex] = useState(0);
+	const [maxSeenIndex, setMaxSeenIndex] = useState(0);
 	const [dontShowAgain, setDontShowAgain] = useState(false);
 
 	const lastIndex = CV_ONBOARDING_STEPS.length - 1;
@@ -29,12 +30,20 @@ export const DialogCvOnboarding = ({
 		return null;
 	}
 
-	const stepsModel = CV_ONBOARDING_STEPS.map((s) => ({
+	// Étapes déjà vues : repérées par className (le titre est masqué en CSS < 768px)
+	const stepsModel = CV_ONBOARDING_STEPS.map((s, i) => ({
 		label: s.title,
+		className: i <= maxSeenIndex ? "cv-step-seen" : undefined,
 	}));
+
+	const goTo = (index: number) => {
+		setActiveIndex(index);
+		setMaxSeenIndex((m) => Math.max(m, index));
+	};
 
 	const handleClose = () => {
 		setActiveIndex(0);
+		setMaxSeenIndex(0);
 		setDontShowAgain(false);
 		onHide();
 	};
@@ -52,10 +61,10 @@ export const DialogCvOnboarding = ({
 	};
 
 	const footer = (
-		<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between w-full">
+		<div className="flex flex-row items-center justify-between gap-2 w-full">
 			<label
 				htmlFor="cv-onboarding-dont-show"
-				className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300 cursor-pointer select-none"
+				className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer select-none"
 			>
 				<Checkbox
 					inputId="cv-onboarding-dont-show"
@@ -64,7 +73,7 @@ export const DialogCvOnboarding = ({
 				/>
 				<span>Ne plus afficher</span>
 			</label>
-			<div className="flex flex-wrap items-center justify-end gap-2">
+			<div className="cv-onboarding-actions flex items-center justify-end gap-2">
 				<Button
 					type="button"
 					label="Passer"
@@ -77,23 +86,31 @@ export const DialogCvOnboarding = ({
 					<Button
 						type="button"
 						label="Précédent"
+						icon="pi pi-chevron-left"
+						aria-label="Précédent"
+						className="cv-onboarding-nav-btn"
 						outlined
-						onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
+						onClick={() => goTo(Math.max(0, activeIndex - 1))}
 					/>
 				)}
 				{isLast ? (
 					<Button
 						type="button"
 						label="Terminer"
+						icon="pi pi-check"
+						aria-label="Terminer"
 						onClick={handleFinish}
-						className="bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"
+						className="cv-onboarding-nav-btn bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"
 					/>
 				) : (
 					<Button
 						type="button"
 						label="Suivant"
-						onClick={() => setActiveIndex((i) => Math.min(lastIndex, i + 1))}
-						className="bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"
+						icon="pi pi-chevron-right"
+						iconPos="right"
+						aria-label="Suivant"
+						onClick={() => goTo(Math.min(lastIndex, activeIndex + 1))}
+						className="cv-onboarding-nav-btn bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"
 					/>
 				)}
 			</div>
@@ -113,7 +130,7 @@ export const DialogCvOnboarding = ({
 				<Steps
 					model={stepsModel}
 					activeIndex={activeIndex}
-					onSelect={(e) => setActiveIndex(e.index)}
+					onSelect={(e) => goTo(e.index)}
 					readOnly={false}
 					className="cv-onboarding-steps"
 				/>

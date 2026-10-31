@@ -3,7 +3,7 @@ import "primereact/resources/primereact.min.css";
 import "primeicons/primeicons.css";
 import "./assets/theme/mytheme/theme.scss";
 import { trpc, trpcClient } from "../utils/trpc";
-import { PrimeReactProvider } from "primereact/api";
+import { addLocale, PrimeReactProvider } from "primereact/api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { AppProps } from "next/app";
 import { SessionProvider } from "next-auth/react";
@@ -49,6 +49,44 @@ import {
 
 const queryClient = new QueryClient();
 
+// Calendriers PrimeReact en français (mois, jours, boutons)
+addLocale("fr", {
+	firstDayOfWeek: 1,
+	dayNames: ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"],
+	dayNamesShort: ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"],
+	dayNamesMin: ["D", "L", "M", "M", "J", "V", "S"],
+	monthNames: [
+		"janvier",
+		"février",
+		"mars",
+		"avril",
+		"mai",
+		"juin",
+		"juillet",
+		"août",
+		"septembre",
+		"octobre",
+		"novembre",
+		"décembre",
+	],
+	monthNamesShort: [
+		"janv.",
+		"févr.",
+		"mars",
+		"avr.",
+		"mai",
+		"juin",
+		"juil.",
+		"août",
+		"sept.",
+		"oct.",
+		"nov.",
+		"déc.",
+	],
+	today: "Aujourd’hui",
+	clear: "Effacer",
+});
+
 const cvFontVariables = [
 	fontInter.variable,
 	fontPlayfair.variable,
@@ -90,7 +128,7 @@ const cvFontVariables = [
 
 export default function App({ Component, pageProps }: AppProps) {
 	return (
-		<PrimeReactProvider>
+		<PrimeReactProvider value={{ locale: "fr" }}>
 			<SessionProvider session={pageProps.session}>
 				<QueryClientProvider client={queryClient}>
 					<trpc.Provider client={trpcClient} queryClient={queryClient}>

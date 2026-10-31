@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
 	cvPageContentHeight,
+	cvPageScaleForWidth,
 	packSectionsIntoPages,
 	mergeTwoColumnPages,
 	twoColumnPageKey,
 	CV_PAGE_HEIGHT,
+	CV_PAGE_WIDTH,
 	CV_PAGE_PAD_PX,
 	CV_SIGNATURE_RESERVE_PX,
 } from "@/features/cv-editor/utils/cvPage";
@@ -91,5 +93,23 @@ describe("twoColumnPageKey", () => {
 
 	it("reste stable pour une page vide", () => {
 		expect(twoColumnPageKey({ sidebarIds: [], mainIds: [] })).toBe("2col-____");
+	});
+});
+
+describe("cvPageScaleForWidth", () => {
+	it("réduit la feuille pour tenir dans un écran mobile", () => {
+		expect(cvPageScaleForWidth(CV_PAGE_WIDTH / 2)).toBeCloseTo(0.5);
+		expect(cvPageScaleForWidth(390)).toBeCloseTo(390 / CV_PAGE_WIDTH);
+	});
+
+	it("n'agrandit jamais la feuille", () => {
+		expect(cvPageScaleForWidth(CV_PAGE_WIDTH)).toBe(1);
+		expect(cvPageScaleForWidth(2000)).toBe(1);
+	});
+
+	it("retombe sur 1 si la largeur est inconnue ou invalide", () => {
+		expect(cvPageScaleForWidth(0)).toBe(1);
+		expect(cvPageScaleForWidth(-10)).toBe(1);
+		expect(cvPageScaleForWidth(Number.NaN)).toBe(1);
 	});
 });

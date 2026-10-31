@@ -111,8 +111,8 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 	- mentions (SIRET / hébergeur), URSSAF, Stripe, cookies analytics → **reportés ouverture prod (fin V3)**
 	- placeholders mentions + bandeau amber OK jusqu’à la prod
 - [x] Sync canvas + ce fichier
-	- carte `avancement-v1.canvas.tsx` recalée **2026-10-14** : V1–V2 100 % · V3 Stripe packs + unlock € + PDF Browserless + 2 premium + âge / date de naissance livrés (+ slot CV livré 2026-10-15) · reste guest / vignettes / RGPD prod
-	- rapport `templates-catalog-report.canvas.tsx` aligné sur l’inventaire : 52 seeds, 2 premium (revue 2026-10-13)
+	- carte `avancement-v1.canvas.tsx` recalée **2026-10-24** : V1–V2 100 % · V3 paiements (packs, unlock, slot, guest) + PDF Browserless + RGPD (export / soft-delete / stats) + AiResult + 11 premium seedés · reste phase 3/4 premium, vignettes, tips, mobile, plafonds crédits, légal prod
+	- rapport `templates-catalog-report.canvas.tsx` aligné sur l’inventaire : 61 seeds, 11 premium (revue 2026-10-24)
 
 ---
 
@@ -122,7 +122,7 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 
 1. DnD / layouts 2 cols (`TwoColumnCenter` 50/50 + preuve Vienna) → smoke
 2. CRUD couleurs / catalogue admin *(// possible avec 1)*
-3. Volume templates — **livré** (50 seeds gratuits en V2 ; **+2 premium en V3** → 52) ; logos palette — **livré** ; favicon brand — **livré** ; templates `isPremium` → **V3**
+3. Volume templates — **livré** (50 seeds gratuits en V2 ; **+3 premium en V3** → 53) ; logos palette — **livré** ; favicon brand — **livré** ; templates `isPremium` → **V3**
 4. Onboarding stepper + opt-out compte · Tips (guide dans `DialogCvTips`) — **livré** ; illustrations → **V3**
 5. `match-job` → fiche métier France Travail
 6. Smoke + checklist légal light
@@ -134,7 +134,7 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 	- template preuve **Vienna** (`HeaderOne` + `headerPlacement: "top"`, sans `sidebarTheme`)
 	- doc config : [`docs/cv-layout-config.md`](./docs/cv-layout-config.md)
 - [x] Headers split branchés sur `sectionHeader` (`HeaderSplitOne` + registre mono|split) — Berlin corrigé
-- [x] Volume templates — **50** seeds gratuits (cible ~25 dépassée) ; **52** depuis les 2 premium V3 (Valencia, Seville)
+- [x] Volume templates — **50** seeds gratuits (cible ~25 dépassée) ; **53** depuis les 3 premium V3 (Valencia, Seville, Rome)
 	- inventaire vivant : [`docs/cv-templates-catalog.md`](./docs/cv-templates-catalog.md) (à tenir à jour à chaque seed)
 	- création structure = **seeds** pré-prod ; admin = flags catalogue seulement (pas de builder)
 	- modèles `isPremium` : **Valencia**, **Seville** (V3, 2026-10-13) — prix + Price Stripe en admin
@@ -209,7 +209,7 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 	- refund intégral : unlock `STRIPE` révoqué + cadeaux repris (plancher 0) ; partiel = statut seulement ; unlock `GIFT` / `CREDITS` préexistant jamais touché
 	- UI : « Débloquer pour X € » sur `/modeles/[slug]`, « Payer X € » dans le dialogue de téléchargement (éditeur + profil) ; retour via `returnPath` (chemin interne validé)
 - [x] Mise en vente des 2 templates premium (**Valencia**, **Seville** — `isPremium` posé au seed) : prix, Product / Price Stripe, `priceCents` + `stripePriceId` en admin, smoke bout en bout en mode test (achat, webhook, déblocage, PDF) — validé 2026-10-13
-	- à **refaire après chaque re-seed** : le seed repasse prix / Price Stripe à zéro
+	- ~~à refaire après chaque re-seed~~ : le seed est désormais un upsert, prix / Price Stripe conservés
 - [x] Admin ventes / commandes / refunds (socle)
 	- commande dès l’ouverture du Checkout (`PENDING` → `PAID` / `EXPIRED` / `REFUNDED`)
 	- liste `/admin/orders` + cartes CA / commandes / remboursements
@@ -259,13 +259,28 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 
 ### Catalogue / assets
 
-- [ ] Regénérer **toutes** les vignettes templates en PNG propres (`public/assets/img/{Name}.png`)
+- [x] Regénérer **toutes** les vignettes templates en PNG propres (`public/assets/img/{Name}.png`) — `npm run thumbnails` (dev server lancé) : page `/render/vignette/[template]` + Chrome headless, profil exemple par template, 600 px de large ; 61 PNG régénérés
 	- aujourd’hui = screenshots à l’arrache (catalogue + fiches `/modeles/[slug]`)
 	- cible : rendu A4 cohérent (même jeu de données démo, fond neutre, pas de chrome UI)
 	- `(?)` script / export automatisé depuis l’éditeur (html-to-image / Browserless) vs batch manuel soigné
 - [ ] Tips : illustrations / captures (`public/tips/`, + `srcDark` si besoin)
 	- brancher `media` déjà prévu dans `cvTips.ts` (et éventuellement guide onboarding)
 	- enrichissement copy / captures — reporté depuis V2 (socle Tips + accordion **livré**)
+
+- [ ] **Profils exemples variés** — 5 profils (Clara vente, Thomas dev, Sarah architecte, Inès santé, Lucas marketing junior) ; plan [`.cursor/plans/profils-exemples-v3.plan.md`](./.cursor/plans/profils-exemples-v3.plan.md), contenu [`profils-exemples-contenu.md`](./.cursor/plans/profils-exemples-contenu.md)
+	- [x] Source unique par persona : `src/features/models-list/demoProfiles/` (toutes sections remplies, le template choisit ce qu’il active ; compétences / skills / tags issus d’une même liste)
+	- [x] Réglages d’affichage repris du template (`applyTemplateItemSettings`) : tailles et couleurs par section comme avant
+	- [x] Association template ↔ profil : table explicite `DEMO_PROFILE_BY_TEMPLATE` (61 templates, un test vérifie qu’elle est complète)
+	- [x] Seed : 1 CV par profil (`seed.demoCvs.ts`, idempotent, test base inclus)
+	- [x] Vignettes : `npm run thumbnails` (dev server lancé, Chrome via `playwright-core`, attend `data-pdf-ready`) — 61 PNG de 600 px ; à relancer après chaque changement de template, de profil ou de photo (`-- --only=nom`)
+	- [x] Coordonnées fictives : `@example.com` + plage `06 39 98 xx xx` `(?)` vérifier la plage sur le site de l’Arcep
+	- [x] Mention « photos générées par IA » sous la galerie `/modeles` + clause photo dans CGU et privacy (brouillons à faire relire)
+	- [ ] **Regénérer les 5 portraits avec mon compte Gmail perso** (pas le compte pro payé par l’entreprise : conditions Workspace / droits de l’employeur incertains)
+		- remplacer les 5 fichiers de `public/assets/demo-profiles/` (mêmes noms, 512×512)
+		- mettre à jour `photoSources.ts` : date, modèle d’image, type de compte « personnel »
+		- refaire la capture datée des conditions Google (dossier `Documents/OriginalCV-preuves/`), relancer `npm run demo-photos:check`, puis `npm run thumbnails`
+	- [ ] Droits des portraits IA : faire confirmer (juriste) la propriété et l’usage commercial des images générées — aucune clause explicite trouvée dans les conditions de Google (voir checklist légale)
+	- [ ] Tests : toute la suite à relancer une fois les portraits remplacés
 
 ### Différenciation templates premium (V3)
 
@@ -287,8 +302,15 @@ V1 = split partagé ; **gating options = chantier V3** (socle livré, voir ci-de
 	- 2 nouveaux headers (`HeaderSplitThree`, `HeaderSidebarThree`) + réglage layout `sidebarFooter` ; tests registre / seed
 	- `(?)` options **exclusives** propres à ces 2 templates (au-delà de la deuxième police) : à trancher
 - [x] Vérif visuelle Seville : PDF, signature vs décor de bas, CV sur 2 pages (le décor n’est que sur la dernière), réserve 96 px de la pagination sidebar sur toutes les pages — validé 2026-10-13
-- [ ] Écran admin pour éditer `capabilities` par template (aujourd’hui seed / base seulement)
-- [ ] Développer puis protéger : compositions inédites, image de fond (et, si besoin, headers réservés comme option sur un template gratuit)
+- [x] Seed templates non destructif (upsert, champs commerciaux préservés) + `npm run seed:templates` — plan [`.cursor/plans/templates-premium-v3.plan.md`](./.cursor/plans/templates-premium-v3.plan.md) §4.0.1
+- [x] Écran admin pour éditer `capabilities` par template (`/admin/templates`, dialogue d’édition)
+- [x] Registre de décors de page `layout.decor` (triangles de coin, traits de colonne, pied de sidebar) : schéma + module pur `cvDecor` + `CvDecorLayer` + branchement des 3 layouts + pagination + cohabitation avec la signature — plan phase 1, doc [`docs/cv-layout-config.md`](./docs/cv-layout-config.md) §4c
+	- décors non gatés (valeur portée par le template premium) ; `sidebarFooter` converti en décor (rétrocompat Seville)
+- [x] Template pilote **Rome** (3e premium) : `HeaderSplitFour` + décors (triangle d'accent qui suit la marge, trait de colonne décalé, bandeau de titre)
+- [x] Phase 2 du plan (pilotée par le modèle 4) : photo en **losange** `stylePhoto: "diamond"` + bordure `photoBorder`, décor `footerBand` (bandeau de pied devant les colonnes), template premium **Athens** ; + **`bubble`** (cercle au coin bas-gauche cassé, à la place de l'arche du modèle 1 jugée peu esthétique) sur **Rome** avec bordure blanche ; ellipse, parallélogramme et la forme du modèle 5 ne sont **pas** ajoutées (le modèle 5 réutilise la photo carrée agrandie)
+- [ ] Phase 3 du plan : headers et templates restants (cible ~10 premium, **dépassée : 11**) — **Santiago** (modèle 7 : `HeaderSplitNine`, bandeau qui traverse la page) livré ; **Bogota** (modèle 3 : `HeaderSplitEight`, photo à cheval sur la jonction) livré ; **Accra** (modèle 2 : `HeaderSplitSeven`, panneau d'arche `arch-panel`, police Poiret One imposée par le template, contacts empilés) livré ; **Quito** (modèle 6 : `HeaderSplitSix`, nom traversé par un trait de la couleur du CV (nuance de la sidebar), titres aérés `letterSpacing`) livré ; **Lima** (modèle 12, décor `svgShape` : vague `wave-duo` en haut-droit et bas-gauche, forme SVG provisoire à remplacer par les SVG Illustrator) livré ; **Venice** (modèle 11 : `HeaderTopOne`, description dans le header via `descriptionInHeader`) livré ; restent 14, 9, 6, 2, 13, 3, 8, 7, 5, police display / manuscrites (catalogue secondaire catégorisé + Poiret One) — **Nairobi** (modèle 8, 11e premium : `HeaderTopTwo` — carte arrondie en nuance -300 qui passe sous la photo, texte noir, 5 coordonnées sans icône ; panneau gris flottant `rounded-panel` + décor `offsetY` ; photo à contour blanc) livré
+- [ ] Phase 4 du plan : fonds modifiables sur 2-3 templates (presets validés côté serveur), puis vignettes
+- [ ] Composition inédite / image de fond : à faire dans les phases 3-4 (décors SVG dans le catalogue quand les fichiers seront prêts)
 
 ### Headers CV
 
@@ -385,6 +407,8 @@ Contexte : **pas de prod publique avant fin V3**. Preprod sert à figer / faire 
 - [ ] Compte Stripe pro + CB dédiée (à partir de V3 / ouverture)
 - [ ] CGV : rétractation sur service numérique + remboursement (faire valider avant ouverture prod)
 - [ ] Parcours suppression compte toujours OK
+- [ ] Portraits IA : regénérés avec un compte Gmail **personnel** (pas le compte pro de l’entreprise), puis conditions de Google re-capturées ; propriété / usage commercial des images générées confirmés par un juriste
+- [ ] Photos des profils exemples : provenance + licence + justificatif renseignés dans `photoSources.ts` (`npm run demo-photos:check` doit passer) — **avant ouverture prod**
 
 ---
 

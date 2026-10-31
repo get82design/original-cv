@@ -7,7 +7,7 @@ import { Button } from "primereact/button";
 import { SpeedDial } from "primereact/speeddial";
 import { Toast } from "primereact/toast";
 import { Tooltip } from "primereact/tooltip";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { DialogAiPayment } from "@/components/dialog/DialogAiPayment";
 import { type AiActionId, DialogAssistantIa } from "@/components/dialog/DialogAssistantIa";
@@ -47,6 +47,9 @@ import { type AiAdviceEntry, useAiAdvice } from "./component/context/AiAdviceCon
 import { clearEditorSelection, useCreateCvContext } from "./component/context/CreateCvContext";
 import { useCvSignatureVariant } from "./component/context/CvSignatureVariantContext";
 import { useModelAndColorContext } from "./component/context/ModelAndColorContext";
+import { CvMobileScaler } from "./component/CvMobileScaler";
+import { CvMobileModifPanel } from "./component/custom-cv-input/CvMobileModifPanel";
+import { CvMobileModifSheet } from "./component/custom-cv-input/CvMobileModifSheet";
 import { CV_MODIF_DOCK_WIDTH, CvModifDock } from "./component/custom-cv-input/CvModifDock";
 import { DialogCvOnboarding } from "./component/dialog/DialogCvOnboarding";
 import { DialogCvTips } from "./component/dialog/DialogCvTips";
@@ -218,6 +221,10 @@ export const CvEditor = () => {
 		formState: { isSubmitting },
 	} = useFormContext();
 	const isLg = useMediaQuery("(min-width: 1024px)");
+	const isMd = useMediaQuery("(min-width: 768px)");
+	const [visibleMobileSheet, setVisibleMobileSheet] = useState(false);
+	const openMobileSheet = useCallback(() => setVisibleMobileSheet(true), []);
+	const closeMobileSheet = useCallback(() => setVisibleMobileSheet(false), []);
 	const isXl = useMediaQuery("(min-width: 1440px)");
 	const modules = watch("modules") as TemplateModule[];
 	const descriptionInHeader = watch(FieldNameLayoutGeneral.descriptionInHeader) as boolean | undefined;
@@ -304,7 +311,8 @@ export const CvEditor = () => {
 			// Dock modifications → ne rien faire (ne ferme pas, ne clear pas)
 			if (target.closest("#modele-cv-modif")) return;
 
-			if (target.closest(".p-dialog, .p-menu, .p-overlaypanel, .p-multiselect-panel")) {
+			// .p-sidebar : feuilles mobiles (Modifier, Période) — un clic dedans ne désélectionne pas
+			if (target.closest(".p-dialog, .p-menu, .p-overlaypanel, .p-multiselect-panel, .p-sidebar, .cv-mobile-modif-panel")) {
 				return;
 			}
 
@@ -438,7 +446,7 @@ export const CvEditor = () => {
 
 	const dockVisible = isLg && (isXl || dockOpen);
 	const cvWidth = !isLg
-		? "100vw"
+		? "100%"
 		: dockVisible
 			? `calc(100vw - ${CV_MODIF_DOCK_WIDTH + 80}px)`
 			: status === "authenticated"
@@ -1017,10 +1025,7 @@ export const CvEditor = () => {
 	return (
 		<>
 			<Toast ref={toast} position="top-center" />
-			<div className="my-8 px-8 lg:hidden">
-				Pour l&apos;instant vous ne pouvez pas créer de CV en mode mobile.
-			</div>
-			<div className="hidden w-full lg:flex flex-row-reverse justify-end gap-8 relative">
+			<div className="w-full flex flex-row-reverse justify-end gap-8 relative">
 				<DialogDownloadCv
 					visible={visibleDownloadDialog}
 					onHide={closeDownloadDialog}
@@ -1190,8 +1195,8 @@ export const CvEditor = () => {
 					direction="down-left"
 					style={{ position: "fixed", right: 10, top: 72, zIndex: 50 }}
 				/>
-				{/* Historique structurel — flottant à droite, sous le SpeedDial */}
-				<div className="fixed z-50 flex flex-col gap-1" style={{ right: 10, top: 132 }}>
+				{/* Historique structurel — en ligne, à gauche du SpeedDial (+) */}
+				<div className="fixed z-50 flex flex-row gap-1" style={{ right: 66, top: 76 }}>
 					<Button
 						type="button"
 						rounded
@@ -1221,20 +1226,72 @@ export const CvEditor = () => {
 					<div className="w-full flex gap-8 my-4">
 						<div className="flex flex-col items-center gap-12 relative" style={{ width: cvWidth }}>
 							<div className="w-full px-4 xl:px-0 flex justify-between items-center">
-								<TitleAppOne firstPart="Atelier" secondPart="CV" withSpace />
+								<TitleAppOne
+										firstPart="Atelier"
+										secondPart="CV"
+										withSpace
+										classNameSize="text-4xl sm:text-5xl"
+									/>
 							</div>
-							<div
-								id="modele-cv-page"
-								style={{
-									...getCvTypographyVars(typography),
-									fontFamily: "var(--cv-font-body)",
-								}}
-								className="cv-root ml-0 lg:ml-4 xl:ml-0 flex flex-col gap-4 [overflow-anchor:none]"
-							>
-								<PageLayout deleteSection={deleteSection} />
-							</div>
+							{!isLg && (
+								<p className="px-4 text-center text-sm text-gray-500">
+									Aperçu adapté à votre écran. L’édition fine est plus confortable sur grand écran.
+								</p>
+							)}
+							<CvMobileScaler enabled={!isLg}>
+								<div
+									id="modele-cv-page"
+									style={{
+										...getCvTypographyVars(typography),
+										fontFamily: "var(--cv-font-body)",
+									}}
+									className="cv-root ml-0 lg:ml-4 xl:ml-0 flex flex-col gap-4 [overflow-anchor:none]"
+								>
+									<PageLayout deleteSection={deleteSection} />
+								</div>
+							</CvMobileScaler>
+							{!isMd && <CvMobileModifPanel />}
+							{!isLg && <div className="h-16" aria-hidden />}
 						</div>
 
+						{!isLg && (
+							<>
+								<div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-black">
+									<Button
+										type="button"
+										outlined
+										className="flex justify-center font-semibold"
+										style={{ minHeight: "44px" }}
+										onClick={() => setVisibleMobileSheet(true)}
+									>
+										Modifier
+									</Button>
+									<Button
+										type="button"
+										className="flex justify-center bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"
+										style={{ minHeight: "44px" }}
+										onClick={openDownloadDialog}
+									>
+										Télécharger
+									</Button>
+								</div>
+								<CvMobileModifSheet
+									visible={visibleMobileSheet}
+									onHide={closeMobileSheet}
+									itemNoUse={itemNoUse}
+									addItem={addItem}
+									status={status}
+									isSubmitting={isSubmitting}
+									getValues={() => getValues() as CvFormValues}
+									onIaTabRequested={openMobileSheet}
+									onReopenCoverLetter={reopenCoverLetterResult}
+									onReopenMatchJob={reopenMatchJobResult}
+									onReopenMatchRomeFiche={reopenMatchRomeFicheResult}
+									onReopenReview={reopenReviewResult}
+									onReopenRewrite={reopenRewriteResult}
+								/>
+							</>
+						)}
 						{isLg && (
 							<CvModifDock
 								open={isXl ? true : dockOpen}

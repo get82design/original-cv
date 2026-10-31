@@ -3,6 +3,8 @@ import { SelectButtonRhf } from "@/components/input/select-button/SelectButton";
 interface SelectAlignProps {
 	watchSelectInput: { textAlign: "left" | "center" | "right" | "justify" };
 	select: string;
+	/** Libellé à gauche des boutons (panneau mobile compact). */
+	inline?: boolean;
 }
 
 interface JustifyOption {
@@ -10,7 +12,7 @@ interface JustifyOption {
 	value: string;
 }
 
-export const SelectAlign = ({ watchSelectInput, select }: SelectAlignProps) => {
+export const SelectAlign = ({ watchSelectInput, select, inline = false }: SelectAlignProps) => {
 	const justifyOptions: JustifyOption[] = [
 		{ icon: "pi pi-align-left", value: "left" },
 		{ icon: "pi pi-align-center", value: "center" },
@@ -25,8 +27,8 @@ export const SelectAlign = ({ watchSelectInput, select }: SelectAlignProps) => {
 		);
 	};
 	return (
-		<div className="flex flex-col gap-1">
-			<p className="font-semibold text-xs">Alignement :</p>
+		<div className={inline ? "flex items-center gap-2" : "flex flex-col gap-1"}>
+			<p className={`font-semibold text-xs ${inline ? "w-24 shrink-0" : ""}`}>Alignement :</p>
 			<SelectButtonRhf
 				className="shadow-none panel-modification"
 				value={watchSelectInput?.textAlign}

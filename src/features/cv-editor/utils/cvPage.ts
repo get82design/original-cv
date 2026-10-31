@@ -2,6 +2,15 @@
 export const CV_PAGE_WIDTH = 940;
 export const CV_PAGE_HEIGHT = 1300;
 
+/**
+ * Échelle d’affichage de la feuille A4 dans un conteneur de largeur donnée (mobile / petit écran).
+ * Jamais > 1 (pas d’agrandissement) ; 1 si la largeur est inconnue.
+ */
+export function cvPageScaleForWidth(containerWidth: number): number {
+	if (!Number.isFinite(containerWidth) || containerWidth <= 0) return 1;
+	return Math.min(1, containerWidth / CV_PAGE_WIDTH);
+}
+
 /** Padding Tailwind p-8 / p-12 / p-16 → px (1rem = 16). */
 export const CV_PAGE_PAD_PX = { sm: 32, md: 48, lg: 64 } as const;
 

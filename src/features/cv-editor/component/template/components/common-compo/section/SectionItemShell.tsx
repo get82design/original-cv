@@ -1,8 +1,10 @@
+import { createPortal } from "react-dom";
 import { MdDelete, MdDragIndicator } from "react-icons/md";
 import { CSS } from "@dnd-kit/utilities";
 import { useSortable } from "@dnd-kit/sortable";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
 import { useColumnFg } from "@/features/cv-editor/component/kit-dnd/shared/ColumnFgContext";
+import { CvMobileItemToolbar } from "./CvMobileItemToolbar";
 import { CV_TOOLBAR_ICON_SIZE, cvToolbarIconBtnClass } from "./ToolbarOptionsButton";
 
 type SectionItemShellProps = {
@@ -44,7 +46,8 @@ export function SectionItemShell({
 	children,
 	sortableType = "card",
 }: SectionItemShellProps) {
-	const { selectModifInput, sectionSelected, setSectionSelected } = useCreateCvContext();
+	const { selectModifInput, sectionSelected, setSectionSelected, mobileItemSlot } =
+		useCreateCvContext();
 	const columnFg = useColumnFg();
 	// Sidebar sombre (fg white) : pas de bg clair qui casse le contraste du texte
 	const darkColumn = columnFg === "white";
@@ -79,6 +82,7 @@ export function SectionItemShell({
 				transition,
 				opacity: isDragging ? 0.5 : 1,
 			}}
+			data-cv-item-key={clientKey}
 			className={`section-card relative ${className} ${highlightClass}`}
 		>
 			{leading}
@@ -93,7 +97,7 @@ export function SectionItemShell({
 				}}
 			>
 				{showToolbar && (
-					<div className="absolute w-auto right-0 -top-8 flex justify-center z-20">
+					<div className="absolute w-auto right-0 -top-8 flex justify-center z-20 max-md:hidden">
 						<div className="rounded-md bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 shadow-sm flex items-center">
 							<button
 								type="button"
@@ -131,6 +135,17 @@ export function SectionItemShell({
 						</div>
 					</div>
 				)}
+				{showToolbar && mobileItemSlot
+					? createPortal(
+							<CvMobileItemToolbar
+								clientKey={clientKey}
+								path={path}
+								toolbarExtra={toolbarExtra}
+								onDelete={onDelete}
+							/>,
+							mobileItemSlot,
+						)
+					: null}
 				{children}
 			</div>
 		</div>

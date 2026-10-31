@@ -123,7 +123,18 @@ export const AppBar = () => {
 							Accueil
 						</Button>
 					</Link>
-					<Link href="/modeles" onClick={closeMobileNav}>
+					{status === "authenticated" ? (
+							<Link href="/profile" onClick={closeMobileNav}>
+								<Button
+									text
+									className="w-full justify-start text-black dark:text-white"
+									style={{ minHeight: "44px" }}
+								>
+									Mon profil
+								</Button>
+							</Link>
+						) : null}
+						<Link href="/modeles" onClick={closeMobileNav}>
 						<Button
 							text
 							className="w-full justify-start text-black dark:text-white"

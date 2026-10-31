@@ -83,7 +83,7 @@ export const HomeComponent = () => {
 		<div className={"w-full p-4 md:p-8 relative flex flex-col gap-8"}>
 			<div className="w-full" style={{ height: "calc(100vh - 114px)" }}>
 				<AppCard className="min-h-full flex gap-2">
-					<div className="w-full xl:w-1/2 lg:pl-8 xl:pl-40 min-h-full flex flex-col justify-center gap-3 sm:gap-6 -ml-2 sm:-ml-4">
+					<div className="w-full xl:w-1/2 px-4 sm:px-6 lg:pr-0 lg:pl-8 xl:pl-40 min-h-full flex flex-col justify-center gap-3 sm:gap-6">
 						<div className="flex flex-col-reverse gap-1 sm:gap-2">
 							<h1 className="font-extrabold text-2xl sm:text-4xl lg:text-5xl leading-6 sm:leading-9 lg:leading-12">
 								Des modèles pro, entièrement modulables, créez votre CV sur{" "}
@@ -132,11 +132,11 @@ export const HomeComponent = () => {
 			</section>
 
 			<div className="w-full">
-				<AppCard className="min-h-full flex flex-col gap-4 items-center py-8 px-16">
-					<TitleAppTwo as="h2" firstPart="Créez votre" secondPart="CV" size="text-4xl" withSpace />
+				<AppCard className="min-h-full flex flex-col gap-4 items-center py-8 px-3 sm:px-8 md:px-16">
+					<TitleAppTwo as="h2" firstPart="Créez votre" secondPart="CV" size="text-3xl sm:text-4xl" withSpace />
 					<div className="flex flex-col gap-0 text-center">
-						<p className="text-2xl">Choisissez l'un de nos nombreux templates pour votre CV.</p>
-						<p className="text-2xl">Vous pouvez toujours le modifier plus tard.</p>
+						<p className="text-lg sm:text-2xl">Choisissez l'un de nos nombreux templates pour votre CV.</p>
+						<p className="text-lg sm:text-2xl">Vous pouvez toujours le modifier plus tard.</p>
 					</div>
 					<PrimeDataView
 						value={featured}

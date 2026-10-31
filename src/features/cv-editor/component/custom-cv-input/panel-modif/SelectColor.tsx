@@ -6,9 +6,11 @@ import { useFormContext } from "react-hook-form";
 interface SelectColorProps {
 	watchSelectInput: { colorSelect: string };
 	select: string;
+	/** Libellé à gauche des boutons (panneau mobile compact). */
+	inline?: boolean;
 }
 
-export const SelectColor = ({ watchSelectInput, select }: SelectColorProps) => {
+export const SelectColor = ({ watchSelectInput, select, inline = false }: SelectColorProps) => {
 	const { watch } = useFormContext();
 	const watchPrimaryColor = watch(FieldNameLayoutGeneral.primaryColor);
 	const [primaryColor, setPrimaryColor] = useState("");
@@ -18,8 +20,8 @@ export const SelectColor = ({ watchSelectInput, select }: SelectColorProps) => {
 		}
 	}, [watchPrimaryColor]);
 	return (
-		<div className="flex flex-col gap-2.5">
-			<p className="font-semibold text-xs">Couleur :</p>
+		<div className={inline ? "flex items-center gap-2" : "flex flex-col gap-2.5"}>
+			<p className={`font-semibold text-xs ${inline ? "w-24 shrink-0" : ""}`}>Couleur :</p>
 			<div className="w-full flex gap-1.5 items-center">
 				<RadioColorRhf
 					index={4}

@@ -41,7 +41,7 @@ export const ModifMiseEnPage = () => {
 				<GeneralMarge watchMarge={watchMarge} />
 				<GeneralSpace watchSpace={watchSpace} />
 			</div>
-			<div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-1 items-start">
+			<div className="grid grid-cols-1 min-[380px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-1 items-start">
 				<TitleSectionTextTranform watchTitleSectionTextTransform={watchTitleSectionTextTransform} />
 				<TitleSectionDecorSwitch watchWithIcon={watchWithIcon} />
 			</div>

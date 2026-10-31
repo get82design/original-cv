@@ -15,16 +15,12 @@ import {
 import { arrayMove } from "@dnd-kit/sortable";
 import type { CvModulesInput } from "@/services/schemas/cvSave.schema";
 import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
-
-const SIDEBAR_ALLOWED = new Set([
-	"language",
-	"tag",
-	"socialMedia",
-	"passion",
-	"prize",
-	"expertise",
-	"stat",
-]);
+import {
+	applyOrdersForColumn,
+	forceSidebarInnerColumns,
+	SIDEBAR_ALLOWED,
+	sectionIdToType,
+} from "@/features/cv-editor/utils/cvSectionMove";
 
 function resolveSidebarColumns(opts: {
 	sidebarColumn?: number;
@@ -33,38 +29,6 @@ function resolveSidebarColumns(opts: {
 	if (opts.sidebarColumns?.length) return opts.sidebarColumns;
 	if (opts.sidebarColumn != null) return [opts.sidebarColumn];
 	return [];
-}
-
-function forceSidebarInnerColumns(modules: CvModulesInput[], movedType: string): CvModulesInput[] {
-	return modules.map((mod) => {
-		if (mod.type !== movedType) return mod;
-		if (mod.type === "skill" || mod.type === "tag") {
-			const settings = (mod.settings ?? {}) as Record<string, unknown>;
-			const content = (settings.content ?? {}) as Record<string, unknown>;
-			return {
-				...mod,
-				settings: {
-					...settings,
-					content: { ...content, groupColumns: 1 },
-				},
-			};
-		}
-		if (!SIDEBAR_ALLOWED.has(mod.type)) return mod;
-		const settings = (mod.settings ?? {}) as Record<string, unknown>;
-		const content = (settings.content ?? {}) as Record<string, unknown>;
-		return {
-			...mod,
-			settings: {
-				...settings,
-				content: { ...content, columns: 1 },
-			},
-		};
-	});
-}
-
-/** "section-education" → "education" */
-function sectionIdToType(id: string | number) {
-	return String(id).replace(/^section-/, "");
 }
 
 type UseCvPageDndOptions = {
@@ -103,20 +67,6 @@ export function useCvPageDnd(columns: Array<SectionItem[]>, options: UseCvPageDn
 			if (columns[col]?.some((item) => item.id === sectionId)) return col;
 		}
 		return -1;
-	};
-
-	/** Réécrit order (+ column optionnelle) pour une liste de types dans une colonne. */
-	const applyOrdersForColumn = (
-		modules: CvModulesInput[],
-		column: number,
-		orderedTypes: string[],
-	) => {
-		const orderByType = Object.fromEntries(orderedTypes.map((type, index) => [type, index + 1]));
-		return modules.map((mod) => {
-			const nextOrder = orderByType[mod.type];
-			if (nextOrder == null) return mod;
-			return { ...mod, column, order: nextOrder };
-		});
 	};
 
 	const reorderByClientKey = (path: string, activeId: string | number, overId: string | number) => {

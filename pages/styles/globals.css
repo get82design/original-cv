@@ -483,6 +483,7 @@ html.dark #panel-modif-cv.cv-modif-tabview {
         background: #ffffff;
         color: #18181b;
         border-bottom-color: #e4e4e7;
+        padding: 1rem 1.25rem;
     }
 
     .p-dialog-header-icon {
@@ -657,6 +658,49 @@ html.dark .p-dialog.dialog-cv-onboarding .cv-onboarding-steps.p-steps {
 				color: #71717a;
 			}
 		}
+	}
+}
+
+/* Onboarding : étapes déjà vues */
+.p-dialog.dialog-cv-onboarding .cv-onboarding-steps.p-steps .p-steps-item.cv-step-seen:not(.p-highlight) .p-steps-number {
+	border-color: var(--primary-color);
+	color: var(--primary-color);
+}
+
+html.dark .p-dialog.dialog-cv-onboarding .cv-onboarding-steps.p-steps .p-steps-item.cv-step-seen:not(.p-highlight) .p-steps-number {
+	border-color: var(--primary-color-dark);
+	color: var(--primary-color-dark);
+}
+
+/* Mobile : numéros seuls (titres masqués, contenu inchangé), footer compact sur une ligne */
+@media (max-width: 767px) {
+	.p-dialog.dialog-cv-onboarding .cv-onboarding-steps.p-steps .p-steps-title {
+		display: none;
+	}
+
+	/* Sans titre, le trait doit passer au centre des cercles (le thème le décale de -1rem) */
+	.p-dialog.dialog-cv-onboarding .cv-onboarding-steps.p-steps .p-steps-item:before {
+		margin-top: 0;
+	}
+
+	.p-dialog.dialog-cv-onboarding .p-dialog-footer .p-button {
+		padding: 0.4rem 0.7rem;
+		font-size: 0.8125rem;
+		white-space: nowrap;
+	}
+
+	/* Précédent / Suivant / Terminer : icône seule */
+	.p-dialog.dialog-cv-onboarding .cv-onboarding-nav-btn .p-button-label {
+		display: none;
+	}
+
+	.p-dialog.dialog-cv-onboarding .cv-onboarding-nav-btn .p-button-icon {
+		margin: 0;
+	}
+
+	.p-dialog.dialog-cv-onboarding .cv-onboarding-actions {
+		flex-wrap: nowrap;
+		gap: 0.25rem;
 	}
 }
 
@@ -917,6 +961,79 @@ html.dark .p-overlaypanel.cv-birth-date-overlay input[type="date"] {
 	color: #f4f4f5;
 	border-color: #3f3f46;
 	color-scheme: dark;
+}
+
+/* Sélecteur de période (CV + profil) : panneau flottant ou feuille mobile — light/dark */
+.p-overlaypanel.cv-periode-overlay,
+.p-sidebar.cv-periode-overlay {
+    color-scheme: light;
+    background: #ffffff;
+    color: #18181b;
+    border: 1px solid #d4d4d8;
+
+    .p-tabview .p-tabview-nav,
+    .p-tabview .p-tabview-panels,
+    .p-tabview .p-tabview-nav li .p-tabview-nav-link {
+        background: transparent;
+        color: inherit;
+    }
+
+    .p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link {
+        color: var(--primary-color);
+    }
+
+    .p-datepicker,
+    .p-datepicker .p-datepicker-header {
+        background: transparent;
+        color: inherit;
+        border-color: #d4d4d8;
+    }
+
+    .p-datepicker .p-datepicker-header .p-datepicker-title .p-datepicker-year,
+    .p-datepicker .p-datepicker-header .p-datepicker-prev,
+    .p-datepicker .p-datepicker-header .p-datepicker-next {
+        color: inherit;
+    }
+
+    .p-monthpicker .p-monthpicker-month {
+        color: inherit;
+        background: transparent;
+    }
+
+    .p-monthpicker .p-monthpicker-month:not(.p-disabled):not(.p-highlight):hover {
+        background: #f4f4f5;
+    }
+
+    .p-monthpicker .p-monthpicker-month.p-highlight {
+        background: var(--primary-color);
+        color: #ffffff;
+    }
+}
+
+html.dark .p-overlaypanel.cv-periode-overlay,
+html.dark .p-sidebar.cv-periode-overlay {
+    color-scheme: dark;
+    background: #18181b;
+    color: #f4f4f5;
+    border-color: #3f3f46;
+
+    .p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link {
+        color: var(--primary-color-dark);
+    }
+
+    .p-datepicker,
+    .p-datepicker .p-datepicker-header {
+        border-color: #3f3f46;
+    }
+
+    .p-monthpicker .p-monthpicker-month:not(.p-disabled):not(.p-highlight):hover {
+        background: #27272a;
+    }
+
+    .p-monthpicker .p-monthpicker-month.p-highlight {
+        background: var(--primary-color-dark);
+        color: #18181b;
+    }
 }
 
 /* Overlay MultiSelect permis (portal body) */

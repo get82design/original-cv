@@ -20,7 +20,7 @@ export const TitleAppOne = ({
 				{withSpace && " "}
 				<span className="font-extralight text-zinc-900 dark:text-white">{secondPart}</span>
 			</h2>
-			<div className="h-1 w-100 bg-primary dark:bg-primary-dark" />
+			<div className="h-1 w-[min(25rem,100%)] bg-primary dark:bg-primary-dark" />
 		</div>
 	);
 };

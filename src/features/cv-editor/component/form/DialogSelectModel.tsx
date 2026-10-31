@@ -15,6 +15,18 @@ import type { ProfileComplete } from "./FormCv";
 import { useSession } from "next-auth/react";
 import { isTemplateLocked } from "../../utils/isTemplateLocked";
 import { TemplateCatalogBadges } from "@/components/badge/TemplateCatalogBadges";
+import { TEMPLATE_STYLE_OPTIONS } from "@/utils/templateStyleCategory";
+import type { TemplateStyleCategory } from "../../../../../generated/prisma/enums";
+
+const OPTION_CELL_CLASS =
+	"flex flex-col items-center justify-center gap-2 rounded-lg border border-zinc-200 px-3 py-3 text-center dark:border-zinc-700";
+
+const CAROUSEL_RESPONSIVE = [
+	{ breakpoint: "1100px", numVisible: 4, numScroll: 1 },
+	{ breakpoint: "900px", numVisible: 3, numScroll: 1 },
+	{ breakpoint: "640px", numVisible: 2, numScroll: 1 },
+	{ breakpoint: "420px", numVisible: 1, numScroll: 1 },
+];
 
 interface DialogSelectModelProp extends DialogProps {
 	modelSelect: TemplateCv | undefined;
@@ -50,10 +62,11 @@ export const DialogSelectModel = ({
 }: DialogSelectModelProp) => {
 	const { status } = useSession();
 	const { colors, modeles } = useModelAndColorContext();
-	const { setValue } = useFormContext<CvFormValues>();
+	const { setValue, getValues } = useFormContext<CvFormValues>();
 	const options = ["Reprendre brouillon", "Nouveau CV"];
 	const [draftOption, setDraftOption] = useState<string | undefined>(undefined);
 	const fileInputRef = useRef<HTMLInputElement>(null);
+	const [styleFilter, setStyleFilter] = useState<TemplateStyleCategory>("CLASSIC");
 
 	const [idModele, setIdModele] = useState("");
 	const { data: dataTemplate } = trpc.cvTemplate.findById.useQuery(
@@ -69,16 +82,29 @@ export const DialogSelectModel = ({
 		[unlockedQuery.data],
 	);
 
+	// Dernière couleur posée automatiquement (défaut du modèle) : si la couleur du formulaire
+	// en diffère, l'utilisateur l'a choisie lui-même et on ne l'écrase pas au changement de modèle.
+	const autoColorName = useRef<string | undefined>(undefined);
+	useEffect(() => {
+		if (visible) {
+			autoColorName.current = getValues(FieldNameLayoutGeneral.primaryColor)?.name;
+		}
+	}, [visible, getValues]);
+
 	useEffect(() => {
 		if (dataTemplate) {
 			setModelSelect(dataTemplate as TemplateCv);
 			const defaultStyles = templateDefaultStylesSchema.parse(dataTemplate.defaultStyles);
-			setValue(FieldNameLayoutGeneral.primaryColor, {
-				name: defaultStyles.primaryColor.name,
-				primary: defaultStyles.primaryColor.primary,
-			});
+			const current = getValues(FieldNameLayoutGeneral.primaryColor);
+			if (!current || current.name === autoColorName.current) {
+				setValue(FieldNameLayoutGeneral.primaryColor, {
+					name: defaultStyles.primaryColor.name,
+					primary: defaultStyles.primaryColor.primary,
+				});
+				autoColorName.current = defaultStyles.primaryColor.name;
+			}
 		}
-	}, [dataTemplate, setModelSelect, setValue]);
+	}, [dataTemplate, setModelSelect, setValue, getValues]);
 
 	const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
 		const file = e.target.files?.[0];
@@ -119,7 +145,7 @@ export const DialogSelectModel = ({
 		return (
 			<button
 				type="button"
-				className="group w-full h-66 py-3 relative rounded-lg flex flex-col gap-2 items-center"
+				className="group w-full h-66 py-3 relative flex flex-col gap-2 items-center"
 				onClick={() => !importing && setIdModele(model.id)}
 				disabled={importing}
 			>
@@ -131,14 +157,8 @@ export const DialogSelectModel = ({
 						size="sm"
 					/>
 				</div>
-				<label
-					htmlFor={model.id}
-					className="absolute bottom-3 left-0 w-full text-center font-semibold"
-				>
-					{model.name}
-				</label>
 				<div
-					className="h-60 w-44 flex justify-center cursor-pointer rounded-lg shadow-md"
+					className="h-60 w-44 flex justify-center cursor-pointer shadow-md"
 					style={{
 						backgroundImage: `url(/assets/img/${model.name}.png)`,
 						backgroundSize: "cover",
@@ -147,15 +167,23 @@ export const DialogSelectModel = ({
 						border: selected ? "solid 2px var(--primary-color)" : "solid 2px transparent",
 					}}
 				></div>
+				<span className="pointer-events-none absolute bottom-3 left-1/2 w-44 -translate-x-1/2 truncate bg-black/65 py-1 text-center text-sm font-semibold text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+					{model.name}
+				</span>
 			</button>
 		);
 	};
+
+	const filteredModeles = useMemo(
+		() => modeles.filter((m) => m.styleCategory === styleFilter),
+		[modeles, styleFilter],
+	);
 
 	const showNewCv = draftOption === "Nouveau CV" || !draft;
 
 	return (
 		<Dialog
-			style={{ minWidth: "1200px", maxWidth: "85vw" }}
+			style={{ width: "1200px", maxWidth: "96vw" }}
 			visible={visible}
 			onHide={onHide}
 			className="dialog-select-model"
@@ -172,80 +200,96 @@ export const DialogSelectModel = ({
 					onChange={onFileChange}
 				/>
 				{draft ? (
-					<div className="w-full flex flex-col justify-center items-center gap-2">
-						<p className="text-center font-semibold">
+					<div className="w-full flex flex-col md:flex-row justify-center items-center gap-2 md:gap-4">
+						<p className="m-0 text-center font-semibold">
 							Vous avez un CV en cours. Voulez-vous le reprendre ?
 						</p>
-						<div className="w-full">
-							<SelectButton
-								value={draftOption}
-								onChange={(e) => setDraftOption(e.value)}
-								options={options}
-								disabled={importing}
-							/>
-						</div>
+						<SelectButton
+							value={draftOption}
+							onChange={(e) => setDraftOption(e.value)}
+							options={options}
+							disabled={importing}
+						/>
 					</div>
 				) : null}
-				{profile && showNewCv && (
-					<div className="w-full flex justify-center items-center gap-2">
-						<p>Voulez-vous charger les données de votre profil ?</p>
-						<SelectButton
-							value={withProfileValue}
-							onChange={(e) => setWithProfileValue(!!e.value)}
-							optionLabel="label"
-							optionValue="value"
-							options={optionsProfile}
-							disabled={importing}
-						/>
-					</div>
-				)}
-				{showNewCv && !withProfileValue && (
-					<div className="w-full flex flex-col items-center gap-2 rounded-lg border border-dashed border-zinc-300 px-4 py-3 dark:border-zinc-600">
-						<p className="m-0 text-center font-semibold">Ou importer un CV existant (PDF)</p>
-						<p className="m-0 text-center text-xs text-zinc-500 dark:text-zinc-400">
-							Choisissez un modèle ci-dessous, puis importez.
-						</p>
-						<Button
-							type="button"
-							outlined={!importing}
-							icon={importing ? "pi pi-spin pi-spinner" : "pi pi-upload"}
-							label={importing ? "Import en cours…" : "Importer un CV"}
-							disabled={importing}
-							onClick={() => {
-								if (!modelSelect) {
-									onImportWithoutModel?.();
-									return;
-								}
-								fileInputRef.current?.click();
-							}}
-							className="!text-zinc-700 dark:!text-zinc-200 !border-zinc-300 dark:!border-zinc-600"
-						/>
-					</div>
-				)}
 				{showNewCv ? (
 					<>
-						<p className="-mb-2 text-center font-semibold">
-							Sélectionner une couleur pour votre CV
-						</p>
-						<div className="w-full flex justify-center gap-2">
-							{colors && colors.length > 0
-								? colors.map((color: Color, index) => {
-										return (
-											<RadioColorRhf
-												index={index}
-												general={true}
-												className="col"
-												key={color.name}
-												name={FieldNameLayoutGeneral.primaryColor}
-												color={`--${color.name}${color.primary}`}
-												value={color}
-											/>
-										);
-									})
-								: null}
+						<div
+							className={`grid grid-cols-1 gap-3 ${profile ? "md:grid-cols-3" : "md:grid-cols-2"}`}
+						>
+							{profile && (
+								<div className={OPTION_CELL_CLASS}>
+									<p className="m-0 font-semibold">Données de votre profil</p>
+									<SelectButton
+										value={withProfileValue}
+										onChange={(e) => setWithProfileValue(!!e.value)}
+										optionLabel="label"
+										optionValue="value"
+										options={optionsProfile}
+										disabled={importing}
+									/>
+								</div>
+							)}
+							{!withProfileValue && (
+								<div className={OPTION_CELL_CLASS}>
+									<p className="m-0 font-semibold">Importer un CV existant (PDF)</p>
+									<Button
+										type="button"
+										outlined={!importing}
+										icon={importing ? "pi pi-spin pi-spinner" : "pi pi-upload"}
+										label={importing ? "Import en cours…" : "Importer un CV"}
+										disabled={importing}
+										onClick={() => {
+											if (!modelSelect) {
+												onImportWithoutModel?.();
+												return;
+											}
+											fileInputRef.current?.click();
+										}}
+										className="!text-zinc-700 dark:!text-zinc-200 !border-zinc-300 dark:!border-zinc-600"
+									/>
+								</div>
+							)}
+							<div className={OPTION_CELL_CLASS}>
+								<p className="m-0 font-semibold">Couleur de votre CV</p>
+								<div className="flex flex-wrap justify-center gap-2">
+									{colors && colors.length > 0
+										? colors.map((color: Color, index) => {
+												return (
+													<RadioColorRhf
+														index={index}
+														general={true}
+														swatchSize="sm"
+														className="col"
+														key={color.name}
+														name={FieldNameLayoutGeneral.primaryColor}
+														color={`--${color.name}${color.primary}`}
+														value={color}
+													/>
+												);
+											})
+										: null}
+								</div>
+							</div>
 						</div>
-						<p className="text-center font-semibold">Choisissez un modèle pour votre CV :</p>
-						<Carousel value={modeles} numScroll={1} numVisible={5} itemTemplate={itemTemplate} />
+						<div className="flex flex-wrap items-center justify-between gap-2">
+							<p className="m-0 font-semibold">Choisissez un modèle pour votre CV :</p>
+							<SelectButton
+								value={styleFilter}
+								onChange={(e) => e.value && setStyleFilter(e.value)}
+								options={TEMPLATE_STYLE_OPTIONS}
+								allowEmpty={false}
+								pt={{ button: { className: "!px-2 !py-1 !text-xs" } }}
+							/>
+						</div>
+						<Carousel
+							value={filteredModeles}
+							numScroll={1}
+							numVisible={5}
+							showIndicators={false}
+							responsiveOptions={CAROUSEL_RESPONSIVE}
+							itemTemplate={itemTemplate}
+						/>
 					</>
 				) : null}
 			</div>

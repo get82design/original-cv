@@ -68,9 +68,10 @@ export const DialogCvTips = ({ visible, onHide }: DialogCvTipsProps) => {
 			header="Quelques tips"
 			style={{ width: "840px", maxWidth: "96vw" }}
 			className="dialog-cv-tips"
+			contentClassName="!px-3 md:!px-6"
 			footer={footer}
 		>
-			<div className="flex flex-col gap-4 p-2 text-zinc-900 dark:text-zinc-100">
+			<div className="flex flex-col gap-3 p-0 md:gap-4 md:p-2 text-zinc-900 dark:text-zinc-100">
 				<p className="m-0 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
 					Guide de l’éditeur et repères pour un CV qui passe le premier filtre — disponible à tout
 					moment via le SpeedDial.
