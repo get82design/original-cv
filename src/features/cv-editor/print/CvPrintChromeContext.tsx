@@ -1,7 +1,7 @@
 import { createContext, type PropsWithChildren, useContext } from "react";
 
 type CvPrintChromeValue = {
-	/** Afficher CvSignature dans CvPageShell (export gratuit). */
+	/** Afficher CvSignature dans CvPageShell (export avec logo). */
 	showSignature: boolean;
 };
 

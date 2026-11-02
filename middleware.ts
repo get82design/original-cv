@@ -36,5 +36,14 @@ export default withAuth(
 );
 
 export const config = {
-	matcher: ["/", "/login", "/register", "/cv/:path*", "/modeles", "/admin/:path*"],
+	matcher: [
+		"/",
+		"/login",
+		"/register",
+		"/profile",
+		"/profile/:path*",
+		"/cv/:path*",
+		"/modeles",
+		"/admin/:path*",
+	],
 };

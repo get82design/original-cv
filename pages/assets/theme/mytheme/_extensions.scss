@@ -229,6 +229,31 @@ html.dark {
   height: 2rem;
 }
 
+// Menu d'actions des cards profil : déjà ouvert, sans le bouton « + » à cliquer.
+.mini-speeddial .p-speeddial-button {
+  display: none;
+}
+.mini-speeddial .p-speeddial-list {
+  display: flex !important;
+  pointer-events: auto;
+}
+.mini-speeddial .p-speeddial-item {
+  transform: scale(1) !important;
+  opacity: 1 !important;
+}
+// Visibilité : au survol de la card (appareils avec souris) ; toujours visible au tactile.
+// Pour l'afficher en permanence partout, supprimer ce bloc.
+@media (hover: hover) {
+  .group .mini-speeddial {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .group:hover .mini-speeddial,
+  .group .mini-speeddial:focus-within {
+    opacity: 1;
+  }
+}
+
 .gallery-mini { 
   container-type: inline-size; 
   position: relative;

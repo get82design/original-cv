@@ -1,17 +1,14 @@
-import { AppCard } from "@/components/card/AppCard";
-import { TitleAppTwo } from "@/components/title/TitleAppTwo";
-import type { ProfileSaveInput } from "@/services/schemas/profileSave.schema";
-import { trpc } from "@utils/trpc";
+import Link from "next/link";
 import { Button } from "primereact/button";
 import { ProgressSpinner } from "primereact/progressspinner";
 import { Toast } from "primereact/toast";
 import { useRef, useState } from "react";
-import { useFormContext } from "react-hook-form";
-import type { CV } from "../CompoPage";
-import { PreviewImage } from "./common/PreviewImage";
-import { mapCvToProfileFormValues } from "../mapCvToProfileFormValues";
-import Link from "next/link";
+import { AppCard } from "@/components/card/AppCard";
+import { TitleAppTwo } from "@/components/title/TitleAppTwo";
 import { useCvSlotCheckout } from "@/features/billing/useCvSlotCheckout";
+import type { CV } from "../CompoPage";
+import { recoverCvHref } from "../profileRoutes";
+import { PreviewImage } from "./common/PreviewImage";
 import { DialogBuyCvSlot } from "./DialogBuyCvSlot";
 
 /** Petits boutons ronds (~28 px) pour les actions au survol d’un CV. */
@@ -21,21 +18,11 @@ type ProfileCvsCardProps = {
 	cvs: CV[] | undefined;
 	isLoading: boolean;
 	isMd: boolean;
-	isSm: boolean;
 	onVisionner: (cv: CV) => void;
 };
 
-export const ProfileCvsCard = ({
-	cvs,
-	isLoading,
-	isMd,
-	isSm,
-	onVisionner,
-}: ProfileCvsCardProps) => {
+export const ProfileCvsCard = ({ cvs, isLoading, isMd, onVisionner }: ProfileCvsCardProps) => {
 	const toast = useRef<Toast>(null);
-	const utils = trpc.useUtils();
-	const { getValues, reset } = useFormContext<ProfileSaveInput & { id?: string }>();
-	const [loadingCvId, setLoadingCvId] = useState<string | null>(null);
 	const [buyOpen, setBuyOpen] = useState(false);
 	const cvSlotCheckout = useCvSlotCheckout(
 		(detail) =>
@@ -60,57 +47,6 @@ export const ProfileCvsCard = ({
 	const limit = cvSlotCheckout.cvLimit;
 	const freeSlots = limit != null && used != null ? Math.max(0, limit - used) : 0;
 
-	const recoverFromCv = async (cvId: string) => {
-		setLoadingCvId(cvId);
-		try {
-			const cv = await utils.cv.byId.fetch({ id: cvId });
-			if (!cv) {
-				throw new Error("CV introuvable");
-			}
-			const current = getValues();
-			const mapped = mapCvToProfileFormValues(cv);
-			reset(
-				{
-					...mapped,
-					...(current.id != null ? { id: current.id } : {}),
-					...(mapped.description != null
-						? {
-								description: {
-									description: mapped.description.description,
-									...(current.description?.id != null ? { id: current.description.id } : {}),
-								},
-							}
-						: { description: null }),
-					...(mapped.philosophy != null
-						? {
-								philosophy: {
-									citation: mapped.philosophy.citation,
-									author: mapped.philosophy.author ?? null,
-									...(current.philosophy?.id != null ? { id: current.philosophy.id } : {}),
-								},
-							}
-						: { philosophy: null }),
-				},
-				{ keepDefaultValues: false },
-			);
-			toast.current?.show({
-				severity: "success",
-				summary: "Données récupérées",
-				detail: "Le formulaire profil a été rempli avec ce CV. Pensez à enregistrer.",
-				life: 4500,
-			});
-		} catch (err) {
-			toast.current?.show({
-				severity: "error",
-				summary: "Récupération impossible",
-				detail: err instanceof Error ? err.message : "Une erreur est survenue.",
-				life: 5000,
-			});
-		} finally {
-			setLoadingCvId(null);
-		}
-	};
-
 	return (
 		<>
 			<Toast ref={toast} position="top-center" />
@@ -119,7 +55,7 @@ export const ProfileCvsCard = ({
 				onHide={() => setBuyOpen(false)}
 				slot={cvSlotCheckout.slot}
 			/>
-			<AppCard className={"min-h-full flex flex-col gap-4"}>
+			<AppCard className="flex flex-col gap-4">
 				<div className="flex items-center justify-between gap-3">
 					<TitleAppTwo firstPart={"Vos"} secondPart={"CVs"} size={"text-2xl"} withSpace />
 					{used != null && limit != null && (
@@ -140,56 +76,51 @@ export const ProfileCvsCard = ({
 					/>
 				) : (
 					<>
-						<div className="flex w-full flex-col items-center gap-4">
+						<div className="grid w-full grid-cols-2 gap-4">
 							{cvs?.map((cv) => {
-								const busy = loadingCvId === cv.id;
 								return (
 									<PreviewImage
 										key={cv?.id}
-										width={!isMd ? "w-full p-2" : "w-2/3"}
+										width="w-full"
 										cv={cv}
 										actionPosition="top-right"
 										alwaysShowAction={!isMd}
 										action={
 											<>
-												{isMd && (
+												<Button
+													type="button"
+													icon="pi pi-eye"
+													rounded
+													className={ICON_BUTTON_CLASS}
+													aria-label="Visionner le CV"
+													tooltip="Visionner"
+													tooltipOptions={{ position: "bottom" }}
+													onClick={() => onVisionner(cv)}
+												/>
+												<Link href={`/cv/${cv?.id}`} aria-label="Modifier le CV">
 													<Button
-														icon="pi pi-eye"
+														type="button"
+														icon="pi pi-pencil"
 														rounded
 														className={ICON_BUTTON_CLASS}
-														aria-label="Visionner le CV"
-														tooltip="Visionner"
+														tooltip="Modifier"
 														tooltipOptions={{ position: "bottom" }}
-														onClick={() => onVisionner(cv)}
 													/>
-												)}
-												{isMd && (
-													<Link href={`/cv/${cv?.id}`} aria-label="Modifier le CV">
+												</Link>
+												{cv.id && (
+													<Link
+														href={recoverCvHref(cv.id)}
+														aria-label="Récupérer les données du CV"
+													>
 														<Button
 															type="button"
-															icon="pi pi-pencil"
+															icon="pi pi-file-import"
 															rounded
 															className={ICON_BUTTON_CLASS}
-															tooltip="Modifier"
+															tooltip="Récupérer les données du CV"
 															tooltipOptions={{ position: "bottom" }}
 														/>
 													</Link>
-												)}
-												{isSm && (
-													<Button
-														icon="pi pi-file-import"
-														rounded
-														className={ICON_BUTTON_CLASS}
-														aria-label="Récupérer les données du CV"
-														tooltip="Récupérer les données du CV"
-														tooltipOptions={{ position: "bottom" }}
-														loading={busy}
-														disabled={loadingCvId != null}
-														onClick={(e) => {
-															e.preventDefault();
-															if (cv.id) void recoverFromCv(cv.id);
-														}}
-													/>
 												)}
 											</>
 										}

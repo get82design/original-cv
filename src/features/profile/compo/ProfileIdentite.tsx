@@ -71,14 +71,14 @@ export const ProfileIdentite = ({ cvs }: { cvs: CV[] }) => {
 					cvs={cvs}
 				/>
 			)}
-			<AppCard className="flex justify-between gap-4 relative group">
+			<AppCard className="flex justify-between gap-4 relative group max-md:flex-col max-md:items-stretch">
 				<div className="opacity-30 absolute top-2 left-3">
 					<TitleAppTwo firstPart={"Votre"} secondPart={"Profil"} size={"text-2xl"} withSpace />
 				</div>
-				<div className="w-2/5 px-8 pt-8 pb-4 flex justify-center rounded-md">
+				<div className="w-2/5 px-8 pt-8 pb-4 flex justify-center rounded-md max-md:w-full max-md:px-0">
 					<PhotoField name="photo" stylePhoto="circle" size={130} className="mt-2" />
 				</div>
-				<div className="w-3/5 text-left flex flex-col gap-6">
+				<div className="w-3/5 text-left flex flex-col gap-6 max-md:w-full">
 					<div
 						style={{
 							display: edit ? "none" : "flex",
@@ -92,7 +92,7 @@ export const ProfileIdentite = ({ cvs }: { cvs: CV[] }) => {
 						/>
 					</div>
 					<div
-						className="gap-2"
+						className="gap-2 max-md:flex-col"
 						style={{
 							display: edit ? "flex" : "none",
 							marginBottom: "-4px",
@@ -100,7 +100,7 @@ export const ProfileIdentite = ({ cvs }: { cvs: CV[] }) => {
 						}}
 					>
 						<InputTextProfile
-							className="w-1/2"
+							className="w-1/2 max-md:w-full"
 							placeholder="Prenom"
 							name={"firstName"}
 							fontSize={"24px"}
@@ -109,7 +109,7 @@ export const ProfileIdentite = ({ cvs }: { cvs: CV[] }) => {
 							disabled={!edit}
 						/>
 						<InputTextProfile
-							className="w-1/2"
+							className="w-1/2 max-md:w-full"
 							placeholder="Nom"
 							name={"lastName"}
 							fontSize={"24px"}

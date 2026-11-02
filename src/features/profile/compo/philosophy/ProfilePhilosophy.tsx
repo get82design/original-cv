@@ -1,16 +1,16 @@
+import { trpc } from "@utils/trpc";
+import type { MenuItem } from "primereact/menuitem";
+import { SpeedDial } from "primereact/speeddial";
+import { Tooltip } from "primereact/tooltip";
+import { useEffect, useRef, useState } from "react";
+import { useFormContext } from "react-hook-form";
+import { MdFormatQuote } from "react-icons/md";
 import { AppCard } from "@/components/card/AppCard";
 import { TitleAppTwo } from "@/components/title/TitleAppTwo";
-import { MdFormatQuote } from "react-icons/md";
-import { TextareaProfile } from "../../input/TextareaProfile";
-import { InputTextProfile } from "../../input/InputTextProfile";
-import { Tooltip } from "primereact/tooltip";
-import { SpeedDial } from "primereact/speeddial";
-import { useRef, useState, useEffect } from "react";
-import { useFormContext } from "react-hook-form";
-import type { MenuItem } from "primereact/menuitem";
 import type { CV } from "../../CompoPage";
+import { InputTextProfile } from "../../input/InputTextProfile";
+import { TextareaProfile } from "../../input/TextareaProfile";
 import { DialogSelectCv } from "../common/DialogSelectCv";
-import { trpc } from "@utils/trpc";
 
 export const ProfilePhilosophy = ({ cvs }: { cvs: CV[] }) => {
 	const refPhilosophie = useRef<SpeedDial>(null);
@@ -51,7 +51,7 @@ export const ProfilePhilosophy = ({ cvs }: { cvs: CV[] }) => {
 					cvs={cvs}
 				/>
 			)}
-			<AppCard className="relative group">
+			<AppCard className="relative group max-md:px-2">
 				<div className="opacity-30 absolute top-2 left-3">
 					<TitleAppTwo firstPart={"Votre"} secondPart={"Philosophie"} size={"text-2xl"} withSpace />
 				</div>
@@ -61,11 +61,11 @@ export const ProfilePhilosophy = ({ cvs }: { cvs: CV[] }) => {
 					>
 						{watchPhilosophie?.citation && (
 							<MdFormatQuote
-								className="absolute top-0 left-12"
+								className="absolute top-0 left-12 max-md:left-0"
 								style={{ width: "40px", height: "40px", opacity: "0.5" }}
 							/>
 						)}
-						<div style={{ width: "60%" }}>
+						<div className="w-full md:w-3/5">
 							<TextareaProfile
 								name={"philosophy.citation"}
 								fontSize={watchPhilosophie?.citation ? "18px" : "16px"}

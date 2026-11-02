@@ -1,8 +1,9 @@
-import { Dialog } from "primereact/dialog";
-import { Button } from "primereact/button";
-import { useState } from "react";
 import { trpc } from "@utils/trpc";
+import { Button } from "primereact/button";
+import { Dialog } from "primereact/dialog";
+import { useState } from "react";
 import type { BillableAiFeature } from "@/services/ai/aiBillingService";
+import { formatCredits } from "@/utils/creditLabels";
 
 export type AiActionId = "rewrite-section" | "review-cv" | "cover-letter" | "match-job";
 
@@ -46,10 +47,10 @@ const AI_ACTIONS: AiAction[] = [
 function formatCreditPrice(costFree: number | null, costPaid: number | null) {
 	const parts: string[] = [];
 	if (costFree != null) {
-		parts.push(`${costFree} crédit${costFree > 1 ? "s" : ""} gratuit${costFree > 1 ? "s" : ""}`);
+		parts.push(formatCredits("free", costFree));
 	}
 	if (costPaid != null) {
-		parts.push(`${costPaid} crédit${costPaid > 1 ? "s" : ""} payant${costPaid > 1 ? "s" : ""}`);
+		parts.push(formatCredits("paid", costPaid));
 	}
 	if (parts.length === 0) return null;
 	return parts.join(" · ");
@@ -112,7 +113,7 @@ export const DialogAssistantIa = ({ visible, onHide, onSelectAction }: DialogAss
 		>
 			<div className="flex flex-col gap-4 p-2 text-zinc-900 dark:text-zinc-100">
 				<p className="m-0 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-					Choisis une action pour améliorer ton CV. Tu pourras choisir crédits gratuits ou payants à
+					Choisis une action pour améliorer ton CV. Tu pourras choisir tes Minis ou tes Originals à
 					l’étape suivante.
 				</p>
 

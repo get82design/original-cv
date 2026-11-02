@@ -55,6 +55,7 @@ export const FormProfile = ({ children }: PropsWithChildren) => {
 	const { data: myProfile } = trpc.profile.completeMe.useQuery();
 	// const {mutate: createProfile} = trpc.profile.create.useMutation()
 	// const {mutate: updateProfile} = trpc.profile.update.useMutation()
+	const utils = trpc.useUtils();
 	const { mutate: saveProfile } = trpc.profile.save.useMutation();
 
 	// const methods = useForm<Profile>({
@@ -263,6 +264,7 @@ export const FormProfile = ({ children }: PropsWithChildren) => {
 		saveProfile(payload, {
 			onSuccess: (saved) => {
 				if (saved) reset(mapProfileToSaveInput(saved));
+				void utils.profile.avatar.invalidate();
 				toast.current?.show({
 					severity: "success",
 					summary: "Succès",

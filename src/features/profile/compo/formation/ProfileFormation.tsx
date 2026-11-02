@@ -1,21 +1,20 @@
-import { AppCard } from "@/components/card/AppCard";
-import { TitleAppTwo } from "@/components/title/TitleAppTwo";
-import type { ProfileSaveInput } from "@/services/schemas/profileSave.schema";
+import { trpc } from "@utils/trpc";
+import type { ListItem } from "@utils/type";
 import { Checkbox } from "primereact/checkbox";
 import type { MenuItem } from "primereact/menuitem";
 import { SpeedDial } from "primereact/speeddial";
 import { Tooltip } from "primereact/tooltip";
 import { useRef, useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
-import { TextareaProfile } from "../../input/TextareaProfile";
-import { PeriodeProfile } from "../../input/PeriodeProfile";
-import { MiniFooterMultiFunc } from "../footer/MiniFooterMultiFunc";
-import type { ListItem } from "@utils/type";
-import type { FormationInput } from "@/services/schemas/profileSave.schema";
 import { v4 as uuid } from "uuid";
-import { trpc } from "@utils/trpc";
-import { DialogSelectCv } from "../common/DialogSelectCv";
+import { AppCard } from "@/components/card/AppCard";
+import { TitleAppTwo } from "@/components/title/TitleAppTwo";
+import type { FormationInput, ProfileSaveInput } from "@/services/schemas/profileSave.schema";
 import type { CV } from "../../CompoPage";
+import { PeriodeProfile } from "../../input/PeriodeProfile";
+import { TextareaProfile } from "../../input/TextareaProfile";
+import { DialogSelectCv } from "../common/DialogSelectCv";
+import { MiniFooterMultiFunc } from "../footer/MiniFooterMultiFunc";
 import { DialogSelectFormation } from "./DialogSelectFormation";
 
 function createEmptyFormation(opts?: { order?: number }): ListItem<FormationInput> {
@@ -131,8 +130,8 @@ export function ProfileFormation({ cvs }: { cvs: CV[] }) {
 					{fields.map((field, idx: number) => {
 						return (
 							<div className="w-full flex flex-col gap-0" key={field.clientKey}>
-								<div className="w-full flex gap-2 justify-between items-start">
-									<div className="flex flex-col gap-0">
+								<div className="w-full flex gap-2 justify-between items-start max-md:flex-col max-md:gap-0 max-md:[&_textarea]:text-left! max-md:[&_input]:text-left!">
+									<div className="flex min-w-0 flex-1 flex-col gap-0 max-md:w-full">
 										<div className="flex gap-1 items-center">
 											{openDelete && (
 												<Checkbox
@@ -159,6 +158,7 @@ export function ProfileFormation({ cvs }: { cvs: CV[] }) {
 										/>
 									</div>
 									<PeriodeProfile
+										className="shrink-0 md:w-48 max-md:w-full"
 										startName={`formations.${idx}.content.start`}
 										endName={`formations.${idx}.content.end`}
 										fontSize={"14px"}

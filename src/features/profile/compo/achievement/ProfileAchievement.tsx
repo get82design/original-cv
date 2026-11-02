@@ -1,6 +1,4 @@
-import { AppCard } from "@/components/card/AppCard";
-import { TitleAppTwo } from "@/components/title/TitleAppTwo";
-import type { AchievementInput, ProfileSaveInput } from "@/services/schemas/profileSave.schema";
+import { trpc } from "@utils/trpc";
 import type { ListItem } from "@utils/type";
 import { Checkbox } from "primereact/checkbox";
 import type { MenuItem } from "primereact/menuitem";
@@ -9,13 +7,15 @@ import { Tooltip } from "primereact/tooltip";
 import { useRef, useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { v4 as uuid } from "uuid";
-import { TextareaProfile } from "../../input/TextareaProfile";
-import { MiniFooterMultiFunc } from "../footer/MiniFooterMultiFunc";
-import { InputTextProfile } from "../../input/InputTextProfile";
-import { trpc } from "@utils/trpc";
-import { DialogSelectCv } from "../common/DialogSelectCv";
-import { DialogSelectAchievement } from "./DialogSelectAchievement";
+import { AppCard } from "@/components/card/AppCard";
+import { TitleAppTwo } from "@/components/title/TitleAppTwo";
+import type { AchievementInput, ProfileSaveInput } from "@/services/schemas/profileSave.schema";
 import type { CV } from "../../CompoPage";
+import { InputTextProfile } from "../../input/InputTextProfile";
+import { TextareaProfile } from "../../input/TextareaProfile";
+import { DialogSelectCv } from "../common/DialogSelectCv";
+import { MiniFooterMultiFunc } from "../footer/MiniFooterMultiFunc";
+import { DialogSelectAchievement } from "./DialogSelectAchievement";
 
 export function createEmptyAchievement(opts?: { order?: number }): ListItem<AchievementInput> {
 	return {
@@ -130,8 +130,11 @@ export const ProfileAchievement = ({ cvs }: { cvs: CV[] }) => {
 				<div className="mt-10 flex flex-col gap-4">
 					{fields.map((field, idx: number) => {
 						return (
-							<div className="flex gap-4 justify-between items-start" key={field.clientKey}>
-								<div className="w-3/4 flex flex-col gap-0">
+							<div
+								className="flex gap-4 justify-between items-start max-md:flex-col max-md:gap-0 max-md:[&_textarea]:text-left! max-md:[&_input]:text-left!"
+								key={field.clientKey}
+							>
+								<div className="w-3/4 flex flex-col gap-0 max-md:w-full">
 									<div className="w-full flex gap-2">
 										{openDelete && (
 											<Checkbox
@@ -157,7 +160,7 @@ export const ProfileAchievement = ({ cvs }: { cvs: CV[] }) => {
 										/>
 									</div>
 								</div>
-								<div className="w-1/4 flex flex-col gap-0 items-end">
+								<div className="w-1/4 flex flex-col gap-0 items-end max-md:w-full max-md:items-stretch">
 									<InputTextProfile
 										name={`achievements.${idx}.content.technology`}
 										fontSize={"14px"}

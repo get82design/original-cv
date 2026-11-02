@@ -10,7 +10,7 @@ pages/                    # Pages Router — route + Head, peu de logique
 src/features/
   home/                   # Landing
   auth/                   # Login / register UI
-  profile/                # Vivier Profile* (FormProfile)
+  profile/                # Dashboard `/profile` (compo/dashboard) + vivier Profile* sur `/profile/informations` (FormProfile)
   cv-editor/              # Éditeur A4 (voir cv-editor.md)
   models-list/            # Catalogue templates
   admin/                  # Back-office (ADMIN only)
@@ -65,7 +65,7 @@ Réutiliser un input existant avant d’en créer un nouveau.
 
 | Domaine | Entrée | Notes |
 |---------|--------|--------|
-| Profile | `features/profile` (`FormProfile`, `compo/*`) | Données `Profile*` — **pas** le CV édité |
+| Profile | `features/profile` (`ProfilePage` = dashboard ; `ProfileInformationsPage` + `FormProfile` = vivier ; `compo/*`) | Données `Profile*` — **pas** le CV édité. Dashboard : `trpc.dashboard.summary` (soldes, complétude, prochaine étape, activité). Récupérer un CV : `/profile/informations?recoverCv=<id>` |
 | CV editor | `features/cv-editor` | Voir `cv-editor.md` |
 | Templates | `features/models-list` | Catalogue / preview ; unlock via tRPC (crédits) ou Checkout Stripe (`useTemplateUnlockCheckout`) |
 | Auth | `features/auth` + pages `login` / `register` / reset | NextAuth session |

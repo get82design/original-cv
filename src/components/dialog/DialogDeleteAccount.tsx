@@ -1,5 +1,5 @@
-import { Dialog } from "primereact/dialog";
 import { Button } from "primereact/button";
+import { Dialog } from "primereact/dialog";
 import { InputText } from "primereact/inputtext";
 import { useEffect, useState } from "react";
 import {
@@ -72,8 +72,8 @@ export const DialogDeleteAccount = ({
 			<div className="flex flex-col gap-3 p-1 text-zinc-900 dark:text-zinc-100">
 				<p className="m-0 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
 					Votre compte sera désactivé immédiatement, puis <strong>supprimé définitivement</strong>{" "}
-					après {ACCOUNT_GRACE_DAYS} jours : profil, CV, crédits et modèles débloqués seront
-					effacés. Pour annuler, il suffit de vous reconnecter avant cette échéance. Les
+					après {ACCOUNT_GRACE_DAYS} jours : profil, CV, Originals, Minis et modèles débloqués
+					seront effacés. Pour annuler, il suffit de vous reconnecter avant cette échéance. Les
 					statistiques anonymisées peuvent être conservées.
 				</p>
 				<label className="flex flex-col gap-1" htmlFor="delete-account-confirm">

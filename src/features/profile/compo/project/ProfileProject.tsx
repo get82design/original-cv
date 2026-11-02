@@ -1,21 +1,21 @@
-import { AppCard } from "@/components/card/AppCard";
-import { TitleAppTwo } from "@/components/title/TitleAppTwo";
+import { trpc } from "@utils/trpc";
+import type { ListItem } from "@utils/type";
+import { Checkbox } from "primereact/checkbox";
 import type { MenuItem } from "primereact/menuitem";
 import { SpeedDial } from "primereact/speeddial";
 import { Tooltip } from "primereact/tooltip";
 import { useRef, useState } from "react";
-import { MiniFooterMultiFunc } from "../footer/MiniFooterMultiFunc";
 import { useFieldArray, useFormContext } from "react-hook-form";
+import { v4 as uuid } from "uuid";
+import { AppCard } from "@/components/card/AppCard";
+import { TitleAppTwo } from "@/components/title/TitleAppTwo";
 import type { ProfileSaveInput, ProjectInput } from "@/services/schemas/profileSave.schema";
-import { TextareaProfile } from "../../input/TextareaProfile";
+import type { CV } from "../../CompoPage";
 import { InputTextProfile } from "../../input/InputTextProfile";
 import { PeriodeProfile } from "../../input/PeriodeProfile";
-import { Checkbox } from "primereact/checkbox";
-import type { ListItem } from "@utils/type";
-import { v4 as uuid } from "uuid";
-import type { CV } from "../../CompoPage";
+import { TextareaProfile } from "../../input/TextareaProfile";
 import { DialogSelectCv } from "../common/DialogSelectCv";
-import { trpc } from "@utils/trpc";
+import { MiniFooterMultiFunc } from "../footer/MiniFooterMultiFunc";
 import { DialogSelectProject } from "./DialogSelectProject";
 
 export function createEmptyProject(opts?: { order?: number }): ListItem<ProjectInput> {
@@ -143,39 +143,41 @@ export const ProfileProject = ({ cvs }: { cvs: CV[] }) => {
 					{fields.map((field, idx: number) => {
 						return (
 							<div className="w-full flex flex-col gap-0" key={field.clientKey}>
-								<div className="flex gap-1 items-start">
+								<div className="flex gap-1 items-start max-md:flex-col max-md:[&_textarea]:text-left! max-md:[&_input]:text-left!">
 									{openDelete && (
 										<Checkbox
 											checked={toDelete.has(field.clientKey)}
 											onChange={() => toggle(field.clientKey)}
 										/>
 									)}
-									<TextareaProfile
-										placeholder="Nom du projet"
-										name={`projects.${idx}.content.title`}
-										fontSize={"16px"}
-										weight={700}
-										textAlign="justify"
-									/>
-									<div className="flex flex-col gap-1 items-end">
-										<PeriodeProfile
-											startName={`projects.${idx}.content.start`}
-											endName={`projects.${idx}.content.end`}
-											fontSize={"14px"}
-											fontWeight={300}
-											textAlign={"right"}
+									<div className="flex min-w-0 flex-1 flex-col gap-0 max-md:contents">
+										<TextareaProfile
+											className="max-md:order-1"
+											placeholder="Nom du projet"
+											name={`projects.${idx}.content.title`}
+											fontSize={"16px"}
+											weight={700}
+											textAlign="justify"
 										/>
-										<div className="-mt-2">
+										<div className="-mt-2 max-md:order-3 max-md:mt-0">
 											<InputTextProfile
 												placeholder="Lieu"
 												name={`projects.${idx}.content.location`}
 												fontSize={"14px"}
 												weight={500}
-												textAlign="right"
+												textAlign="left"
 												textColor={"text-black dark:text-white"}
 											/>
 										</div>
 									</div>
+									<PeriodeProfile
+										className="shrink-0 md:w-48 max-md:order-2"
+										startName={`projects.${idx}.content.start`}
+										endName={`projects.${idx}.content.end`}
+										fontSize={"14px"}
+										fontWeight={300}
+										textAlign={"right"}
+									/>
 								</div>
 								<div className="w-full flex flex-col gap-0 mt-1">
 									<TextareaProfile

@@ -6,7 +6,7 @@ export type PendingDownloadKind = "free" | "paid";
 interface DialogRecentDownloadWarnProps {
 	visible: boolean;
 	onHide: () => void;
-	/** free = crédit gratuit avec logo ; paid = crédit sans logo */
+	/** free = Mini, export avec logo ; paid = Original, export sans logo */
 	kind: PendingDownloadKind | null;
 	loading?: boolean;
 	onConfirm: () => void;
@@ -19,7 +19,7 @@ export const DialogRecentDownloadWarn = ({
 	loading = false,
 	onConfirm,
 }: DialogRecentDownloadWarnProps) => {
-	const costLabel = kind === "paid" ? "un crédit de téléchargement" : "un téléchargement gratuit";
+	const costLabel = kind === "paid" ? "un Original" : "un Mini";
 
 	const footer = (
 		<div className="flex flex-wrap justify-end gap-2">

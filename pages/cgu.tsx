@@ -27,7 +27,8 @@ export default function CguPage() {
 				<p>
 					Le contenu des CV et lettres générés ou saisis reste sous votre responsabilité. Les
 					téléchargements et certaines actions IA consomment des crédits selon les règles affichées
-					dans l’application. Les crédits ne sont pas remboursables sauf obligation légale.
+					dans l’application. Ces crédits, appelés Originals (payants) et Minis (offerts), ne sont
+					pas remboursables sauf obligation légale.
 				</p>
 				<p>
 					Si vous ajoutez une photo à votre CV, vous garantissez disposer des droits nécessaires sur

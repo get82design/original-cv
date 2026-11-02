@@ -3,6 +3,7 @@ import { Button } from "primereact/button";
 import { Dialog } from "primereact/dialog";
 import { useState } from "react";
 import { getClientErrorMessage } from "@/utils/clientError";
+import { formatCredits } from "@/utils/creditLabels";
 
 function formatPrice(cents: number) {
 	return new Intl.NumberFormat("fr-FR", {
@@ -33,7 +34,7 @@ export const DialogBuyCredits = ({ visible, onHide }: DialogBuyCreditsProps) => 
 		<Dialog
 			visible={visible}
 			onHide={onHide}
-			header="Acheter des crédits"
+			header="Acheter des Originals"
 			className="dialog-buy-credits"
 			style={{ width: "520px", maxWidth: "94vw" }}
 			closable={!checkoutMutation.isPending}
@@ -66,9 +67,9 @@ export const DialogBuyCredits = ({ visible, onHide }: DialogBuyCreditsProps) => 
 											</span>
 										</p>
 										<p className="m-0 mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-											{pack.downloadCredits} crédit{pack.downloadCredits > 1 ? "s" : ""} sans logo
+											{formatCredits("paid", pack.downloadCredits)} (sans logo)
 											{pack.freeDownloads > 0
-												? ` · ${pack.freeDownloads} export${pack.freeDownloads > 1 ? "s" : ""} avec logo`
+												? ` · ${formatCredits("free", pack.freeDownloads)} (avec logo)`
 												: ""}
 										</p>
 									</div>

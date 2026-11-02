@@ -3,7 +3,6 @@ import { aiRouter } from "./routers/ai.router";
 import { billingRouter } from "./routers/billing.router";
 import { colorRouter } from "./routers/color.router";
 import { competenceBaseRouter } from "./routers/competenceBase.router";
-import { guestRouter } from "./routers/guest.router";
 import { cvRouter } from "./routers/cv.router";
 import { cvAchievementRouter } from "./routers/cvAchievement.router";
 import { cvCertificationRouter } from "./routers/cvCertification.router";
@@ -35,6 +34,8 @@ import { cvTagRouter } from "./routers/cvTag.router";
 import { cvTagGroupRouter } from "./routers/cvTagGroup.router";
 import { cvTemplateRouter } from "./routers/cvTemplate.router";
 import { cvVolunteeringRouter } from "./routers/cvVolunteering.router";
+import { dashboardRouter } from "./routers/dashboard.router";
+import { guestRouter } from "./routers/guest.router";
 import { pdfRouter } from "./routers/pdf.router";
 import { profileRouter } from "./routers/profile.router";
 import { profileAchievementRouter } from "./routers/profileAchievement.router";
@@ -77,6 +78,7 @@ export const appRouter = router({
 	rome: romeRouter,
 	admin: adminRouter,
 	billing: billingRouter,
+	dashboard: dashboardRouter,
 	guest: guestRouter,
 	profile: profileRouter,
 	cv: cvRouter,

@@ -1,21 +1,21 @@
-import { AppCard } from "@/components/card/AppCard";
-import { TitleAppTwo } from "@/components/title/TitleAppTwo";
-import type { EducationInput, ProfileSaveInput } from "@/services/schemas/profileSave.schema";
+import { trpc } from "@utils/trpc";
 import type { ListItem } from "@utils/type";
+import { Checkbox } from "primereact/checkbox";
 import type { MenuItem } from "primereact/menuitem";
 import { SpeedDial } from "primereact/speeddial";
 import { Tooltip } from "primereact/tooltip";
 import { useRef, useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { v4 as uuid } from "uuid";
-import { TextareaProfile } from "../../input/TextareaProfile";
-import { InputTextProfile } from "../../input/InputTextProfile";
-import { MiniFooterMultiFunc } from "../footer/MiniFooterMultiFunc";
-import { Checkbox } from "primereact/checkbox";
-import { PeriodeProfile } from "../../input/PeriodeProfile";
+import { AppCard } from "@/components/card/AppCard";
+import { TitleAppTwo } from "@/components/title/TitleAppTwo";
+import type { EducationInput, ProfileSaveInput } from "@/services/schemas/profileSave.schema";
 import type { CV } from "../../CompoPage";
-import { trpc } from "@utils/trpc";
+import { InputTextProfile } from "../../input/InputTextProfile";
+import { PeriodeProfile } from "../../input/PeriodeProfile";
+import { TextareaProfile } from "../../input/TextareaProfile";
 import { DialogSelectCv } from "../common/DialogSelectCv";
+import { MiniFooterMultiFunc } from "../footer/MiniFooterMultiFunc";
 import { DialogSelectEducation } from "./DialogSelectEducation";
 
 function createEmptyEducation(opts?: { order?: number }): ListItem<EducationInput> {
@@ -132,22 +132,24 @@ export function ProfileEducation({ cvs }: { cvs: CV[] }) {
 					{fields.map((field, idx) => {
 						return (
 							<div className="w-full flex flex-col gap-0" key={field.clientKey}>
-								<div className="w-full flex justify-between items-center gap-6">
+								<div className="w-full flex justify-between items-center gap-6 max-md:grid max-md:grid-cols-2 max-md:items-start max-md:gap-x-3 max-md:gap-y-0">
 									{openDelete && (
 										<Checkbox
+											className="max-md:order-0 max-md:col-span-2"
 											checked={toDelete.has(field.clientKey)}
 											onChange={() => toggle(field.clientKey)}
 										/>
 									)}
-									<div className="w-3/4 flex flex-col gap-1">
+									<div className="w-3/4 flex flex-col gap-1 max-md:contents">
 										<TextareaProfile
+											className="max-md:order-1 max-md:col-span-2"
 											placeholder="Votre diplôme"
 											name={`educations.${idx}.content.title`}
 											fontSize={"18px"}
 											weight={700}
 											textAlign="left"
 										/>
-										<div className="-mt-2">
+										<div className="-mt-2 max-md:order-3 max-md:mt-0">
 											<InputTextProfile
 												placeholder="Etablissement"
 												name={`educations.${idx}.content.school`}
@@ -158,15 +160,16 @@ export function ProfileEducation({ cvs }: { cvs: CV[] }) {
 											/>
 										</div>
 									</div>
-									<div className="flex flex-col items-end gap-1">
+									<div className="flex flex-col items-end gap-1 max-md:contents">
 										<PeriodeProfile
+											className="max-md:order-2 max-md:col-span-2 max-md:[&_textarea]:text-left! max-md:[&_input]:text-left!"
 											startName={`educations.${idx}.content.start`}
 											endName={`educations.${idx}.content.end`}
 											fontSize={"14px"}
 											fontWeight={300}
 											textAlign={"right"}
 										/>
-										<div className="-mt-2">
+										<div className="-mt-2 max-md:order-4 max-md:mt-0 max-md:flex max-md:justify-end">
 											<InputTextProfile
 												placeholder="ville"
 												name={`educations.${idx}.content.city`}

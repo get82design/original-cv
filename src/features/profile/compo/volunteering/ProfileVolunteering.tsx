@@ -1,22 +1,21 @@
-import { AppCard } from "@/components/card/AppCard";
-import { TitleAppTwo } from "@/components/title/TitleAppTwo";
-import type { ProfileSaveInput } from "@/services/schemas/profileSave.schema";
+import { trpc } from "@utils/trpc";
+import type { ListItem } from "@utils/type";
+import { Checkbox } from "primereact/checkbox";
 import type { MenuItem } from "primereact/menuitem";
 import { SpeedDial } from "primereact/speeddial";
 import { Tooltip } from "primereact/tooltip";
 import { useRef, useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import { v4 as uuid } from "uuid";
-import type { ListItem } from "@utils/type";
-import type { VolunteeringInput } from "@/services/schemas/profileSave.schema";
-import { Checkbox } from "primereact/checkbox";
-import { TextareaProfile } from "../../input/TextareaProfile";
+import { AppCard } from "@/components/card/AppCard";
+import { TitleAppTwo } from "@/components/title/TitleAppTwo";
+import type { ProfileSaveInput, VolunteeringInput } from "@/services/schemas/profileSave.schema";
+import type { CV } from "../../CompoPage";
 import { InputTextProfile } from "../../input/InputTextProfile";
 import { PeriodeProfile } from "../../input/PeriodeProfile";
-import { MiniFooterMultiFunc } from "../footer/MiniFooterMultiFunc";
-import type { CV } from "../../CompoPage";
-import { trpc } from "@utils/trpc";
+import { TextareaProfile } from "../../input/TextareaProfile";
 import { DialogSelectCv } from "../common/DialogSelectCv";
+import { MiniFooterMultiFunc } from "../footer/MiniFooterMultiFunc";
 import { DialogSelectVolunteering } from "./DialogSelectVolunteering";
 
 export function createEmptyVolunteering(opts?: { order?: number }): ListItem<VolunteeringInput> {
@@ -142,22 +141,23 @@ export const ProfileVolunteering = ({ cvs }: { cvs: CV[] }) => {
 					{fields.map((field, idx: number) => {
 						return (
 							<div className="w-full flex flex-col gap-0" key={field.clientKey}>
-								<div className="flex gap-1 items-start justify-between">
+								<div className="flex gap-1 items-start justify-between max-md:flex-col max-md:gap-0 max-md:[&_textarea]:text-left! max-md:[&_input]:text-left!">
 									{openDelete && (
 										<Checkbox
 											checked={toDelete.has(field.clientKey)}
 											onChange={() => toggle(field.clientKey)}
 										/>
 									)}
-									<div className="w-3/4 flex flex-col gap-0">
+									<div className="flex min-w-0 flex-1 flex-col gap-0 max-md:contents">
 										<TextareaProfile
+											className="max-md:order-1"
 											placeholder="Action bénévole"
 											name={`volunteerings.${idx}.content.title`}
 											fontSize={"16px"}
 											weight={700}
 											textAlign="justify"
 										/>
-										<div className="-mt-2">
+										<div className="-mt-2 max-md:order-3 max-md:mt-0">
 											<InputTextProfile
 												placeholder="Organisation"
 												name={`volunteerings.${idx}.content.organisation`}
@@ -167,28 +167,27 @@ export const ProfileVolunteering = ({ cvs }: { cvs: CV[] }) => {
 												textColor={"text-black dark:text-white"}
 											/>
 										</div>
-									</div>
-									<div className="flex flex-col gap-0 items-end">
-										<PeriodeProfile
-											startName={`volunteerings.${idx}.content.start`}
-											endName={`volunteerings.${idx}.content.end`}
-											fontSize={"14px"}
-											fontWeight={300}
-											textAlign={"right"}
-										/>
-										<div className="-mt-2">
+										<div className="-mt-2 max-md:order-4 max-md:mt-0">
 											<InputTextProfile
 												placeholder="Lieu"
 												name={`volunteerings.${idx}.content.location`}
 												fontSize={"14px"}
 												weight={500}
-												textAlign="right"
+												textAlign="left"
 												textColor={"text-black dark:text-white"}
 											/>
 										</div>
 									</div>
+									<PeriodeProfile
+										className="shrink-0 md:w-48 max-md:order-2"
+										startName={`volunteerings.${idx}.content.start`}
+										endName={`volunteerings.${idx}.content.end`}
+										fontSize={"14px"}
+										fontWeight={300}
+										textAlign={"right"}
+									/>
 								</div>
-								<div className="mt-1">
+								<div className="mt-1 max-md:mt-0">
 									<TextareaProfile
 										placeholder="Description"
 										name={`volunteering.${idx}.content.description`}
@@ -248,15 +247,16 @@ function VolunteeringMissions({ volunteeringIndex }: { volunteeringIndex: number
 	return (
 		<>
 			{fields.map((field, j) => (
-				<div key={field.rhfId} className="flex justify-between">
-					<InputTextProfile
+				<div key={field.rhfId} className="flex justify-between items-start gap-2">
+					<TextareaProfile
 						name={`volunteerings.${volunteeringIndex}.content.missions.${j}.content.content`}
 						placeholder="Mission accomplie ?"
 						fontSize={"14px"}
 						weight={300}
-						textColor={"text-black dark:text-white"}
+						textAlign="justify"
+						leading={1}
 					/>
-					<button type="button" onClick={() => remove(j)}>
+					<button type="button" className="-mt-1.5" onClick={() => remove(j)}>
 						×
 					</button>
 				</div>

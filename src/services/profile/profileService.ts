@@ -50,6 +50,16 @@ export class ProfileService {
 		});
 	}
 
+	/** Photo seule du profil (avatar de la barre de navigation) : pas de profil = pas de photo. */
+	async getAvatar(userId: string) {
+		const profile = await prisma.profile.findUnique({
+			where: { userId },
+			select: { photo: true },
+		});
+		const photo = profile?.photo?.trim();
+		return { photo: photo ? photo : null };
+	}
+
 	// FIND COMPLETE PROFILE BY USER ID
 	async findCompleteByUserId(userId: string) {
 		return prisma.profile.findUnique({

@@ -1,14 +1,16 @@
-import { Button } from "primereact/button";
-import { useMediaQuery } from "../../../utils/useWindowWidth";
-import { DarkModeButton } from "./DarkModeButton";
-import { MdAccountCircle, MdDehaze } from "react-icons/md";
-import { signOut, useSession } from "next-auth/react";
+import { trpc } from "@utils/trpc";
+import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { signOut, useSession } from "next-auth/react";
+import { Button } from "primereact/button";
 import { Menu } from "primereact/menu";
 import type { MenuItem } from "primereact/menuitem";
 import { Sidebar } from "primereact/sidebar";
+import { useRef, useState } from "react";
+import { MdAccountCircle, MdDehaze } from "react-icons/md";
 import { SiteBrandLogo } from "@/components/brand/SiteBrandLogo";
+import { useMediaQuery } from "../../../utils/useWindowWidth";
+import { DarkModeButton } from "./DarkModeButton";
 
 const navLinkClass =
 	"text-black dark:text-white hover:text-primary dark:hover:text-primary-dark font-medium";
@@ -19,6 +21,10 @@ export const AppBar = () => {
 	const [visibleTop, setVisibleTop] = useState(false);
 	const { data: session, status } = useSession();
 	const isAdmin = session?.user?.role === "ADMIN";
+	const { data: avatar } = trpc.profile.avatar.useQuery(undefined, {
+		enabled: status === "authenticated",
+		staleTime: 5 * 60 * 1000,
+	});
 
 	const items: MenuItem[] = [
 		...(isAdmin
@@ -81,13 +87,25 @@ export const AppBar = () => {
 							<Button
 								text
 								id="profile-menu"
+								aria-label="Menu du compte"
 								onClick={(event) => menu.current?.toggle(event)}
 								className="px-1 py-1"
 							>
-								<MdAccountCircle
-									style={{ width: "28px", height: "28px" }}
-									className="cursor-pointer text-black dark:text-white"
-								/>
+								{avatar?.photo ? (
+									<Image
+										src={avatar.photo}
+										alt=""
+										width={32}
+										height={32}
+										unoptimized
+										className="size-8 cursor-pointer rounded-full object-cover"
+									/>
+								) : (
+									<MdAccountCircle
+										style={{ width: "28px", height: "28px" }}
+										className="cursor-pointer text-black dark:text-white"
+									/>
+								)}
 							</Button>
 						</>
 					) : (
@@ -124,17 +142,17 @@ export const AppBar = () => {
 						</Button>
 					</Link>
 					{status === "authenticated" ? (
-							<Link href="/profile" onClick={closeMobileNav}>
-								<Button
-									text
-									className="w-full justify-start text-black dark:text-white"
-									style={{ minHeight: "44px" }}
-								>
-									Mon profil
-								</Button>
-							</Link>
-						) : null}
-						<Link href="/modeles" onClick={closeMobileNav}>
+						<Link href="/profile" onClick={closeMobileNav}>
+							<Button
+								text
+								className="w-full justify-start text-black dark:text-white"
+								style={{ minHeight: "44px" }}
+							>
+								Mon profil
+							</Button>
+						</Link>
+					) : null}
+					<Link href="/modeles" onClick={closeMobileNav}>
 						<Button
 							text
 							className="w-full justify-start text-black dark:text-white"

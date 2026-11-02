@@ -14,6 +14,8 @@ export const profileRouter = router({
 
 	me: protectedProcedure.query(({ ctx }) => profileService.findByUserId(ctx.session.user.id)),
 
+	avatar: protectedProcedure.query(({ ctx }) => profileService.getAvatar(ctx.session.user.id)),
+
 	completeMe: protectedProcedure.query(({ ctx }) =>
 		profileService.findCompleteByUserId(ctx.session.user.id),
 	),

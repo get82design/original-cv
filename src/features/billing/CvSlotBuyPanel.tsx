@@ -1,4 +1,5 @@
 import { Button } from "primereact/button";
+import { formatCredits } from "@/utils/creditLabels";
 
 export type CvSlotBuyOptions = {
 	priceCents: number;
@@ -17,8 +18,6 @@ export type CvSlotBuyOptions = {
 const formatPrice = (cents: number) =>
 	new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(cents / 100);
 
-const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
-
 const BUTTON_CLASS =
 	"!border-primary !text-primary dark:!border-primary-dark dark:!text-primary-dark";
 
@@ -29,7 +28,7 @@ type CvSlotBuyPanelProps = {
 	disabled?: boolean;
 };
 
-/** Boutons d'achat d'un emplacement CV : en €, en crédits payants, en crédits gratuits. */
+/** Boutons d'achat d'un emplacement CV : en €, en Originals, en Minis. */
 export const CvSlotBuyPanel = ({ slot, disabled = false }: CvSlotBuyPanelProps) => {
 	if (slot === null) {
 		return <p className="m-0 text-sm text-zinc-500">Chargement de l’offre…</p>;
@@ -47,11 +46,11 @@ export const CvSlotBuyPanel = ({ slot, disabled = false }: CvSlotBuyPanelProps) 
 			{slot.costPaidCredits !== null && (
 				<Button
 					type="button"
-					label={`${plural(slot.costPaidCredits, "crédit")} payant${slot.costPaidCredits > 1 ? "s" : ""}`}
+					label={formatCredits("paid", slot.costPaidCredits)}
 					outlined
 					onClick={() => slot.onBuyCredits("paid")}
 					disabled={disabled || slot.pending || !slot.canPayPaid}
-					tooltip={slot.canPayPaid ? undefined : "Crédits payants insuffisants"}
+					tooltip={slot.canPayPaid ? undefined : "Originals insuffisants"}
 					tooltipOptions={{ showOnDisabled: true }}
 					className={BUTTON_CLASS}
 				/>
@@ -59,11 +58,11 @@ export const CvSlotBuyPanel = ({ slot, disabled = false }: CvSlotBuyPanelProps) 
 			{slot.costFreeCredits !== null && (
 				<Button
 					type="button"
-					label={`${plural(slot.costFreeCredits, "crédit")} gratuit${slot.costFreeCredits > 1 ? "s" : ""}`}
+					label={formatCredits("free", slot.costFreeCredits)}
 					outlined
 					onClick={() => slot.onBuyCredits("free")}
 					disabled={disabled || slot.pending || !slot.canPayFree}
-					tooltip={slot.canPayFree ? undefined : "Crédits gratuits insuffisants"}
+					tooltip={slot.canPayFree ? undefined : "Minis insuffisants"}
 					tooltipOptions={{ showOnDisabled: true }}
 					className={BUTTON_CLASS}
 				/>

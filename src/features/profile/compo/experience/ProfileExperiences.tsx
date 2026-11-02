@@ -1,21 +1,21 @@
+import { trpc } from "@utils/trpc";
+import type { ListItem } from "@utils/type";
+import { Checkbox } from "primereact/checkbox";
+import type { MenuItem } from "primereact/menuitem";
+import { SpeedDial } from "primereact/speeddial";
+import { Tooltip } from "primereact/tooltip";
+import { useRef, useState } from "react";
+import { useFieldArray, useFormContext } from "react-hook-form";
+import { v4 as uuid } from "uuid";
 import { AppCard } from "@/components/card/AppCard";
 import { TitleAppTwo } from "@/components/title/TitleAppTwo";
-import { Checkbox } from "primereact/checkbox";
-import { useRef, useState } from "react";
-import { TextareaProfile } from "../../input/TextareaProfile";
-import { InputTextProfile } from "../../input/InputTextProfile";
-import { useFieldArray, useFormContext } from "react-hook-form";
-import { Tooltip } from "primereact/tooltip";
-import { SpeedDial } from "primereact/speeddial";
-import type { MenuItem } from "primereact/menuitem";
 import type { ExperienceInput, ProfileSaveInput } from "@/services/schemas/profileSave.schema";
-import type { ListItem } from "@utils/type";
-import { v4 as uuid } from "uuid";
-import { PeriodeProfile } from "../../input/PeriodeProfile";
-import { MiniFooterMultiFunc } from "../footer/MiniFooterMultiFunc";
 import type { CV } from "../../CompoPage";
+import { InputTextProfile } from "../../input/InputTextProfile";
+import { PeriodeProfile } from "../../input/PeriodeProfile";
+import { TextareaProfile } from "../../input/TextareaProfile";
 import { DialogSelectCv } from "../common/DialogSelectCv";
-import { trpc } from "@utils/trpc";
+import { MiniFooterMultiFunc } from "../footer/MiniFooterMultiFunc";
 import { DialogSelectExperience } from "./DialogSelectExperience";
 
 export function createEmptyExperience(opts?: { order?: number }): ListItem<ExperienceInput> {
@@ -149,22 +149,24 @@ export const ProfileExperiences = ({ cvs }: { cvs: CV[] }) => {
 				<div className="mt-10 flex flex-col gap-4">
 					{fields.map((field, idx) => (
 						<div key={field.clientKey} className="w-full flex flex-col gap-0">
-							<div className="w-full flex gap-1 justify-between">
+							<div className="w-full flex gap-1 justify-between max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-0">
 								{openDelete && (
 									<Checkbox
+										className="max-md:order-0 max-md:col-span-2"
 										checked={toDelete.has(field.clientKey)}
 										onChange={() => toggle(field.clientKey)}
 									/>
 								)}
-								<div className="w-3/4 flex flex-col gap-1">
+								<div className="w-3/4 flex flex-col gap-1 max-md:contents">
 									<TextareaProfile
+										className="max-md:order-1 max-md:col-span-2"
 										placeholder="Votre intitulé"
 										name={`experiences.${idx}.content.title`}
 										fontSize={"18px"}
 										weight={700}
 										textAlign="justify"
 									/>
-									<div className="-mt-2">
+									<div className="-mt-2 max-md:order-3 max-md:mt-0">
 										<InputTextProfile
 											placeholder="Compagnie"
 											name={`experiences.${idx}.content.company`}
@@ -175,15 +177,16 @@ export const ProfileExperiences = ({ cvs }: { cvs: CV[] }) => {
 										/>
 									</div>
 								</div>
-								<div className="flex flex-col items-end gap-1">
+								<div className="flex flex-col items-end gap-1 max-md:contents">
 									<PeriodeProfile
+										className="max-md:order-2 max-md:col-span-2 max-md:[&_textarea]:text-left! max-md:[&_input]:text-left!"
 										startName={`experiences.${idx}.content.start`}
 										endName={`experiences.${idx}.content.end`}
 										fontSize={"16px"}
 										fontWeight={300}
 										textAlign={"right"}
 									/>
-									<div className="-mt-2">
+									<div className="-mt-2 max-md:order-4 max-md:mt-0 max-md:flex max-md:justify-end">
 										<InputTextProfile
 											placeholder="Lieu"
 											name={`experiences.${idx}.content.location`}
@@ -197,7 +200,7 @@ export const ProfileExperiences = ({ cvs }: { cvs: CV[] }) => {
 							</div>
 							{visio && (
 								<>
-									<div className="mt-1">
+									<div className="mt-1 max-md:mt-0">
 										<TextareaProfile
 											placeholder="Description"
 											name={`experiences.${idx}.content.description`}

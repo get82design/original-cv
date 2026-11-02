@@ -1,8 +1,8 @@
-import { Dialog } from "primereact/dialog";
 import { Button } from "primereact/button";
+import { Dialog } from "primereact/dialog";
 import { useEffect, useState } from "react";
-import type { AiBillingOptions } from "@/services/ai/aiBillingService";
-import type { AiCreditPaymentChoice } from "@/services/ai/aiBillingService";
+import type { AiBillingOptions, AiCreditPaymentChoice } from "@/services/ai/aiBillingService";
+import { formatCredits } from "@/utils/creditLabels";
 
 type DialogAiPaymentProps = {
 	visible: boolean;
@@ -81,15 +81,17 @@ export function DialogAiPayment({
 				<div className="flex flex-col gap-2 text-sm text-zinc-600 dark:text-zinc-300">
 					<p className="m-0">Solde insuffisant pour cette action.</p>
 					<p className="m-0 text-xs text-zinc-500">
-						Soldes : {options.freeDownloadsRemaining} free · {options.downloadCredits} payants
-						{options.costFree != null ? ` · tarif free ${options.costFree}` : ""}
-						{options.costPaid != null ? ` · tarif payant ${options.costPaid}` : ""}
+						Soldes : {formatCredits("free", options.freeDownloadsRemaining)} ·{" "}
+						{formatCredits("paid", options.downloadCredits)}
+						{options.costFree != null ? ` · tarif ${formatCredits("free", options.costFree)}` : ""}
+						{options.costPaid != null ? ` · tarif ${formatCredits("paid", options.costPaid)}` : ""}
 					</p>
 				</div>
 			) : (
 				<div className="flex flex-col gap-3">
 					<p className="m-0 text-xs text-zinc-500 dark:text-zinc-400">
-						Soldes : {options.freeDownloadsRemaining} free · {options.downloadCredits} payants
+						Soldes : {formatCredits("free", options.freeDownloadsRemaining)} ·{" "}
+						{formatCredits("paid", options.downloadCredits)}
 					</p>
 					<div className="flex flex-col gap-2">
 						{options.costFree != null ? (
@@ -108,9 +110,7 @@ export function DialogAiPayment({
 								}`}
 							>
 								<span className="font-semibold text-zinc-900 dark:text-zinc-100">
-									{options.costFree} crédit
-									{options.costFree > 1 ? "s" : ""} gratuit
-									{options.costFree > 1 ? "s" : ""}
+									{formatCredits("free", options.costFree)}
 								</span>
 								{!options.canPayFree ? (
 									<span className="mt-0.5 block text-xs text-zinc-500">Solde insuffisant</span>
@@ -133,9 +133,7 @@ export function DialogAiPayment({
 								}`}
 							>
 								<span className="font-semibold text-zinc-900 dark:text-zinc-100">
-									{options.costPaid} crédit
-									{options.costPaid > 1 ? "s" : ""} payant
-									{options.costPaid > 1 ? "s" : ""}
+									{formatCredits("paid", options.costPaid)}
 								</span>
 								{!options.canPayPaid ? (
 									<span className="mt-0.5 block text-xs text-zinc-500">Solde insuffisant</span>

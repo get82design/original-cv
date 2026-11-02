@@ -6,6 +6,7 @@ import {
 	CV_SIGNATURE_VARIANTS,
 	type CvSignatureVariantId,
 } from "@/features/cv-editor/utils/cvSignatureVariants";
+import { formatCredits } from "@/utils/creditLabels";
 
 export type DownloadCvMode = "free" | "paid";
 
@@ -42,7 +43,7 @@ const SignatureVariantThumb = ({ id }: { id: CvSignatureVariantId }) => (
 export interface DialogDownloadCvProps {
 	visible: boolean;
 	onHide: () => void;
-	/** Preview avec logo (export gratuit) */
+	/** Preview avec logo (export avec logo) */
 	previewUrlWithLogo?: string | null;
 	/** Preview sans logo (export payant) */
 	previewUrlWithoutLogo?: string | null;
@@ -62,7 +63,7 @@ export interface DialogDownloadCvProps {
 	onUnlockWithCredits?: () => void;
 	/** Ouvre le Checkout Stripe pour débloquer le modèle en € */
 	onUnlockWithStripe?: () => void;
-	/** Habillage de la signature (export gratuit) — sélecteur masqué si non fourni */
+	/** Habillage de la signature (export avec logo) — sélecteur masqué si non fourni */
 	signatureVariant?: CvSignatureVariantId;
 	onSignatureVariantChange?: (variant: CvSignatureVariantId) => void;
 	/** Visuel only pour l’instant — callbacks stubs OK */
@@ -177,7 +178,7 @@ export const DialogDownloadCv = ({
 				{!guestMode && !premiumLocked && !canPaid && (
 					<Button
 						type="button"
-						label="Acheter des crédits"
+						label="Acheter des Originals"
 						outlined
 						onClick={onBuyCredits}
 						disabled={loading}
@@ -299,8 +300,8 @@ export const DialogDownloadCv = ({
 								/>
 							</div>
 							<p className="m-0 text-xs text-zinc-500 dark:text-zinc-400">
-								Avec un compte gratuit : enregistrement de vos CV, téléchargement avec logo offert
-								et crédits.{" "}
+								Avec un compte gratuit : enregistrement de vos CV et Minis offerts pour exporter
+								avec logo.{" "}
 								<a href="/register" className="text-primary underline dark:text-primary-dark">
 									Créer un compte
 								</a>
@@ -317,17 +318,17 @@ export const DialogDownloadCv = ({
 
 							{hasCreditsPrice ? (
 								<div className="rounded-lg border border-zinc-200 bg-white px-3.5 py-3 dark:border-zinc-700 dark:bg-zinc-900">
-									<p className="m-0 text-sm font-semibold">Débloquer avec des crédits</p>
+									<p className="m-0 text-sm font-semibold">Débloquer avec des Originals</p>
 									<p className="m-0 mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-										{unlockPriceCredits} crédit
-										{(unlockPriceCredits ?? 0) > 1 ? "s" : ""} — vous en avez {downloadCredits}.
+										{formatCredits("paid", unlockPriceCredits ?? 0)} — vous en avez{" "}
+										{downloadCredits}.
 									</p>
 									<Button
 										type="button"
 										label={
 											canUnlockCredits
-												? `Débloquer (${unlockPriceCredits} cr.)`
-												: "Crédits insuffisants"
+												? `Débloquer (${formatCredits("paid", unlockPriceCredits ?? 0)})`
+												: "Originals insuffisants"
 										}
 										className="mt-3 w-full bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"
 										disabled={loading || !canUnlockCredits}
@@ -337,7 +338,7 @@ export const DialogDownloadCv = ({
 									{!canUnlockCredits && onBuyCredits ? (
 										<Button
 											type="button"
-											label="Acheter des crédits"
+											label="Acheter des Originals"
 											outlined
 											className="mt-2 w-full !border-primary !text-primary dark:!border-primary-dark dark:!text-primary-dark"
 											disabled={loading}
@@ -373,8 +374,8 @@ export const DialogDownloadCv = ({
 					) : (
 						<>
 							<p className="m-0 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-								Deux formats d’export : gratuit avec la signature OriginalCV, ou sans logo en
-								consommant un crédit.
+								Deux formats d’export : avec la signature OriginalCV (1 Mini), ou sans logo (1
+								Original).
 							</p>
 
 							{dailyLimitReached ? (
@@ -401,7 +402,7 @@ export const DialogDownloadCv = ({
 							>
 								<div className="flex items-start justify-between gap-3">
 									<div className="min-w-0">
-										<p className="m-0 text-sm font-semibold">Gratuit — avec logo</p>
+										<p className="m-0 text-sm font-semibold">Avec logo — 1 Mini</p>
 										<p className="m-0 mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
 											Export PDF/JPEG avec la signature OriginalCV en bas de page. Idéal pour tester
 											ou partager rapidement.
@@ -410,8 +411,8 @@ export const DialogDownloadCv = ({
 											{dailyLimitReached
 												? "Limite 3 exports / 24 h atteinte"
 												: canFree
-													? `${freeDownloadsRemaining} téléchargement${freeDownloadsRemaining > 1 ? "s" : ""} gratuit${freeDownloadsRemaining > 1 ? "s" : ""} restant${freeDownloadsRemaining > 1 ? "s" : ""}`
-													: "Aucun téléchargement gratuit disponible"}
+													? `${formatCredits("free", freeDownloadsRemaining)} disponible${freeDownloadsRemaining > 1 ? "s" : ""}`
+													: "Aucun Mini disponible"}
 										</p>
 									</div>
 									<span
@@ -439,7 +440,7 @@ export const DialogDownloadCv = ({
 							>
 								<div className="flex items-start justify-between gap-3">
 									<div className="min-w-0">
-										<p className="m-0 text-sm font-semibold">Sans logo — 1 crédit</p>
+										<p className="m-0 text-sm font-semibold">Sans logo — 1 Original</p>
 										<p className="m-0 mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
 											Version propre, sans signature, prête pour un envoi recruteur.
 										</p>
@@ -447,8 +448,8 @@ export const DialogDownloadCv = ({
 											{dailyLimitReached
 												? "Limite 3 exports / 24 h atteinte"
 												: canPaid
-													? `${downloadCredits} crédit${downloadCredits > 1 ? "s" : ""} disponible${downloadCredits > 1 ? "s" : ""}`
-													: "Aucun crédit disponible"}
+													? `${formatCredits("paid", downloadCredits)} disponible${downloadCredits > 1 ? "s" : ""}`
+													: "Aucun Original disponible"}
 										</p>
 									</div>
 									<span
@@ -501,14 +502,14 @@ export const DialogDownloadCv = ({
 
 							{mode === "free" && !canFree && (
 								<p className="m-0 text-xs text-amber-700 dark:text-amber-300">
-									Plus de téléchargements gratuits. Choisissez l’export sans logo ou obtenez un
-									crédit.
+									Plus de Minis disponibles. Choisissez l’export sans logo (1 Original) ou obtenez
+									un Original.
 								</p>
 							)}
 							{mode === "paid" && !canPaid && (
 								<p className="m-0 text-xs text-amber-700 dark:text-amber-300">
-									Pas de crédit pour l’instant. Vous pouvez en acheter, ou utiliser un export
-									gratuit s’il vous en reste.
+									Pas d’Original pour l’instant. Vous pouvez en acheter, ou utiliser un Mini s’il
+									vous en reste.
 								</p>
 							)}
 						</>

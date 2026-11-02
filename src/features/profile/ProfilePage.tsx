@@ -1,8 +1,9 @@
 import { trpc } from "@utils/trpc";
 import { useMediaQuery } from "@utils/useWindowWidth";
+import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 import { Toast } from "primereact/toast";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DialogAssistantIa } from "@/components/dialog/DialogAssistantIa";
 import { DialogBuyCredits } from "@/components/dialog/DialogBuyCredits";
 import { DialogDownloadCv } from "@/components/dialog/DialogDownloadCv";
@@ -18,20 +19,19 @@ import {
 	waitForPdfJobAndDownload,
 } from "../cv-editor/utils/downloadPdfFromJob";
 import { isTemplateLocked } from "../cv-editor/utils/isTemplateLocked";
-import { CompoPage, type CV } from "./CompoPage";
-import { ProfileCreditPacks } from "./compo/ProfileCreditPacks";
+import type { CV } from "./CompoPage";
+import { DashboardActivity } from "./compo/dashboard/DashboardActivity";
+import { DashboardHero } from "./compo/dashboard/DashboardHero";
+import { DashboardNextAction } from "./compo/dashboard/DashboardNextAction";
 import { ProfileCvsCard } from "./compo/ProfileCvsCard";
 import { ProfileDangerZone } from "./compo/ProfileDangerZone";
 import { ProfilePreferences } from "./compo/ProfilePreferences";
-import { ProfileProvider } from "./contexte/ProfileContext";
-import { FormProfile } from "./form/FormProfile";
 
 export const ProfilePage = () => {
 	const { data: cvs, isLoading } = trpc.cv.allByUser.useQuery();
+	const { data: summary } = trpc.dashboard.summary.useQuery();
 	const { status } = useSession();
-	const isLg = useMediaQuery("(min-width: 1024px)");
 	const isMd = useMediaQuery("(min-width: 768px)");
-	const isSm = useMediaQuery("(min-width: 640px)");
 	const [downloadCv, setDownloadCv] = useState<CV | null>(null);
 	const [visibleAssistantIa, setVisibleAssistantIa] = useState(false);
 	const [visibleBuyCredits, setVisibleBuyCredits] = useState(false);
@@ -39,8 +39,35 @@ export const ProfilePage = () => {
 		null,
 	);
 	const [pdfExporting, setPdfExporting] = useState(false);
+	const router = useRouter();
 	const toast = useRef<Toast>(null);
+	const toastedCheckout = useRef<string | null>(null);
 	const utils = trpc.useUtils();
+
+	// Retour Stripe Checkout (achat de crédits) : ?checkout=success|cancel
+	useEffect(() => {
+		if (!router.isReady) return;
+		const flag = router.query.checkout;
+		if (flag !== "success" && flag !== "cancel") return;
+		if (toastedCheckout.current === flag) return;
+		toastedCheckout.current = flag;
+		if (flag === "success") {
+			void utils.dashboard.summary.invalidate();
+			void utils.user.getDownloadStatus.invalidate();
+			void utils.billing.listPurchasablePacks.invalidate();
+			void utils.billing.getCvSlotOffer.invalidate();
+			void utils.unlockedTemplate.findAll.invalidate();
+			toast.current?.show({
+				severity: "success",
+				summary: "Paiement reçu",
+				detail: "Votre achat sera pris en compte dans un instant.",
+				life: 4000,
+			});
+		} else {
+			toast.current?.show({ severity: "info", summary: "Paiement annulé", life: 3000 });
+		}
+		void router.replace("/profile", undefined, { shallow: true });
+	}, [router, utils]);
 	const { data: downloadStatus } = trpc.user.getDownloadStatus.useQuery(
 		downloadCv ? { cvId: downloadCv.id } : undefined,
 		{ enabled: downloadCv != null },
@@ -96,12 +123,17 @@ export const ProfilePage = () => {
 				fileBaseName: downloadCv.title || "cv",
 				getStatus: (id) => utils.pdf.status.fetch({ jobId: id }),
 			});
-			await utils.user.getDownloadStatus.invalidate();
+			await Promise.all([
+				utils.user.getDownloadStatus.invalidate(),
+				utils.dashboard.summary.invalidate(),
+			]);
 			toast.current?.show({
 				severity: "success",
 				summary: "PDF téléchargé",
 				detail:
-					kind === "free" ? "Export avec logo prêt." : "Export sans logo prêt (1 crédit consommé).",
+					kind === "free"
+						? "Export avec logo prêt (1 Mini consommé)."
+						: "Export sans logo prêt (1 Original consommé).",
 				life: 3500,
 			});
 			setPendingRecentDownload(null);
@@ -144,6 +176,7 @@ export const ProfilePage = () => {
 			await Promise.all([
 				utils.unlockedTemplate.findAll.invalidate(),
 				utils.user.getDownloadStatus.invalidate(),
+				utils.dashboard.summary.invalidate(),
 			]);
 			toast.current?.show({
 				severity: "success",
@@ -168,7 +201,7 @@ export const ProfilePage = () => {
 	};
 
 	return (
-		<FormProfile>
+		<>
 			<Toast ref={toast} position="top-center" />
 			<DialogDownloadCv
 				visible={downloadCv != null}
@@ -213,50 +246,32 @@ export const ProfilePage = () => {
 				onConfirm={confirmRecentDownload}
 			/>
 			<DialogAssistantIa visible={visibleAssistantIa} onHide={() => setVisibleAssistantIa(false)} />
-			<div className={"w-full p-4 md:p-8 relative"} style={{ minHeight: "calc(100vh - 70px)" }}>
-				<div className="w-full flex flex-col-reverse lg:flex-row lg:justify-end gap-6">
-					<div
-						className="w-full hidden sm:flex flex-col gap-6"
-						style={{ minHeight: "calc(100vh - 130px)" }}
-					>
-						<div className="w-full hidden lg:flex justify-between items-center relative">
-							<TitleAppOne firstPart="DASH" secondPart="BOARD" />
+			<div className="w-full p-4 md:p-8 relative" style={{ minHeight: "calc(100vh - 70px)" }}>
+				<TitleAppOne firstPart="DASH" secondPart="BOARD" classNameSize="text-3xl md:text-5xl" />
+				<div className="mt-6 flex flex-col gap-6">
+					<DashboardHero summary={summary} onBuyCredits={() => setVisibleBuyCredits(true)} />
+					<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+						<div className="flex flex-col gap-6 lg:col-span-2">
+							{summary && (
+								<DashboardNextAction summary={summary} firstCvId={cvs?.[0]?.id ?? null} />
+							)}
+							<DashboardActivity activity={summary?.activity ?? []} />
 						</div>
-						<ProfileProvider>
-							<CompoPage cvs={cvs ?? []} />
-						</ProfileProvider>
-					</div>
-					<div
-						style={{ height: !isLg ? "" : "calc(100vh - 130px)" }}
-						className="w-full lg:w-96 flex flex-col gap-4 lg:contents"
-					>
-						<div className="w-full lg:hidden">
-							<TitleAppOne firstPart="DASH" secondPart="BOARD" classNameSize="text-3xl" />
-						</div>
-						<div
-							style={{
-								minHeight: !isLg ? "" : "calc(100vh - 130px)",
-								width: !isLg ? "100%" : "384px",
-							}}
-						>
+						<div id="vos-cvs" className="scroll-mt-4">
 							<ProfileCvsCard
 								cvs={cvs}
 								isLoading={isLoading}
 								isMd={isMd}
-								isSm={isSm}
 								onVisionner={setDownloadCv}
 							/>
 						</div>
 					</div>
 				</div>
 				<div className="mt-8 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-					<ProfileCreditPacks />
-					<div className="flex flex-col gap-4">
-						<ProfilePreferences />
-						<ProfileDangerZone />
-					</div>
+					<ProfilePreferences />
+					<ProfileDangerZone />
 				</div>
 			</div>
-		</FormProfile>
+		</>
 	);
 };

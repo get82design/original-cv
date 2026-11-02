@@ -11,12 +11,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { DialogAiPayment } from "@/components/dialog/DialogAiPayment";
 import { type AiActionId, DialogAssistantIa } from "@/components/dialog/DialogAssistantIa";
+import { DialogBuyCredits } from "@/components/dialog/DialogBuyCredits";
 import {
 	type CoverLetterFormValues,
 	DialogCoverLetter,
 } from "@/components/dialog/DialogCoverLetter";
 import { DialogCvReviewResult } from "@/components/dialog/DialogCvReviewResult";
-import { DialogBuyCredits } from "@/components/dialog/DialogBuyCredits";
 import { DialogDownloadCv } from "@/components/dialog/DialogDownloadCv";
 import { DialogFicheMetier } from "@/components/dialog/DialogFicheMetier";
 import { DialogMatchJob, type MatchJobFormValues } from "@/components/dialog/DialogMatchJob";
@@ -43,11 +43,11 @@ import { getClientErrorMessage, isTooManyRequestsError } from "@/utils/clientErr
 import { compactActiveOrders, nextActiveOrderInColumn } from "@/utils/moduleOrder";
 import { useGuestPdfCheckout } from "../billing/useGuestPdfCheckout";
 import { useTemplateUnlockCheckout } from "../billing/useTemplateUnlockCheckout";
+import { CvMobileScaler } from "./component/CvMobileScaler";
 import { type AiAdviceEntry, useAiAdvice } from "./component/context/AiAdviceContext";
 import { clearEditorSelection, useCreateCvContext } from "./component/context/CreateCvContext";
 import { useCvSignatureVariant } from "./component/context/CvSignatureVariantContext";
 import { useModelAndColorContext } from "./component/context/ModelAndColorContext";
-import { CvMobileScaler } from "./component/CvMobileScaler";
 import { CvMobileModifPanel } from "./component/custom-cv-input/CvMobileModifPanel";
 import { CvMobileModifSheet } from "./component/custom-cv-input/CvMobileModifSheet";
 import { CV_MODIF_DOCK_WIDTH, CvModifDock } from "./component/custom-cv-input/CvModifDock";
@@ -227,7 +227,9 @@ export const CvEditor = () => {
 	const closeMobileSheet = useCallback(() => setVisibleMobileSheet(false), []);
 	const isXl = useMediaQuery("(min-width: 1440px)");
 	const modules = watch("modules") as TemplateModule[];
-	const descriptionInHeader = watch(FieldNameLayoutGeneral.descriptionInHeader) as boolean | undefined;
+	const descriptionInHeader = watch(FieldNameLayoutGeneral.descriptionInHeader) as
+		| boolean
+		| undefined;
 	const watchHeaderSubtitle = (watch(FieldNameHeader.subTitle) as string | undefined) ?? "";
 	const watchTemplateId = watch("templateId") as string | undefined;
 	const watchCvId = watch("cvId") as string | undefined;
@@ -304,7 +306,7 @@ export const CvEditor = () => {
 	}, [modules, descriptionInHeader]);
 
 	useEffect(() => {
-		const onPointerDown = (e: PointerEvent) => {
+		const onOutsideInteraction = (e: Event) => {
 			const target = e.target as HTMLElement | null;
 			if (!target) return;
 
@@ -312,7 +314,11 @@ export const CvEditor = () => {
 			if (target.closest("#modele-cv-modif")) return;
 
 			// .p-sidebar : feuilles mobiles (Modifier, Période) — un clic dedans ne désélectionne pas
-			if (target.closest(".p-dialog, .p-menu, .p-overlaypanel, .p-multiselect-panel, .p-sidebar, .cv-mobile-modif-panel")) {
+			if (
+				target.closest(
+					".p-dialog, .p-menu, .p-overlaypanel, .p-multiselect-panel, .p-sidebar, .cv-mobile-modif-panel",
+				)
+			) {
 				return;
 			}
 
@@ -329,8 +335,23 @@ export const CvEditor = () => {
 			});
 		};
 
+		// Souris / stylet : au pointerdown. Tactile : au click seulement — pointerdown part dès le début
+		// d’un scroll au doigt, et changer la sélection (panneau mobile sticky) fait sauter la page.
+		const onPointerDown = (e: PointerEvent) => {
+			if (e.pointerType === "touch") return;
+			onOutsideInteraction(e);
+		};
+		const onClick = (e: MouseEvent) => {
+			if ((e as PointerEvent).pointerType !== "touch") return;
+			onOutsideInteraction(e);
+		};
+
 		document.addEventListener("pointerdown", onPointerDown);
-		return () => document.removeEventListener("pointerdown", onPointerDown);
+		document.addEventListener("click", onClick);
+		return () => {
+			document.removeEventListener("pointerdown", onPointerDown);
+			document.removeEventListener("click", onClick);
+		};
 	}, [setSelectModifInput, setSelectInputForm, setSectionSelected]);
 
 	// Undo/redo structurel — laisse Ctrl+Z natif dans les champs texte.
@@ -533,7 +554,9 @@ export const CvEditor = () => {
 				severity: "success",
 				summary: "PDF téléchargé",
 				detail:
-					kind === "free" ? "Export avec logo prêt." : "Export sans logo prêt (1 crédit consommé).",
+					kind === "free"
+						? "Export avec logo prêt (1 Mini consommé)."
+						: "Export sans logo prêt (1 Original consommé).",
 				life: 3500,
 			});
 			closeDownloadDialog();
@@ -1227,11 +1250,11 @@ export const CvEditor = () => {
 						<div className="flex flex-col items-center gap-12 relative" style={{ width: cvWidth }}>
 							<div className="w-full px-4 xl:px-0 flex justify-between items-center">
 								<TitleAppOne
-										firstPart="Atelier"
-										secondPart="CV"
-										withSpace
-										classNameSize="text-4xl sm:text-5xl"
-									/>
+									firstPart="Atelier"
+									secondPart="CV"
+									withSpace
+									classNameSize="text-4xl sm:text-5xl"
+								/>
 							</div>
 							{!isLg && (
 								<p className="px-4 text-center text-sm text-gray-500">
