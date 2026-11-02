@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	cvEditorViewMode,
 	cvPageContentHeight,
 	cvPageScaleForWidth,
 	packSectionsIntoPages,
@@ -111,5 +112,48 @@ describe("cvPageScaleForWidth", () => {
 		expect(cvPageScaleForWidth(0)).toBe(1);
 		expect(cvPageScaleForWidth(-10)).toBe(1);
 		expect(cvPageScaleForWidth(Number.NaN)).toBe(1);
+	});
+});
+
+describe("cvEditorViewMode", () => {
+	const mode = (isMd: boolean, isLg: boolean, isXl: boolean, dockOpen = false) =>
+		cvEditorViewMode({ isMd, isLg, isXl, dockOpen });
+
+	it("< md : mode mobile avec panneau de réglages sticky, pas de dock", () => {
+		expect(mode(false, false, false)).toEqual({
+			mobile: true,
+			mobilePanel: true,
+			dockCollapsible: false,
+			dockVisible: false,
+		});
+	});
+
+	it("md (< lg) : mode mobile sans panneau sticky (feuille de réglages seule)", () => {
+		const m = mode(true, false, false);
+		expect(m.mobile).toBe(true);
+		expect(m.mobilePanel).toBe(false);
+		expect(m.dockVisible).toBe(false);
+	});
+
+	it("lg (< xl) : desktop, dock repliable fermé par défaut", () => {
+		const m = mode(true, true, false);
+		expect(m.mobile).toBe(false);
+		expect(m.mobilePanel).toBe(false);
+		expect(m.dockCollapsible).toBe(true);
+		expect(m.dockVisible).toBe(false);
+	});
+
+	it("lg : le dock s’affiche une fois ouvert", () => {
+		expect(mode(true, true, false, true).dockVisible).toBe(true);
+	});
+
+	it("xl : dock toujours ouvert et non repliable, même si dockOpen est faux", () => {
+		const m = mode(true, true, true, false);
+		expect(m.dockCollapsible).toBe(false);
+		expect(m.dockVisible).toBe(true);
+	});
+
+	it("mobile : dockOpen ne fait jamais apparaître le dock", () => {
+		expect(mode(true, false, false, true).dockVisible).toBe(false);
 	});
 });

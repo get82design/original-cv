@@ -11,6 +11,31 @@ export function cvPageScaleForWidth(containerWidth: number): number {
 	return Math.min(1, containerWidth / CV_PAGE_WIDTH);
 }
 
+/**
+ * Mode d’affichage de l’éditeur selon les breakpoints (md 768 / lg 1024 / xl 1440).
+ * - < lg : mode mobile (feuille A4 mise à l’échelle, feuille de réglages, bandeau « grand écran »)
+ * - < md : panneau de réglages mobile sticky en plus
+ * - lg : dock repliable (fermé par défaut) · xl : dock toujours ouvert
+ */
+export function cvEditorViewMode({
+	isMd,
+	isLg,
+	isXl,
+	dockOpen,
+}: {
+	isMd: boolean;
+	isLg: boolean;
+	isXl: boolean;
+	dockOpen: boolean;
+}) {
+	return {
+		mobile: !isLg,
+		mobilePanel: !isMd && !isLg,
+		dockCollapsible: isLg && !isXl,
+		dockVisible: isLg && (isXl || dockOpen),
+	};
+}
+
 /** Padding Tailwind p-8 / p-12 / p-16 → px (1rem = 16). */
 export const CV_PAGE_PAD_PX = { sm: 32, md: 48, lg: 64 } as const;
 

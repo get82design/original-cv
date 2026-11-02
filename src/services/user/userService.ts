@@ -4,6 +4,7 @@ import type { User } from "../../../generated/prisma/client";
 import { PlanRole } from "../../../generated/prisma/enums";
 import { prisma } from "../../../lib/prisma";
 import { getStripe } from "../billing/stripeClient";
+import { clampGrant } from "../commons/creditCap";
 import { cvLimit } from "../commons/cvSlots";
 import { templateAccessService } from "../commons/templateAccessService";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
@@ -220,16 +221,20 @@ export class UserService {
 		if (amount < 1) {
 			throw new ValidationError("Grant amount must be at least 1");
 		}
-		await this.findById(id);
+		const current = await this.findById(id);
+
+		// Cadeau tronqué au plafond de solde ; rien à accorder = raison non consommée.
+		const granted = clampGrant(current.freeDownloadsRemaining, amount);
+		if (granted < 1) return current;
 
 		try {
 			const [, user] = await prisma.$transaction([
 				prisma.downloadGrant.create({
-					data: { userId: id, reason, amount },
+					data: { userId: id, reason, amount: granted },
 				}),
 				prisma.user.update({
 					where: { id },
-					data: { freeDownloadsRemaining: { increment: amount } },
+					data: { freeDownloadsRemaining: { increment: granted } },
 				}),
 			]);
 			return user;

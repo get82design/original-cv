@@ -229,6 +229,14 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 	- à faire en prod : créer le Price Stripe de base et le coller en admin (`/admin/billing` → Micro achat → Impression sans compte)
 	- à faire : purge planifiée des achats expirés (30 j), rattachement commande guest → compte par email ; `/admin/orders` affiche « Invité · email » et la recherche couvre l'email Checkout
 
+- [ ] **Promotions** : trois niveaux, appliqués **côté serveur** (jamais un prix calculé par le client)
+	- [ ] promo sur un article (pack de crédits, template premium, slot CV) : prix barré + prix promo, dates de début / fin
+	- [ ] promo sur l’ensemble du site (ex. −X % sur tout le catalogue payant, période définie)
+	- [ ] code promo saisi au paiement : validité, plafond d’utilisations global et par compte, cumul avec une promo existante (à trancher), périmètre (article / site)
+	- [ ] cadrage : modèle de données (Prisma), lien avec Stripe (Coupon / Promotion Code **ou** Price promo, à choisir), trace sur `Order` (prix payé vs prix catalogue), comportement au **refund**
+	- [ ] admin : création / activation / désactivation des promos + stats d’usage
+	- [ ] doc `docs/business-rules.md` + tests (calcul du prix final, expiration, plafonds d’usage)
+
 ### Infra PDF
 
 - [x] Jobs async `PdfJob` + polling UI + débit **après** succès (`pdfJobService`, tRPC `pdf.*`)
@@ -330,19 +338,22 @@ V1 = split partagé ; **gating options = chantier V3** (socle livré, voir ci-de
 
 Objectif : app **utilisable** sur mobile, sans prétendre à l’égalité avec le desktop — le produit reste pensé et **poussé pour grand écran** (éditeur A4 / DnD).
 
-- [ ] Version utilisable en mobile (parcours complet : inscription, profil, choix du modèle, édition basique, téléchargement)
-	- audit des écrans clés en petite largeur (catalogue, profil, dashboard, éditeur, achat crédits / packs)
-	- éditeur A4 : mode dégradé mobile (aperçu en lecture / zoom, édition par champs plutôt que DnD) — **ne pas réécrire l’éditeur**
-	- `(?)` message bienveillant invitant à passer sur grand écran pour l’édition fine (sans bloquer l’usage)
-	- tests ciblés sur la logique de détection / bascule d’affichage
+- [x] Version utilisable en mobile (parcours complet : inscription, profil, choix du modèle, édition basique, téléchargement) — 2026-11-02
+	- [x] Dashboard `/profile` refait mobile-first (bandeau + tuiles, prochaine étape, activité, CVs en grille) ; formulaire profil sorti sur `/profile/informations` (utilisable en petite largeur) — 2026-10-31
+	- [x] `/profile/informations` mobile validé : ordre des cards, une colonne, gaps réduits, menus de cards ouverts, photo de profil dans le bouton du compte — 2026-11-01
+	- [x] pages d’auth mobile validées (login, register, mot de passe oublié / reset) : carte pleine largeur `max-w-md`, `minHeight` au lieu de `height`, boutons OAuth empilés — 2026-11-02
+	- [x] audit des écrans clés en petite largeur (catalogue, profil, dashboard, éditeur, achat crédits / packs) — testé OK — 2026-11-02
+	- [x] éditeur A4 : mode dégradé mobile (feuille A4 mise à l’échelle `CvMobileScaler`, boutons déplacer section / item à la place du DnD, panneau de réglages mobile) — 2026-11-02 · **ne pas réécrire l’éditeur**
+		- [x] validé sur vrai écran — 2026-11-02
+		- reste éventuel : zoom au pincement
+	- [x] message bienveillant invitant à passer sur grand écran pour l’édition fine (sans bloquer l’usage) — bandeau dans `CvEditor.tsx`
+	- [x] tests de la bascule d’affichage de l’éditeur : décision breakpoints → mode (mobile < lg, panneau sticky < md, dock repliable lg / ouvert xl) extraite dans `cvEditorViewMode` (`utils/cvPage.ts`) + 6 cas dans `cvPage.test.ts` ; échelle A4 (`cvPageScaleForWidth`) déjà couverte — 2026-11-02
 
 ### Clôture V3
 
-- [ ] **Réfléchir plafonds sur les 2 crédits** (`freeDownloadsRemaining` + `downloadCredits`) — **avant** fin V3
-	- partiellement tranché : abo = stock mensuel **distinct** (readme §4.5), prélevé en priorité, pas de « illimité »
-	- reste : plafond éventuel de solde sur les crédits achetés / offerts, interaction grants / packs
-	- doc cible → `docs/business-rules.md` + services ; **ne pas coder** tant que le modèle n’est pas figé
-- [ ] `(?)` Trancher les points ouverts du `readme` §9 : **pack Pro** vs Premium Plus 1 mois · **stratégie templates premium** (lesquels = Valencia + Seville ; reste : prix 5–10 €, crédits inclus) · **CGV** (rétractation service numérique, remboursement)
+- [x] **Plafonds sur les 2 crédits** (`freeDownloadsRemaining` + `downloadCredits`) : **50** chacun — livré 2026-11-02 (`creditCap.ts`, refus avant Checkout, cadeaux tronqués, doc `business-rules.md`, tests) · reste éventuel : afficher le plafond dans l’UI (désactiver « Acheter » d’avance) et borner les packs admin
+	- règles figées : refus **avant Checkout** si un pack dépasse un des deux soldes (message FR) · cadeaux `unlockGifts` / grants **tronqués** · pack déjà payé jamais tronqué au webhook · `Order` / `DownloadGrant` stockent le montant réellement accordé (refund cohérent) · abo V4 = stock mensuel **distinct**, hors plafond
+- [ ] `(?)` Points ouverts du `readme` §9 — **reportés** : pack Pro vs Premium Plus 1 mois dépend d’un abonnement V4 pas encore défini, et la stratégie templates premium d’une offre pas encore définitive → à retrancher quand les abos (V4) et le catalogue premium seront figés. **CGV** (rétractation service numérique, remboursement) : à traiter avant ouverture prod (checklist légale)
 - [ ] Checklist légal **ouverture prod** (mentions remplies, URSSAF, CGU / privacy à jour, Stripe pro, cookies si GA)
 
 ---

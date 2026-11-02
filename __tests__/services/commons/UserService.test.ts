@@ -783,3 +783,25 @@ describe("UserService password reset", () => {
 		).rejects.toBeInstanceOf(ValidationError);
 	});
 });
+
+describe("UserService.grantFreeDownload — plafond de solde", () => {
+	it("tronque le cadeau au plafond et n'enregistre que le montant accordé", async () => {
+		const user = await createTestUser();
+		await prisma.user.update({ where: { id: user.id }, data: { freeDownloadsRemaining: 49 } });
+
+		const updated = await userService.grantFreeDownload(user.id, "TEMPLATE_PURCHASED", 5);
+		expect(updated.freeDownloadsRemaining).toBe(50);
+
+		const grant = await prisma.downloadGrant.findFirstOrThrow({ where: { userId: user.id } });
+		expect(grant.amount).toBe(1);
+	});
+
+	it("au plafond : rien accordé, la raison n'est pas consommée", async () => {
+		const user = await createTestUser();
+		await prisma.user.update({ where: { id: user.id }, data: { freeDownloadsRemaining: 50 } });
+
+		const updated = await userService.grantFreeDownload(user.id, "FIRST_CV_SAVED", 2);
+		expect(updated.freeDownloadsRemaining).toBe(50);
+		expect(await prisma.downloadGrant.count({ where: { userId: user.id } })).toBe(0);
+	});
+});

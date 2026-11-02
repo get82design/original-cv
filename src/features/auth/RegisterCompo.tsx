@@ -70,10 +70,10 @@ export const RegisterCompo = () => {
 
 	return (
 		<div
-			className="flex flex-col items-center justify-center"
-			style={{ height: "calc(100vh - 58px)" }}
+			className="flex flex-col items-center justify-center px-4 py-6"
+			style={{ minHeight: "calc(100vh - 58px)" }}
 		>
-			<AppCard className="auth-form w-1/2 flex flex-col gap-3 p-8">
+			<AppCard className="auth-form w-full max-w-md md:w-1/2 md:max-w-none flex flex-col gap-3 p-5 md:p-8">
 				<h1 className="font-light text-4xl text-center mt-4">
 					Original
 					<span className="text-primary dark:text-primary-dark font-bold">CV</span>
@@ -81,7 +81,7 @@ export const RegisterCompo = () => {
 				<p className="text-center text-xl font-semibold text-gray-400 dark:text-gray-600">
 					Créer un compte
 				</p>
-				<div className="flex justify-around gap-4 my-4">
+				<div className="flex flex-col sm:flex-row justify-around gap-3 sm:gap-4 my-4">
 					{/* OAuth : pas encore d’acceptation CGU avant signIn — voir TODO.md / business-rules */}
 					<Button
 						onClick={() =>

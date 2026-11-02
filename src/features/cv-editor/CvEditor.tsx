@@ -44,6 +44,7 @@ import { compactActiveOrders, nextActiveOrderInColumn } from "@/utils/moduleOrde
 import { useGuestPdfCheckout } from "../billing/useGuestPdfCheckout";
 import { useTemplateUnlockCheckout } from "../billing/useTemplateUnlockCheckout";
 import { CvMobileScaler } from "./component/CvMobileScaler";
+import { cvEditorViewMode } from "./utils/cvPage";
 import { type AiAdviceEntry, useAiAdvice } from "./component/context/AiAdviceContext";
 import { clearEditorSelection, useCreateCvContext } from "./component/context/CreateCvContext";
 import { useCvSignatureVariant } from "./component/context/CvSignatureVariantContext";
@@ -276,7 +277,12 @@ export const CvEditor = () => {
 	const typography = watch("layoutGeneral.layout.typography");
 
 	// XL : dock toujours ouvert. LG : repliable, fermé par défaut.
-	const dockCollapsible = isLg && !isXl;
+	const { mobile, mobilePanel, dockCollapsible, dockVisible } = cvEditorViewMode({
+		isMd,
+		isLg,
+		isXl,
+		dockOpen,
+	});
 
 	useEffect(() => {
 		if (isXl) setDockOpen(true);
@@ -465,8 +471,7 @@ export const CvEditor = () => {
 			: []),
 	];
 
-	const dockVisible = isLg && (isXl || dockOpen);
-	const cvWidth = !isLg
+	const cvWidth = mobile
 		? "100%"
 		: dockVisible
 			? `calc(100vw - ${CV_MODIF_DOCK_WIDTH + 80}px)`
@@ -1256,12 +1261,12 @@ export const CvEditor = () => {
 									classNameSize="text-4xl sm:text-5xl"
 								/>
 							</div>
-							{!isLg && (
+							{mobile && (
 								<p className="px-4 text-center text-sm text-gray-500">
 									Aperçu adapté à votre écran. L’édition fine est plus confortable sur grand écran.
 								</p>
 							)}
-							<CvMobileScaler enabled={!isLg}>
+							<CvMobileScaler enabled={mobile}>
 								<div
 									id="modele-cv-page"
 									style={{
@@ -1273,11 +1278,11 @@ export const CvEditor = () => {
 									<PageLayout deleteSection={deleteSection} />
 								</div>
 							</CvMobileScaler>
-							{!isMd && <CvMobileModifPanel />}
-							{!isLg && <div className="h-16" aria-hidden />}
+							{mobilePanel && <CvMobileModifPanel />}
+							{mobile && <div className="h-16" aria-hidden />}
 						</div>
 
-						{!isLg && (
+						{mobile && (
 							<>
 								<div className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-black">
 									<Button

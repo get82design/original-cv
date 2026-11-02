@@ -1,6 +1,7 @@
 import type { Prisma } from "../../../generated/prisma/client";
 import { prisma } from "../../../lib/prisma";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
+import { clampGifts } from "./creditCap";
 import { canUnlockTemplate, parseUnlockGifts } from "./templateAccess";
 
 export type UnlockPaymentMethod = "gift" | "credits" | "stripe";
@@ -29,6 +30,7 @@ export class UnlockedTemplateService {
 			select: {
 				id: true,
 				downloadCredits: true,
+				freeDownloadsRemaining: true,
 			},
 		});
 
@@ -82,9 +84,11 @@ export class UnlockedTemplateService {
 		}
 
 		const gifts = parseUnlockGifts(template.unlockGifts);
-		const freeGift = gifts?.freeDownloads ?? 0;
-		/** Cadeau crédits uniquement si unlock « gift » (pas si payé en crédits). */
-		const creditGift = method === "gift" ? (gifts?.downloadCredits ?? 0) : 0;
+		/** Cadeau crédits uniquement si unlock « gift » (pas si payé en crédits). Tronqué au plafond de solde. */
+		const { freeDownloads: freeGift, downloadCredits: creditGift } = clampGifts(user, {
+			freeDownloads: gifts?.freeDownloads ?? 0,
+			downloadCredits: method === "gift" ? (gifts?.downloadCredits ?? 0) : 0,
+		});
 
 		return prisma.$transaction(async (tx) => {
 			const unlocked = await tx.unlockedTemplate.create({
@@ -245,14 +249,23 @@ export class UnlockedTemplateService {
 				skipDuplicates: true,
 			});
 
-			let freeTotal = 0;
-			let creditTotal = 0;
+			let freeWanted = 0;
+			let creditWanted = 0;
 			for (const id of toUnlock) {
 				const t = byId.get(id);
 				const gifts = parseUnlockGifts(t?.unlockGifts ?? null);
-				freeTotal += gifts?.freeDownloads ?? 0;
-				creditTotal += gifts?.downloadCredits ?? 0;
+				freeWanted += gifts?.freeDownloads ?? 0;
+				creditWanted += gifts?.downloadCredits ?? 0;
 			}
+			// Cadeaux cumulés tronqués au plafond de solde.
+			const balances = await tx.user.findUniqueOrThrow({
+				where: { id: userId },
+				select: { downloadCredits: true, freeDownloadsRemaining: true },
+			});
+			const { freeDownloads: freeTotal, downloadCredits: creditTotal } = clampGifts(balances, {
+				freeDownloads: freeWanted,
+				downloadCredits: creditWanted,
+			});
 
 			if (freeTotal > 0 || creditTotal > 0) {
 				await tx.user.update({

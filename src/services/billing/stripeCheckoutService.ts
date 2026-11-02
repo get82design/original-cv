@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { prisma } from "../../../lib/prisma";
+import { assertPackFitsCap, clampGifts } from "../commons/creditCap";
 import { cvLimit, requireCvSlotOffer } from "../commons/cvSlots";
 import { parseUnlockGifts } from "../commons/templateAccess";
 import { unlockGrantReason } from "../commons/unlockedTemplateService";
@@ -158,6 +159,9 @@ export class StripeCheckoutService {
 
 		const user = await prisma.user.findUnique({ where: { id: userId } });
 		if (!user) throw new NotFoundError("Utilisateur", userId);
+
+		// Avant Checkout : un pack payé n'est jamais tronqué au webhook.
+		assertPackFitsCap(user, pack);
 
 		const stripe = this.stripeFactory();
 		const customerId = await this.ensureCustomerId(stripe, user);
@@ -476,8 +480,15 @@ export class StripeCheckoutService {
 					where: { userId_templateId: { userId: user.id, templateId: template.id } },
 					select: { id: true },
 				});
-				const freeGift = alreadyUnlocked ? 0 : (gifts?.freeDownloads ?? 0);
-				const creditGift = alreadyUnlocked ? 0 : (gifts?.downloadCredits ?? 0);
+				// Cadeaux tronqués au plafond (le template, lui, est payé et débloqué en entier).
+				const balances = await tx.user.findUniqueOrThrow({
+					where: { id: user.id },
+					select: { downloadCredits: true, freeDownloadsRemaining: true },
+				});
+				const { freeDownloads: freeGift, downloadCredits: creditGift } = clampGifts(balances, {
+					freeDownloads: alreadyUnlocked ? 0 : (gifts?.freeDownloads ?? 0),
+					downloadCredits: alreadyUnlocked ? 0 : (gifts?.downloadCredits ?? 0),
+				});
 
 				const paidData = {
 					status: "PAID" as const,

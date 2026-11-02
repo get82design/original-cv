@@ -268,3 +268,48 @@ describe("UnlockedTemplateService.unlockManyTemplates", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 });
+
+describe("UnlockedTemplateService — plafond de solde sur les cadeaux", () => {
+	it("tronque les cadeaux du déblocage au plafond et note le montant réellement accordé", async () => {
+		const user = await createTestUser();
+		await prismaTest.user.update({
+			where: { id: user.id },
+			data: { downloadCredits: 49, freeDownloadsRemaining: 50 },
+		});
+		const template = await createTestTemplate();
+		await prismaTest.cVTemplate.update({
+			where: { id: template.id },
+			data: { isPremium: true, unlockGifts: { downloadCredits: 3, freeDownloads: 2 } },
+		});
+
+		await unlockedTemplateService.unlockTemplate(user.id, template.id, { method: "gift" });
+
+		const after = await prismaTest.user.findUniqueOrThrow({ where: { id: user.id } });
+		expect(after.downloadCredits).toBe(50);
+		expect(after.freeDownloadsRemaining).toBe(50);
+		// Rien d'accordé en gratuit : pas de trace à reprendre au remboursement.
+		expect(await prismaTest.downloadGrant.count({ where: { userId: user.id } })).toBe(0);
+		expect(await unlockedTemplateService.hasUnlocked(user.id, template.id)).toBe(true);
+	});
+
+	it("unlockManyTemplates : cadeaux cumulés tronqués au plafond", async () => {
+		const user = await createTestUser();
+		await prismaTest.user.update({
+			where: { id: user.id },
+			data: { downloadCredits: 48 },
+		});
+		const a = await createTestTemplate("A");
+		const b = await createTestTemplate("B");
+		for (const t of [a, b]) {
+			await prismaTest.cVTemplate.update({
+				where: { id: t.id },
+				data: { isPremium: true, unlockGifts: { downloadCredits: 2 } },
+			});
+		}
+
+		await unlockedTemplateService.unlockManyTemplates(user.id, [a.id, b.id]);
+
+		const after = await prismaTest.user.findUniqueOrThrow({ where: { id: user.id } });
+		expect(after.downloadCredits).toBe(50);
+	});
+});

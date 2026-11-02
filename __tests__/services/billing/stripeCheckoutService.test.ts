@@ -778,3 +778,105 @@ describe("stripeCheckoutService", () => {
 		});
 	});
 });
+
+describe("stripeCheckoutService — plafond de solde (50)", () => {
+	let stripe: StripeBillingClient;
+	let service: StripeCheckoutService;
+
+	beforeEach(() => {
+		stripe = mockStripe();
+		service = new StripeCheckoutService(() => stripe);
+	});
+
+	it("createCreditPackCheckout refuse avant Checkout un pack qui ferait dépasser le plafond", async () => {
+		const user = await createTestUser();
+		await prismaTest.user.update({ where: { id: user.id }, data: { downloadCredits: 48 } });
+		const pack = await createPack({ name: "Pack 5", downloadCredits: 5, freeDownloads: 0 });
+
+		await expect(service.createCreditPackCheckout(user.id, pack.id)).rejects.toBeInstanceOf(
+			ValidationError,
+		);
+		await expect(service.createCreditPackCheckout(user.id, pack.id)).rejects.toThrow(
+			/Plafond de 50 Originals atteint/,
+		);
+		expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+		expect(await prismaTest.order.count()).toBe(0);
+	});
+
+	it("createCreditPackCheckout refuse aussi sur le solde gratuit (bonus du pack)", async () => {
+		const user = await createTestUser();
+		await prismaTest.user.update({ where: { id: user.id }, data: { freeDownloadsRemaining: 50 } });
+		const pack = await createPack({ name: "Pack bonus", downloadCredits: 3, freeDownloads: 1 });
+
+		await expect(service.createCreditPackCheckout(user.id, pack.id)).rejects.toThrow(
+			/avec logo atteint/,
+		);
+		expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+	});
+
+	it("createCreditPackCheckout accepte un pack qui tient exactement au plafond", async () => {
+		const user = await createTestUser();
+		await prismaTest.user.update({ where: { id: user.id }, data: { downloadCredits: 47 } });
+		const pack = await createPack({ name: "Pack 3", downloadCredits: 3, freeDownloads: 0 });
+
+		await expect(service.createCreditPackCheckout(user.id, pack.id)).resolves.toMatchObject({
+			url: "https://checkout.stripe.test/cs_test",
+		});
+	});
+
+	it("fulfillPaidPackSession ne tronque jamais un pack déjà payé", async () => {
+		const user = await createTestUser();
+		const pack = await createPack({ name: "Pack payé", downloadCredits: 5, freeDownloads: 0 });
+		await service.createCreditPackCheckout(user.id, pack.id);
+		// Solde monté entre l'ouverture du Checkout et le webhook.
+		await prismaTest.user.update({ where: { id: user.id }, data: { downloadCredits: 48 } });
+
+		await service.fulfillPaidPackSession({
+			stripeSessionId: "cs_test_1",
+			userId: user.id,
+			creditPackId: pack.id,
+			paidPriceId: "price_test",
+		});
+
+		const after = await prismaTest.user.findUniqueOrThrow({ where: { id: user.id } });
+		expect(after.downloadCredits).toBe(53);
+	});
+
+	it("fulfillPaidTemplateSession tronque les cadeaux au plafond et fige le montant accordé sur la commande", async () => {
+		const user = await createTestUser();
+		await prismaTest.user.update({
+			where: { id: user.id },
+			data: { downloadCredits: 49, freeDownloadsRemaining: 50 },
+		});
+		const base = await createTestTemplate("Premium");
+		const template = await prismaTest.cVTemplate.update({
+			where: { id: base.id },
+			data: {
+				isPremium: true,
+				priceCents: 290,
+				stripePriceId: "price_tpl",
+				unlockGifts: { downloadCredits: 2, freeDownloads: 1 },
+			},
+		});
+		await service.createTemplateUnlockCheckout(user.id, template.id);
+
+		await service.fulfillPaidTemplateSession({
+			stripeSessionId: "cs_test_1",
+			userId: user.id,
+			templateId: template.id,
+			paidPriceId: "price_tpl",
+			amountCents: 290,
+			paymentIntentId: "pi_tpl",
+		});
+
+		const after = await prismaTest.user.findUniqueOrThrow({ where: { id: user.id } });
+		expect(after.downloadCredits).toBe(50);
+		expect(after.freeDownloadsRemaining).toBe(50);
+		expect(await prismaTest.unlockedTemplate.count({ where: { userId: user.id } })).toBe(1);
+		const order = await prismaTest.order.findUniqueOrThrow({
+			where: { stripeSessionId: "cs_test_1" },
+		});
+		expect(order).toMatchObject({ status: "PAID", downloadCredits: 1, freeDownloads: 0 });
+		expect(await prismaTest.downloadGrant.count({ where: { userId: user.id } })).toBe(0);
+	});
+});
