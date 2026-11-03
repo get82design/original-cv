@@ -10,6 +10,7 @@ import {
 } from "../commons/guestPdf";
 import { RateLimiter } from "../commons/rateLimit";
 import { templateAccessService } from "../commons/templateAccessService";
+import { extractPrimaryColorName } from "../cv/extractPrimaryColorName";
 import { NotFoundError, ValidationError } from "../errors";
 import { sendGuestPdfEmail } from "../mail/mailService";
 import { getPdfProvider } from "../pdf/getPdfProvider";
@@ -21,8 +22,8 @@ import {
 import { PDF_DEFAULT_TIMEOUT_MS, type PdfProvider } from "../pdf/pdfProvider";
 import { cvSaveSchema } from "../schemas/cvSave.schema";
 import { getPreviewStorage, type PreviewStorage } from "../storage/previewStorage";
-import { getStripe } from "./stripeClient";
 import type { StripeBillingClient } from "./stripeCheckoutService";
+import { getStripe } from "./stripeClient";
 
 export type GuestPdfOfferView = {
 	priceCents: number;
@@ -388,12 +389,6 @@ export class GuestPdfService {
 		if (!purchase) throw new NotFoundError("Achat invité", "token");
 		return purchase;
 	}
-}
-
-function extractPrimaryColorName(layoutGeneral: unknown): string | null {
-	const name = (layoutGeneral as { defaultStyles?: { primaryColorName?: unknown } } | undefined)
-		?.defaultStyles?.primaryColorName;
-	return typeof name === "string" && name.trim() ? name.trim() : null;
 }
 
 export const guestPdfService = new GuestPdfService();
