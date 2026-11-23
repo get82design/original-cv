@@ -2,15 +2,10 @@ import { trpc } from "@utils/trpc";
 import { Button } from "primereact/button";
 import { Dialog } from "primereact/dialog";
 import { useState } from "react";
+import { PromoCodeField } from "@/features/billing/PromoCodeField";
+import { PromoPrice } from "@/features/billing/PromoPrice";
 import { getClientErrorMessage } from "@/utils/clientError";
 import { formatCredits } from "@/utils/creditLabels";
-
-function formatPrice(cents: number) {
-	return new Intl.NumberFormat("fr-FR", {
-		style: "currency",
-		currency: "EUR",
-	}).format(cents / 100);
-}
 
 export interface DialogBuyCreditsProps {
 	visible: boolean;
@@ -20,7 +15,18 @@ export interface DialogBuyCreditsProps {
 /** Choix d'un pack de crédits puis Checkout Stripe (retour sur /profile). */
 export const DialogBuyCredits = ({ visible, onHide }: DialogBuyCreditsProps) => {
 	const [error, setError] = useState<string | null>(null);
+	const [appliedCode, setAppliedCode] = useState<string | null>(null);
 	const packsQuery = trpc.billing.listPurchasablePacks.useQuery(undefined, { enabled: visible });
+	// Prix calculés par le serveur (promos + code) : l'affichage ne décide de rien.
+	const quotesQuery = trpc.billing.quotePacks.useQuery(appliedCode ? { code: appliedCode } : {}, {
+		enabled: visible,
+		placeholderData: (previous) => previous,
+	});
+	const quotes = quotesQuery.data ?? [];
+	const allCodesRejected =
+		appliedCode !== null && quotes.length > 0 && quotes.every((q) => q.codeError);
+	const codeError = allCodesRejected ? (quotes[0]?.codeError ?? null) : null;
+	const codeIgnored = appliedCode !== null && quotes.some((q) => q.codeIgnored);
 	const checkoutMutation = trpc.billing.createCreditPackCheckout.useMutation({
 		onSuccess: (data) => {
 			window.location.assign(data.url);
@@ -45,6 +51,17 @@ export const DialogBuyCredits = ({ visible, onHide }: DialogBuyCreditsProps) => 
 						Paiement impossible : {error}
 					</p>
 				) : null}
+				<PromoCodeField
+					appliedCode={appliedCode}
+					onApply={setAppliedCode}
+					error={codeError}
+					info={
+						codeIgnored
+							? "Une promotion plus avantageuse est déjà appliquée : le code n'est pas utilisé."
+							: null
+					}
+					disabled={checkoutMutation.isPending}
+				/>
 				{packsQuery.isLoading ? (
 					<p className="m-0 text-sm text-zinc-500">Chargement des packs…</p>
 				) : (packsQuery.data?.length ?? 0) === 0 ? (
@@ -52,6 +69,8 @@ export const DialogBuyCredits = ({ visible, onHide }: DialogBuyCreditsProps) => 
 				) : (
 					<ul className="m-0 flex list-none flex-col gap-2 p-0">
 						{packsQuery.data?.map((pack) => {
+							const quote = quotes.find((q) => q.packId === pack.id);
+							const packCodeError = !allCodesRejected ? (quote?.codeError ?? null) : null;
 							const pending =
 								checkoutMutation.isPending && checkoutMutation.variables?.packId === pack.id;
 							return (
@@ -62,10 +81,18 @@ export const DialogBuyCredits = ({ visible, onHide }: DialogBuyCreditsProps) => 
 									<div>
 										<p className="m-0 text-sm font-semibold">
 											{pack.name}
-											<span className="ml-2 font-normal text-zinc-500">
-												{formatPrice(pack.priceCents)}
-											</span>
+											<PromoPrice
+												className="ml-2 font-normal text-zinc-500"
+												listPriceCents={quote?.listPriceCents ?? pack.priceCents}
+												finalPriceCents={quote?.finalPriceCents ?? pack.priceCents}
+												promotionName={quote?.promotionName ?? null}
+											/>
 										</p>
+										{packCodeError ? (
+											<p className="m-0 mt-0.5 text-xs text-red-600 dark:text-red-400">
+												{packCodeError}
+											</p>
+										) : null}
 										<p className="m-0 mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
 											{formatCredits("paid", pack.downloadCredits)} (sans logo)
 											{pack.freeDownloads > 0
@@ -81,7 +108,10 @@ export const DialogBuyCredits = ({ visible, onHide }: DialogBuyCreditsProps) => 
 										disabled={checkoutMutation.isPending}
 										onClick={() => {
 											setError(null);
-											checkoutMutation.mutate({ packId: pack.id });
+											checkoutMutation.mutate({
+												packId: pack.id,
+												...(appliedCode && !packCodeError ? { code: appliedCode } : {}),
+											});
 										}}
 									/>
 								</li>

@@ -93,6 +93,21 @@ Flux serveur (**async** via `pdfJobService` + tRPC `pdf.start` / `pdf.status`) :
 - Remboursement intégral : `REFUNDED`, fichier et snapshot supprimés, le lien ne livre plus rien. Partiel : statut et montant seulement.
 - Pas encore fait : purge planifiée des achats expirés ; rattachement d'une commande guest à un compte par email.
 
+### Promotions (Stripe, côté serveur)
+
+- Trois niveaux, un modèle `Promotion` (`scope`) : **`ITEM`** (un pack, un template premium ou l'emplacement CV), **`SITE`** (tout le catalogue payant, ou un type d'article), **`CODE`** (saisi au paiement, périmètre libre : tout le catalogue, un type ou un article). Remise en % (1–100) ou en montant fixe (centimes). Périmètre : `targetKind` + `targetId` (null = tous).
+- **Jamais un prix calculé par le client** : l'UI envoie seulement l'article et le `code` saisi. Le prix catalogue est relu en base, puis `promotionService.quote` calcule le prix final (`promotionPricing.computePrice`, fonction pure).
+- **Pas de cumul** : une seule promo par commande, la plus avantageuse entre la meilleure promo automatique (`ITEM` / `SITE`, article et site ne s'additionnent pas) et le code. À remise égale l'automatique gagne : le code n'est alors pas consommé (`codeIgnored`, info affichée au client).
+- **Plancher** : le prix final ne descend jamais sous 0,50 € (minimum Stripe EUR) ; la remise est bornée en conséquence.
+- Une promo est applicable si elle est active, dans ses dates (début inclus, fin exclue) et sous ses plafonds. Une promo automatique au plafond est ignorée sans bruit ; un **code** invalide lève une erreur : « Code promo invalide ou expiré » (même message pour inconnu / désactivé / hors dates), « Ce code ne s'applique pas à cet article », « Ce code n'est plus disponible » (plafond global), « Vous avez déjà utilisé ce code » (plafond par compte).
+- **Plafonds** (`maxRedemptions` global, `maxPerUser` par compte) : comptés sur les commandes `PENDING`, `PAID` et `PARTIALLY_REFUNDED` portant le `promotionId`. `EXPIRED` et **`REFUNDED` (remboursement intégral) libèrent la place** ; un remboursement partiel la conserve. À la création de la commande, un verrou advisory par promo (`promotionService.reserve`) revérifie les plafonds dans la même transaction : deux Checkouts simultanés ne dépassent pas un plafond.
+- **Stripe** : le Price d'origine reste sur la ligne du Checkout (la vérification `paidPriceId` du webhook est inchangée). La remise passe par un **coupon éphémère** du montant exact (`amount_off`, `duration: once`, `max_redemptions: 1`) créé au Checkout. Pas de Promotion Code Stripe (plafond par compte et prix barré non gérés).
+- **Trace sur `Order`** : `amountCents` = prix payé (`amount_total` une fois payé), `listAmountCents` = prix catalogue, `discountCents`, `promotionId` (`SetNull` si la promo est supprimée). Le CA du dashboard reste le prix réellement encaissé.
+- **Refund** : inchangé, Dashboard Stripe + webhook `charge.refunded`. Les crédits repris sont ceux de la commande (la promo n'a pas modifié ce que l'utilisateur a reçu) ; seul le plafond est libéré (voir ci-dessus).
+- **Hors périmètre** : l'impression invité (`GUEST_PDF`) n'a **aucun code** (pas de compte pour le plafond par compte) et n'est pas encore couverte par les promos automatiques. L'achat d'emplacement CV n'a pas de champ code dans l'UI (promos automatiques seulement).
+- **Affichage** : `billing.quotePrice` (article) et `billing.quotePacks` (packs) renvoient prix catalogue / final / libellé pour **ce compte** ; sans session la fiche template affiche le prix catalogue. Les autres entrées d'achat d'un template (éditeur, profil) affichent encore le prix catalogue : le Checkout facture bien le prix promo.
+- **Admin** : `/admin/promotions` (créer, modifier, activer / désactiver ; pas de suppression, l'historique reste rattaché aux commandes). Stats par promo : utilisations (vs plafond), commandes payées, remise accordée, encaissé. Le type (`scope`) ne change pas après création ; un code est en majuscules (`[A-Z0-9_-]{3,40}`), unique.
+
 ### Templates premium au téléchargement
 
 - Création / édition d’un CV sur template premium **actif** : autorisée
@@ -204,6 +219,7 @@ Noms produit (Kyoto, Berlin…) : vision / catalogue — voir `readme.md`, pas d
 | Quota import | `src/services/ai/cvImportQuota.ts` |
 | Admin crédits / users | `src/services/admin/*` |
 | Packs Stripe / unlock template / commandes | `src/services/billing/stripeCheckoutService.ts`, `src/services/admin/adminOrderService.ts` |
+| Promotions (prix, plafonds, admin) | `src/services/billing/promotionPricing.ts` (pur), `promotionService.ts`, `priceQuoteService.ts`, `src/services/admin/adminPromotionService.ts` |
 
 ## Cibles produit (non garanties par le code)
 

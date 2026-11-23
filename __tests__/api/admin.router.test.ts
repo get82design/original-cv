@@ -350,3 +350,66 @@ describe("adminDashboardService.getApiErrorStats", () => {
 		expect(stats.totalAllTime).toBeGreaterThanOrEqual(3);
 	});
 });
+
+describe("admin.router promotions", () => {
+	it("refuse toutes les procédures à un non-admin", async () => {
+		const user = await createTestUser();
+		const caller = await createTestCaller(createTestSession(user));
+		const input = {
+			scope: "SITE",
+			name: "Soldes",
+			discountType: "PERCENT",
+			discountValue: 20,
+		} as const;
+
+		await expect(caller.admin.listPromotions()).rejects.toMatchObject({ code: "FORBIDDEN" });
+		await expect(caller.admin.createPromotion(input)).rejects.toMatchObject({ code: "FORBIDDEN" });
+		await expect(caller.admin.updatePromotion({ id: "x", isActive: false })).rejects.toMatchObject({
+			code: "FORBIDDEN",
+		});
+		expect(await prismaTest.promotion.count()).toBe(0);
+	});
+
+	it("un admin crée, liste, désactive", async () => {
+		const user = await createTestUser();
+		const caller = await createTestCaller(
+			createTestSession({ id: user.id, email: user.email, role: "ADMIN" }),
+		);
+
+		const { id } = await caller.admin.createPromotion({
+			scope: "CODE",
+			name: "Bienvenue",
+			discountType: "PERCENT",
+			discountValue: 15,
+			code: "welcome15",
+			maxPerUser: 1,
+			endsAt: new Date(Date.now() + 86_400_000),
+		});
+		await caller.admin.updatePromotion({ id, isActive: false });
+
+		const list = await caller.admin.listPromotions();
+		expect(list).toHaveLength(1);
+		expect(list[0]).toMatchObject({
+			id,
+			code: "WELCOME15",
+			maxPerUser: 1,
+			state: "INACTIVE",
+			stats: { redemptions: 0 },
+		});
+	});
+
+	it("rejette les entrées hors bornes (BAD_REQUEST) et les règles métier (erreur service)", async () => {
+		const user = await createTestUser();
+		const caller = await createTestCaller(
+			createTestSession({ id: user.id, email: user.email, role: "ADMIN" }),
+		);
+		const base = { scope: "SITE", name: "X", discountType: "PERCENT" } as const;
+
+		await expect(caller.admin.createPromotion({ ...base, discountValue: 0 })).rejects.toMatchObject(
+			{ code: "BAD_REQUEST" },
+		);
+		// 150 % passe le zod (borne large partagée avec les montants) mais pas la règle métier.
+		await expect(caller.admin.createPromotion({ ...base, discountValue: 150 })).rejects.toThrow();
+		expect(await prismaTest.promotion.count()).toBe(0);
+	});
+});

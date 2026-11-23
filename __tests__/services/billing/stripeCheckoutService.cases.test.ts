@@ -20,6 +20,7 @@ function mockStripe(url: string | null = "https://checkout.stripe.test/x"): Stri
 				retrieve: vi.fn(),
 			},
 		},
+		coupons: { create: vi.fn(async () => ({ id: "coupon_test" })) },
 		webhooks: { constructEvent: vi.fn() },
 	};
 }

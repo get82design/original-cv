@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import type { Prisma } from "../../../generated/prisma/client";
 import { prisma } from "../../../lib/prisma";
 import { assertPackFitsCap, clampGifts } from "../commons/creditCap";
 import { cvLimit, requireCvSlotOffer } from "../commons/cvSlots";
@@ -6,6 +7,7 @@ import { parseUnlockGifts } from "../commons/templateAccess";
 import { unlockGrantReason } from "../commons/unlockedTemplateService";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import { guestPdfService } from "./guestPdfService";
+import { type PromotionQuote, promotionService } from "./promotionService";
 import { getStripe } from "./stripeClient";
 
 export type PurchasableCreditPack = {
@@ -76,6 +78,9 @@ export type StripeBillingClient = {
 			) => Promise<Stripe.Checkout.Session>;
 		};
 	};
+	coupons: {
+		create: (params: Stripe.CouponCreateParams) => Promise<{ id: string }>;
+	};
 	webhooks: {
 		constructEvent: (payload: Buffer, header: string, secret: string) => Stripe.Event;
 	};
@@ -127,6 +132,16 @@ function paymentIntentIdFromCharge(charge: Stripe.Charge): string | null {
 	return typeof paymentIntent === "string" ? paymentIntent : paymentIntent.id;
 }
 
+/** Champs de trace promo d'une commande : prix catalogue, remise et promo retenue. */
+function promoOrderData(quote: PromotionQuote) {
+	return {
+		amountCents: quote.finalPriceCents,
+		listAmountCents: quote.listPriceCents,
+		discountCents: quote.discountCents,
+		promotionId: quote.promotionId,
+	};
+}
+
 export class StripeCheckoutService {
 	constructor(private readonly stripeFactory: () => StripeBillingClient = getStripe) {}
 
@@ -148,7 +163,11 @@ export class StripeCheckoutService {
 	}
 
 	/** Ouvre un Checkout hébergé et enregistre la commande en attente. */
-	async createCreditPackCheckout(userId: string, packId: string): Promise<{ url: string }> {
+	async createCreditPackCheckout(
+		userId: string,
+		packId: string,
+		code?: string,
+	): Promise<{ url: string }> {
 		const pack = await prisma.creditPack.findUnique({ where: { id: packId } });
 		if (!pack?.isActive) {
 			throw new ValidationError("Ce pack n'est pas disponible à l'achat");
@@ -163,8 +182,16 @@ export class StripeCheckoutService {
 		// Avant Checkout : un pack payé n'est jamais tronqué au webhook.
 		assertPackFitsCap(user, pack);
 
+		const quote = await promotionService.quote({
+			kind: "CREDIT_PACK",
+			itemId: pack.id,
+			listPriceCents: pack.priceCents,
+			userId: user.id,
+			code,
+		});
 		const stripe = this.stripeFactory();
 		const customerId = await this.ensureCustomerId(stripe, user);
+		const discounts = await this.discountsFor(stripe, quote);
 
 		const base = appBaseUrl();
 		const session = await stripe.checkout.sessions.create({
@@ -172,6 +199,7 @@ export class StripeCheckoutService {
 			customer: customerId,
 			client_reference_id: user.id,
 			line_items: [{ price: pack.stripePriceId, quantity: 1 }],
+			...(discounts ? { discounts } : {}),
 			metadata: { userId: user.id, creditPackId: pack.id },
 			success_url: `${base}/profile?checkout=success`,
 			cancel_url: `${base}/profile?checkout=cancel`,
@@ -180,23 +208,54 @@ export class StripeCheckoutService {
 			throw new ValidationError("Impossible d'ouvrir le paiement");
 		}
 
-		await prisma.order.create({
-			data: {
-				userId: user.id,
-				status: "PENDING",
-				kind: "CREDIT_PACK",
-				creditPackId: pack.id,
-				productLabel: pack.name,
-				amountCents: pack.priceCents,
-				currency: "eur",
-				stripeSessionId: session.id,
-				stripePriceId: pack.stripePriceId,
-				downloadCredits: pack.downloadCredits,
-				freeDownloads: pack.freeDownloads,
-			},
+		await this.createPendingOrder({
+			userId: user.id,
+			status: "PENDING",
+			kind: "CREDIT_PACK",
+			creditPackId: pack.id,
+			productLabel: pack.name,
+			...promoOrderData(quote),
+			currency: "eur",
+			stripeSessionId: session.id,
+			stripePriceId: pack.stripePriceId,
+			downloadCredits: pack.downloadCredits,
+			freeDownloads: pack.freeDownloads,
 		});
 
 		return { url: session.url };
+	}
+
+	/**
+	 * Remise à appliquer au Checkout : coupon Stripe éphémère du montant exact calculé par le serveur
+	 * (le Price d'origine reste sur la ligne, la vérification du webhook ne change pas).
+	 */
+	private async discountsFor(
+		stripe: StripeBillingClient,
+		quote: PromotionQuote,
+	): Promise<Stripe.Checkout.SessionCreateParams.Discount[] | undefined> {
+		if (quote.discountCents <= 0 || !quote.promotionId) return undefined;
+		const coupon = await stripe.coupons.create({
+			amount_off: quote.discountCents,
+			currency: "eur",
+			duration: "once",
+			max_redemptions: 1,
+			name: (quote.promotion?.name ?? "Promotion").slice(0, 40),
+			metadata: { promotionId: quote.promotionId },
+		});
+		return [{ coupon: coupon.id }];
+	}
+
+	/** Crée la commande en attente ; avec promo, plafonds revérifiés sous verrou dans la même transaction. */
+	private async createPendingOrder(data: Prisma.OrderUncheckedCreateInput): Promise<void> {
+		const { promotionId, userId } = data;
+		if (!promotionId || !userId) {
+			await prisma.order.create({ data });
+			return;
+		}
+		await prisma.$transaction(async (tx) => {
+			await promotionService.reserve(tx, promotionId, userId);
+			await tx.order.create({ data });
+		});
 	}
 
 	/** Client Stripe rattaché au compte (créé au premier achat). */
@@ -221,6 +280,7 @@ export class StripeCheckoutService {
 		userId: string,
 		templateId: string,
 		returnPath?: string,
+		code?: string,
 	): Promise<{ url: string }> {
 		if (returnPath !== undefined && !SAFE_RETURN_PATH.test(returnPath)) {
 			throw new ValidationError("Chemin de retour invalide");
@@ -256,8 +316,16 @@ export class StripeCheckoutService {
 			throw new ConflictError("TEMPLATE_ALREADY_UNLOCKED", "Template already unlocked");
 		}
 
+		const quote = await promotionService.quote({
+			kind: "TEMPLATE_UNLOCK",
+			itemId: template.id,
+			listPriceCents: template.priceCents,
+			userId: user.id,
+			code,
+		});
 		const stripe = this.stripeFactory();
 		const customerId = await this.ensureCustomerId(stripe, user);
+		const discounts = await this.discountsFor(stripe, quote);
 		const gifts = parseUnlockGifts(template.unlockGifts);
 
 		const base = appBaseUrl();
@@ -267,6 +335,7 @@ export class StripeCheckoutService {
 			customer: customerId,
 			client_reference_id: user.id,
 			line_items: [{ price: template.stripePriceId, quantity: 1 }],
+			...(discounts ? { discounts } : {}),
 			metadata: { userId: user.id, templateId: template.id },
 			success_url: `${base}${backPath}?checkout=success`,
 			cancel_url: `${base}${backPath}?checkout=cancel`,
@@ -275,27 +344,29 @@ export class StripeCheckoutService {
 			throw new ValidationError("Impossible d'ouvrir le paiement");
 		}
 
-		await prisma.order.create({
-			data: {
-				userId: user.id,
-				status: "PENDING",
-				kind: "TEMPLATE_UNLOCK",
-				templateId: template.id,
-				productLabel: template.name,
-				amountCents: template.priceCents,
-				currency: "eur",
-				stripeSessionId: session.id,
-				stripePriceId: template.stripePriceId,
-				downloadCredits: gifts?.downloadCredits ?? 0,
-				freeDownloads: gifts?.freeDownloads ?? 0,
-			},
+		await this.createPendingOrder({
+			userId: user.id,
+			status: "PENDING",
+			kind: "TEMPLATE_UNLOCK",
+			templateId: template.id,
+			productLabel: template.name,
+			...promoOrderData(quote),
+			currency: "eur",
+			stripeSessionId: session.id,
+			stripePriceId: template.stripePriceId,
+			downloadCredits: gifts?.downloadCredits ?? 0,
+			freeDownloads: gifts?.freeDownloads ?? 0,
 		});
 
 		return { url: session.url };
 	}
 
 	/** Ouvre un Checkout hébergé pour acheter 1 emplacement CV (prix = Price Stripe configuré). */
-	async createCvSlotCheckout(userId: string, returnPath?: string): Promise<{ url: string }> {
+	async createCvSlotCheckout(
+		userId: string,
+		returnPath?: string,
+		code?: string,
+	): Promise<{ url: string }> {
 		if (returnPath !== undefined && !SAFE_RETURN_PATH.test(returnPath)) {
 			throw new ValidationError("Chemin de retour invalide");
 		}
@@ -304,8 +375,16 @@ export class StripeCheckoutService {
 		const user = await prisma.user.findUnique({ where: { id: userId } });
 		if (!user) throw new NotFoundError("Utilisateur", userId);
 
+		const quote = await promotionService.quote({
+			kind: "CV_SLOT",
+			itemId: null,
+			listPriceCents: offer.priceCents,
+			userId: user.id,
+			code,
+		});
 		const stripe = this.stripeFactory();
 		const customerId = await this.ensureCustomerId(stripe, user);
+		const discounts = await this.discountsFor(stripe, quote);
 
 		const base = appBaseUrl();
 		const backPath = returnPath ?? "/profile";
@@ -314,6 +393,7 @@ export class StripeCheckoutService {
 			customer: customerId,
 			client_reference_id: user.id,
 			line_items: [{ price: offer.stripePriceId, quantity: 1 }],
+			...(discounts ? { discounts } : {}),
 			metadata: { userId: user.id, cvSlot: "1" },
 			success_url: `${base}${backPath}?checkout=success`,
 			cancel_url: `${base}${backPath}?checkout=cancel`,
@@ -322,18 +402,16 @@ export class StripeCheckoutService {
 			throw new ValidationError("Impossible d'ouvrir le paiement");
 		}
 
-		await prisma.order.create({
-			data: {
-				userId: user.id,
-				status: "PENDING",
-				kind: "CV_SLOT",
-				productLabel: CV_SLOT_PRODUCT_LABEL,
-				amountCents: offer.priceCents,
-				currency: "eur",
-				stripeSessionId: session.id,
-				stripePriceId: offer.stripePriceId,
-				cvSlots: 1,
-			},
+		await this.createPendingOrder({
+			userId: user.id,
+			status: "PENDING",
+			kind: "CV_SLOT",
+			productLabel: CV_SLOT_PRODUCT_LABEL,
+			...promoOrderData(quote),
+			currency: "eur",
+			stripeSessionId: session.id,
+			stripePriceId: offer.stripePriceId,
+			cvSlots: 1,
 		});
 
 		return { url: session.url };

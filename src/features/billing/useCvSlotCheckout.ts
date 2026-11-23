@@ -15,6 +15,8 @@ export function useCvSlotCheckout(
 ) {
 	const utils = trpc.useUtils();
 	const offerQuery = trpc.billing.getCvSlotOffer.useQuery(undefined, { staleTime: 60_000 });
+	// Prix promo calculé par le serveur ; à défaut, prix catalogue de l'offre.
+	const quoteQuery = trpc.billing.quotePrice.useQuery({ kind: "CV_SLOT" }, { staleTime: 60_000 });
 	const mutation = trpc.billing.createCvSlotCheckout.useMutation({
 		onSuccess: (data) => {
 			window.location.assign(data.url);
@@ -40,7 +42,8 @@ export function useCvSlotCheckout(
 	const pending = mutation.isPending || creditsMutation.isPending;
 	const slot: CvSlotBuyOptions | null = offer
 		? {
-				priceCents: offer.priceCents,
+				priceCents: quoteQuery.data?.finalPriceCents ?? offer.priceCents,
+				listPriceCents: offer.priceCents,
 				available: offer.available,
 				costPaidCredits: offer.costPaidCredits,
 				costFreeCredits: offer.costFreeCredits,

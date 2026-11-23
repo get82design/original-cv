@@ -229,13 +229,14 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 	- à faire en prod : créer le Price Stripe de base et le coller en admin (`/admin/billing` → Micro achat → Impression sans compte)
 	- à faire : purge planifiée des achats expirés (30 j), rattachement commande guest → compte par email ; `/admin/orders` affiche « Invité · email » et la recherche couvre l'email Checkout
 
-- [ ] **Promotions** : trois niveaux, appliqués **côté serveur** (jamais un prix calculé par le client)
-	- [ ] promo sur un article (pack de crédits, template premium, slot CV) : prix barré + prix promo, dates de début / fin
-	- [ ] promo sur l’ensemble du site (ex. −X % sur tout le catalogue payant, période définie)
-	- [ ] code promo saisi au paiement : validité, plafond d’utilisations global et par compte, cumul avec une promo existante (à trancher), périmètre (article / site)
-	- [ ] cadrage : modèle de données (Prisma), lien avec Stripe (Coupon / Promotion Code **ou** Price promo, à choisir), trace sur `Order` (prix payé vs prix catalogue), comportement au **refund**
-	- [ ] admin : création / activation / désactivation des promos + stats d’usage
-	- [ ] doc `docs/business-rules.md` + tests (calcul du prix final, expiration, plafonds d’usage)
+- [x] **Promotions** : trois niveaux, appliqués **côté serveur** (jamais un prix calculé par le client) — livré 2026-11-09, **à tester bout en bout** en mode Stripe test
+	- [x] promo sur un article (pack de crédits, template premium, slot CV) : prix barré + prix promo, dates de début / fin
+	- [x] promo sur l’ensemble du site (ex. −X % sur tout le catalogue payant, période définie)
+	- [x] code promo saisi au paiement : validité, plafond d’utilisations global et par compte, périmètre (article / site) ; **pas de cumul** (la meilleure remise entre l'automatique et le code)
+	- [x] cadrage : modèle `Promotion`, coupon Stripe éphémère (Price d'origine conservé), trace sur `Order` (prix payé vs catalogue), refund intégral = plafond libéré
+	- [x] admin : `/admin/promotions` (création / modification / activation) + stats d’usage
+	- [x] doc `docs/business-rules.md` + tests (calcul du prix final, expiration, plafonds d’usage, concurrence)
+	- à faire : champ code promo pour l'emplacement CV ; prix promo sur les autres entrées d'achat d'un template (éditeur, profil) ; promos sur l'impression invité (`GUEST_PDF`) ; recherche dans le sélecteur de template de l'admin (50 premiers premiums)
 
 ### Infra PDF
 

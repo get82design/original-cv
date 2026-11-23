@@ -108,7 +108,7 @@ Résumé — détail quotas / monétisation : [`business-rules.md`](./business-r
 | IA | `AiEvent`, `AiResult`, `AiFeature`, `AiFeaturePrice`, `AiPaymentMethod` |
 | Réglages | `AppSetting` (clé / valeur texte, modifiable en admin ; ex. offre emplacement CV) |
 | Dépenses de crédits | `CreditSpend` (`CreditSpendKind`, `CreditSpendMethod`, `label` / `templateId` en snapshot) — achats en crédits hors IA |
-| Crédits admin | `CreditPack`, `Order` (`OrderStatus`, `OrderKind` = `CREDIT_PACK` \| `TEMPLATE_UNLOCK` \| `CV_SLOT` (`cvSlots`, `slotsReclaimed`), `templateId` en snapshot — idempotence webhook + CA), `AdminCreditLog`, `AdminCreditKind` / `Reason` |
+| Crédits admin | `CreditPack`, `Order` (`OrderStatus`, `OrderKind` = `CREDIT_PACK` \| `TEMPLATE_UNLOCK` \| `CV_SLOT` (`cvSlots`, `slotsReclaimed`), `templateId` en snapshot — idempotence webhook + CA ; `listAmountCents` / `discountCents` / `promotionId` = trace promo), `Promotion` (`PromotionScope` ITEM | SITE | CODE, `targetKind` / `targetId`, `code` unique, dates, `maxRedemptions` / `maxPerUser`), `AdminCreditLog`, `AdminCreditKind` / `Reason` |
 | Observabilité | `ApiErrorEvent` |
 | Suppressions de compte (stats) | `AccountDeletionEvent` (`AccountDeletionEventType` = `REQUESTED` | `RESTORED` | `PURGED`, date) — **aucun lien vers `User`** (RGPD) ; seul `User.deletedAt` porte l'état courant |
 | UI couleurs | `Color` |

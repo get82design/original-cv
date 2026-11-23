@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export const createCreditPackCheckoutSchema = z.object({
 	packId: z.string().min(1),
+	/** Code promo saisi (le serveur calcule le prix, jamais le client). */
+	code: z.string().trim().max(40).optional(),
 });
 
 export const createTemplateUnlockCheckoutSchema = z.object({
@@ -11,6 +13,8 @@ export const createTemplateUnlockCheckoutSchema = z.object({
 		.string()
 		.regex(/^\/(?!\/)[\w\-/]{0,199}$/)
 		.optional(),
+	/** Code promo saisi (le serveur calcule le prix, jamais le client). */
+	code: z.string().trim().max(40).optional(),
 });
 
 export const createCvSlotCheckoutSchema = z.object({
@@ -19,6 +23,8 @@ export const createCvSlotCheckoutSchema = z.object({
 		.string()
 		.regex(/^\/(?!\/)[\w\-/]{0,199}$/)
 		.optional(),
+	/** Code promo saisi (le serveur calcule le prix, jamais le client). */
+	code: z.string().trim().max(40).optional(),
 });
 
 export const guestOfferSchema = z.object({
@@ -37,3 +43,13 @@ export const guestPdfTokenSchema = z.object({
 export const buyCvSlotWithCreditsSchema = z.object({
 	choice: z.enum(["free", "paid"]),
 });
+
+const promoCode = z.string().trim().max(40).optional();
+
+export const quotePriceSchema = z.discriminatedUnion("kind", [
+	z.object({ kind: z.literal("CREDIT_PACK"), itemId: z.string().min(1), code: promoCode }),
+	z.object({ kind: z.literal("TEMPLATE_UNLOCK"), itemId: z.string().min(1), code: promoCode }),
+	z.object({ kind: z.literal("CV_SLOT"), code: promoCode }),
+]);
+
+export const quotePacksSchema = z.object({ code: promoCode });

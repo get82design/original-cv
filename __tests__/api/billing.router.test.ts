@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
-
 import { cvSlotCreditService } from "../../src/services/billing/cvSlotCreditService";
+import { priceQuoteService } from "../../src/services/billing/priceQuoteService";
 import { stripeCheckoutService } from "../../src/services/billing/stripeCheckoutService";
 import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
@@ -62,6 +62,44 @@ describe("billingRouter", () => {
 		expect(mocks.buyWithCredits).not.toHaveBeenCalled();
 	});
 
+	it("quotePrice et quotePacks exigent une session", async () => {
+		const caller = await createTestCaller();
+		await expect(caller.billing.quotePrice({ kind: "CV_SLOT" })).rejects.toMatchObject({
+			code: "UNAUTHORIZED",
+		});
+		await expect(caller.billing.quotePacks({})).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+	});
+
+	it("quotePrice utilise l'id de la session et ne prend aucun montant du client", async () => {
+		const spy = vi.spyOn(priceQuoteService, "quoteItem").mockResolvedValue({} as never);
+		const caller = await createTestCaller(session);
+
+		await caller.billing.quotePrice({ kind: "CREDIT_PACK", itemId: "p1", code: "WELCOME10" });
+
+		expect(spy).toHaveBeenCalledWith("user-1", {
+			kind: "CREDIT_PACK",
+			itemId: "p1",
+			code: "WELCOME10",
+		});
+	});
+
+	it("quotePrice refuse un article sans itemId (pack / template)", async () => {
+		const caller = await createTestCaller(session);
+		await expect(
+			// biome-ignore lint/suspicious/noExplicitAny: entrée volontairement invalide
+			caller.billing.quotePrice({ kind: "CREDIT_PACK" } as any),
+		).rejects.toMatchObject({ code: "BAD_REQUEST" });
+	});
+
+	it("quotePacks délègue au service avec l'id de la session", async () => {
+		const spy = vi.spyOn(priceQuoteService, "quotePacks").mockResolvedValue([]);
+		const caller = await createTestCaller(session);
+
+		await caller.billing.quotePacks({ code: "X" });
+
+		expect(spy).toHaveBeenCalledWith("user-1", "X");
+	});
+
 	it("listPurchasablePacks délègue au service", async () => {
 		mocks.listPurchasablePacks.mockResolvedValue([{ id: "p1" }] as never);
 		const caller = await createTestCaller(session);
@@ -76,7 +114,7 @@ describe("billingRouter", () => {
 		const res = await caller.billing.createCreditPackCheckout({ packId: "pack-9" });
 
 		expect(res).toEqual({ url: "https://stripe.test/c" });
-		expect(mocks.createCreditPackCheckout).toHaveBeenCalledWith("user-1", "pack-9");
+		expect(mocks.createCreditPackCheckout).toHaveBeenCalledWith("user-1", "pack-9", undefined);
 	});
 
 	it("createCreditPackCheckout rejette un packId vide (Zod)", async () => {
@@ -128,7 +166,7 @@ describe("billingRouter", () => {
 
 		await caller.billing.createCvSlotCheckout({ returnPath: "/cv/abc" });
 
-		expect(mocks.createCvSlotCheckout).toHaveBeenCalledWith("user-1", "/cv/abc");
+		expect(mocks.createCvSlotCheckout).toHaveBeenCalledWith("user-1", "/cv/abc", undefined);
 	});
 
 	it("createCvSlotCheckout rejette un returnPath externe (open redirect)", async () => {
@@ -156,6 +194,27 @@ describe("billingRouter", () => {
 			"user-1",
 			"tpl-1",
 			"/modeles/x",
+			undefined,
+		);
+	});
+
+	it("transmet le code promo saisi aux trois Checkouts (jamais un montant)", async () => {
+		mocks.createCreditPackCheckout.mockResolvedValue({ url: "u" } as never);
+		mocks.createCvSlotCheckout.mockResolvedValue({ url: "u" } as never);
+		mocks.createTemplateUnlockCheckout.mockResolvedValue({ url: "u" } as never);
+		const caller = await createTestCaller(session);
+
+		await caller.billing.createCreditPackCheckout({ packId: "pack-9", code: "WELCOME10" });
+		await caller.billing.createCvSlotCheckout({ code: "WELCOME10" });
+		await caller.billing.createTemplateUnlockCheckout({ templateId: "tpl-1", code: "WELCOME10" });
+
+		expect(mocks.createCreditPackCheckout).toHaveBeenCalledWith("user-1", "pack-9", "WELCOME10");
+		expect(mocks.createCvSlotCheckout).toHaveBeenCalledWith("user-1", undefined, "WELCOME10");
+		expect(mocks.createTemplateUnlockCheckout).toHaveBeenCalledWith(
+			"user-1",
+			"tpl-1",
+			undefined,
+			"WELCOME10",
 		);
 	});
 

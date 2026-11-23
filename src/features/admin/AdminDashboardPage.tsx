@@ -421,6 +421,12 @@ export function AdminDashboardPage() {
 									Commandes →
 								</Link>
 								<Link
+									href="/admin/promotions"
+									className="text-xs font-medium text-primary hover:underline dark:text-primary-dark"
+								>
+									Promotions →
+								</Link>
+								<Link
 									href="/admin/credit-spends"
 									className="text-xs font-medium text-primary hover:underline dark:text-primary-dark"
 								>

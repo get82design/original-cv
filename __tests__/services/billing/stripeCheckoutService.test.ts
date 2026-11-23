@@ -26,6 +26,7 @@ function mockStripe(): StripeBillingClient {
 				retrieve: vi.fn(),
 			},
 		},
+		coupons: { create: vi.fn(async () => ({ id: "coupon_test" })) },
 		webhooks: {
 			constructEvent: vi.fn(),
 		},

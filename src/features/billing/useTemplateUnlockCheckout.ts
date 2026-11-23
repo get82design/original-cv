@@ -16,8 +16,12 @@ export function useTemplateUnlockCheckout(onError: (message: string) => void) {
 	});
 
 	return {
-		startCheckout: (templateId: string, returnPath?: string) =>
-			mutation.mutate({ templateId, ...(returnPath ? { returnPath } : {}) }),
+		startCheckout: (templateId: string, returnPath?: string, code?: string) =>
+			mutation.mutate({
+				templateId,
+				...(returnPath ? { returnPath } : {}),
+				...(code ? { code } : {}),
+			}),
 		isPending: mutation.isPending,
 	};
 }

@@ -1,3 +1,4 @@
+import { trpc } from "@utils/trpc";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -5,15 +6,14 @@ import { useSession } from "next-auth/react";
 import { Button } from "primereact/button";
 import { useState } from "react";
 import { TemplateCatalogBadges } from "@/components/badge/TemplateCatalogBadges";
+import { PromoCodeField } from "@/features/billing/PromoCodeField";
+import { formatEuros, PromoPrice } from "@/features/billing/PromoPrice";
 import { buildTemplateMarketingCopy } from "@/features/models-list/templateMarketingCopy";
 import type { PublicTemplateDetail } from "@/services/cv/cvTemplateService";
 import type { TemplateNavItem } from "@/services/cv/templateNeighbors";
+import { getClientErrorMessage } from "@/utils/clientError";
 import { templateStyleLabel } from "@/utils/templateStyleCategory";
 import { useTemplateUnlockCheckout } from "../billing/useTemplateUnlockCheckout";
-
-function formatEuros(cents: number) {
-	return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(cents / 100);
-}
 
 type TemplateDetailPageProps = {
 	template: PublicTemplateDetail;
@@ -31,6 +31,22 @@ export const TemplateDetailPage = ({ template, prev, next }: TemplateDetailPageP
 	const checkoutFlag = typeof router.query.checkout === "string" ? router.query.checkout : null;
 	const [checkoutError, setCheckoutError] = useState<string | null>(null);
 	const { startCheckout, isPending } = useTemplateUnlockCheckout(setCheckoutError);
+	const [appliedCode, setAppliedCode] = useState<string | null>(null);
+	const canBuy = template.isPurchasable && template.priceCents != null;
+	// Prix calculé par le serveur pour ce compte (promos + code) ; sans session : prix catalogue.
+	const quoteQuery = trpc.billing.quotePrice.useQuery(
+		{
+			kind: "TEMPLATE_UNLOCK",
+			itemId: template.id,
+			...(appliedCode ? { code: appliedCode } : {}),
+		},
+		{ enabled: isAuthenticated && canBuy, retry: false, placeholderData: (previous) => previous },
+	);
+	const quote = quoteQuery.isError ? null : (quoteQuery.data ?? null);
+	const codeError = quoteQuery.isError
+		? getClientErrorMessage(quoteQuery.error, "Code promo invalide")
+		: null;
+	const unlockPrice = quote?.finalPriceCents ?? template.priceCents;
 	const { blurb } = buildTemplateMarketingCopy(template);
 	const colsLabel = template.columns > 1 ? "2 colonnes" : "1 colonne";
 	const useHref = `/cv/0?template=${encodeURIComponent(template.name)}`;
@@ -84,6 +100,32 @@ export const TemplateDetailPage = ({ template, prev, next }: TemplateDetailPageP
 						<p className="m-0 text-sm text-red-600 dark:text-red-400">{checkoutError}</p>
 					) : null}
 
+					{canBuy && isAuthenticated ? (
+						<div className="flex flex-col gap-2">
+							{quote ? (
+								<p className="m-0 text-sm text-zinc-600 dark:text-zinc-300">
+									Prix :{" "}
+									<PromoPrice
+										listPriceCents={quote.listPriceCents}
+										finalPriceCents={quote.finalPriceCents}
+										promotionName={quote.promotionName}
+									/>
+								</p>
+							) : null}
+							<PromoCodeField
+								appliedCode={appliedCode}
+								onApply={setAppliedCode}
+								error={codeError}
+								info={
+									quote?.codeIgnored
+										? "Une promotion plus avantageuse est déjà appliquée : le code n'est pas utilisé."
+										: null
+								}
+								disabled={isPending}
+							/>
+						</div>
+					) : null}
+
 					<div className="mt-2 flex flex-wrap gap-3">
 						<Link href={useHref}>
 							<Button type="button" label="Utiliser ce modèle" />
@@ -92,11 +134,17 @@ export const TemplateDetailPage = ({ template, prev, next }: TemplateDetailPageP
 							isAuthenticated ? (
 								<Button
 									type="button"
-									label={`Débloquer pour ${formatEuros(template.priceCents)}`}
+									label={`Débloquer pour ${formatEuros(unlockPrice ?? template.priceCents)}`}
 									outlined
 									loading={isPending}
 									disabled={isPending}
-									onClick={() => startCheckout(template.id)}
+									onClick={() =>
+										startCheckout(
+											template.id,
+											undefined,
+											quote && appliedCode ? appliedCode : undefined,
+										)
+									}
 								/>
 							) : (
 								<Link href="/login">

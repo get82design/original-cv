@@ -324,6 +324,11 @@ model Order {
   slotsReclaimed        Int         @default(0)
   /// Email saisi dans Checkout (GUEST_PDF) : envoi du lien de téléchargement
   customerEmail         String?
+  /// Prix catalogue au moment du Checkout (null avant les promos) ; amountCents = prix payé
+  listAmountCents       Int?
+  discountCents         Int         @default(0)
+  promotionId           String?
+  promotion             Promotion?  @relation(fields: [promotionId], references: [id], onDelete: SetNull)
   refundedAmountCents   Int         @default(0)
   refundedAt            DateTime?
   paidAt                DateTime?
@@ -334,6 +339,51 @@ model Order {
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([paidAt])
+  @@index([promotionId, status])
+}
+
+enum PromotionScope {
+  /// Un article précis (pack, template, emplacement CV)
+  ITEM
+  /// Tout le catalogue payant (ou un type d'article)
+  SITE
+  /// Saisi au paiement
+  CODE
+}
+
+enum PromotionDiscountType {
+  PERCENT
+  AMOUNT
+}
+
+/// Promo appliquée côté serveur au Checkout : le client n'envoie jamais de montant.
+/// Une seule promo par commande : la meilleure remise entre l'automatique (ITEM / SITE) et le code.
+model Promotion {
+  id             String                @id @default(cuid())
+  /// Libellé admin
+  name           String
+  scope          PromotionScope
+  discountType   PromotionDiscountType
+  /// PERCENT : 1 à 100 ; AMOUNT : centimes
+  discountValue  Int
+  /// Périmètre : null = tout le catalogue payant (GUEST_PDF non concerné)
+  targetKind     OrderKind?
+  /// Pack ou template visé ; null = tous les articles du type
+  targetId       String?
+  /// CODE seulement, stocké en majuscules
+  code           String?               @unique
+  startsAt       DateTime?
+  endsAt         DateTime?
+  /// Plafond global d'utilisations (commandes PENDING / PAID / PARTIALLY_REFUNDED) ; null = illimité
+  maxRedemptions Int?
+  /// Plafond par compte, même règle
+  maxPerUser     Int?
+  isActive       Boolean               @default(true)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  orders         Order[]
+
+  @@index([isActive, scope])
 }
 
 /// Impression unique d'un visiteur : snapshot du CV figé à l'ouverture du Checkout (RGPD : purgé une fois le PDF prêt).

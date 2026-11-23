@@ -1,13 +1,16 @@
-import { stripeCheckoutService } from "../../../src/services/billing/stripeCheckoutService";
 import { cvSlotCreditService } from "../../../src/services/billing/cvSlotCreditService";
+import { priceQuoteService } from "../../../src/services/billing/priceQuoteService";
+import { stripeCheckoutService } from "../../../src/services/billing/stripeCheckoutService";
 import { getCvSlotOffer } from "../../../src/services/commons/cvSlots";
-import { userService } from "../../../src/services/user/userService";
 import {
 	buyCvSlotWithCreditsSchema,
 	createCreditPackCheckoutSchema,
 	createCvSlotCheckoutSchema,
 	createTemplateUnlockCheckoutSchema,
+	quotePacksSchema,
+	quotePriceSchema,
 } from "../../../src/services/schemas/billing.schema";
+import { userService } from "../../../src/services/user/userService";
 import { protectedProcedure, router } from "../trpc";
 
 export const billingRouter = router({
@@ -15,10 +18,19 @@ export const billingRouter = router({
 		stripeCheckoutService.listPurchasablePacks(),
 	),
 
+	/** Prix affiché pour ce compte (promos appliquées côté serveur, code validé). */
+	quotePrice: protectedProcedure
+		.input(quotePriceSchema)
+		.query(({ ctx, input }) => priceQuoteService.quoteItem(ctx.session.user.id, input)),
+
+	quotePacks: protectedProcedure
+		.input(quotePacksSchema)
+		.query(({ ctx, input }) => priceQuoteService.quotePacks(ctx.session.user.id, input.code)),
+
 	createCreditPackCheckout: protectedProcedure
 		.input(createCreditPackCheckoutSchema)
 		.mutation(({ ctx, input }) =>
-			stripeCheckoutService.createCreditPackCheckout(ctx.session.user.id, input.packId),
+			stripeCheckoutService.createCreditPackCheckout(ctx.session.user.id, input.packId, input.code),
 		),
 
 	/** Offre d'emplacement CV : prix d'affichage + achat ouvert (Price Stripe configuré). */
@@ -47,7 +59,7 @@ export const billingRouter = router({
 	createCvSlotCheckout: protectedProcedure
 		.input(createCvSlotCheckoutSchema)
 		.mutation(({ ctx, input }) =>
-			stripeCheckoutService.createCvSlotCheckout(ctx.session.user.id, input.returnPath),
+			stripeCheckoutService.createCvSlotCheckout(ctx.session.user.id, input.returnPath, input.code),
 		),
 
 	createTemplateUnlockCheckout: protectedProcedure
@@ -57,6 +69,7 @@ export const billingRouter = router({
 				ctx.session.user.id,
 				input.templateId,
 				input.returnPath,
+				input.code,
 			),
 		),
 });

@@ -116,6 +116,7 @@ describe("adminCvSlotOfferService", () => {
 		const stripe = {
 			customers: { create: vi.fn(async () => ({ id: "cus_x" })) },
 			checkout: { sessions: { create, retrieve: vi.fn() } },
+			coupons: { create: vi.fn(async () => ({ id: "coupon_test" })) },
 			webhooks: { constructEvent: vi.fn() },
 		} as unknown as StripeBillingClient;
 		const service = new StripeCheckoutService(() => stripe);

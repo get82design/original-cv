@@ -15,15 +15,16 @@ import { adminApiErrorService } from "../../../src/services/admin/adminApiErrorS
 import { adminCreditLogService } from "../../../src/services/admin/adminCreditLogService";
 import { adminCreditPackService } from "../../../src/services/admin/adminCreditPackService";
 import { adminCreditSpendService } from "../../../src/services/admin/adminCreditSpendService";
-import { adminGuestPdfOfferService } from "../../../src/services/admin/adminGuestPdfOfferService";
-import { adminCvSlotOfferService } from "../../../src/services/admin/adminCvSlotOfferService";
 import { adminCvService } from "../../../src/services/admin/adminCvService";
+import { adminCvSlotOfferService } from "../../../src/services/admin/adminCvSlotOfferService";
 import {
 	adminDashboardPeriodSchema,
 	adminDashboardService,
 } from "../../../src/services/admin/adminDashboardService";
 import { adminDownloadService } from "../../../src/services/admin/adminDownloadService";
+import { adminGuestPdfOfferService } from "../../../src/services/admin/adminGuestPdfOfferService";
 import { adminOrderService } from "../../../src/services/admin/adminOrderService";
+import { adminPromotionService } from "../../../src/services/admin/adminPromotionService";
 import { adminTemplateService } from "../../../src/services/admin/adminTemplateService";
 import { adminUnlockService } from "../../../src/services/admin/adminUnlockService";
 import { adminUserService } from "../../../src/services/admin/adminUserService";
@@ -31,6 +32,21 @@ import { aiBillingService } from "../../../src/services/ai/aiBillingService";
 import { PREMIUM_OPTION_KEYS } from "../../../src/services/commons/premiumOptions";
 import { ValidationError } from "../../../src/services/errors";
 import { adminProcedure, router } from "../trpc";
+
+const promotionFieldsSchema = {
+	name: z.string().trim().min(1).max(120),
+	discountType: z.enum(["PERCENT", "AMOUNT"]),
+	/** % (1–100) ou centimes : borné aussi par le service */
+	discountValue: z.number().int().min(1).max(100_000),
+	targetKind: z.enum(["CREDIT_PACK", "TEMPLATE_UNLOCK", "CV_SLOT"]).nullable().optional(),
+	targetId: z.string().trim().max(60).nullable().optional(),
+	code: z.string().trim().max(40).nullable().optional(),
+	startsAt: z.date().nullable().optional(),
+	endsAt: z.date().nullable().optional(),
+	maxRedemptions: z.number().int().min(1).max(10_000_000).nullable().optional(),
+	maxPerUser: z.number().int().min(1).max(10_000).nullable().optional(),
+	isActive: z.boolean().optional(),
+};
 
 export type { AdminDashboardPeriod } from "../../../src/services/admin/adminDashboardService";
 export { adminDashboardPeriodSchema };
@@ -374,6 +390,21 @@ export const adminRouter = router({
 			}),
 		)
 		.query(({ input }) => adminApiErrorService.listApiErrors(input)),
+
+	listPromotions: adminProcedure.query(() => adminPromotionService.list()),
+
+	createPromotion: adminProcedure
+		.input(z.object({ scope: z.enum(["ITEM", "SITE", "CODE"]), ...promotionFieldsSchema }))
+		.mutation(({ input }) => adminPromotionService.create(input)),
+
+	updatePromotion: adminProcedure
+		.input(
+			z.object({ id: z.string().min(1) }).extend(z.object(promotionFieldsSchema).partial().shape),
+		)
+		.mutation(({ input }) => {
+			const { id, ...patch } = input;
+			return adminPromotionService.update(id, patch);
+		}),
 
 	listOrders: adminProcedure
 		.input(

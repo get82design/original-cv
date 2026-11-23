@@ -2,7 +2,10 @@ import { Button } from "primereact/button";
 import { formatCredits } from "@/utils/creditLabels";
 
 export type CvSlotBuyOptions = {
+	/** Prix payé (promo déduite) */
 	priceCents: number;
+	/** Prix catalogue ; supérieur à `priceCents` quand une promo s'applique */
+	listPriceCents: number;
 	/** Achat en € ouvert (Price Stripe configuré). */
 	available: boolean;
 	/** Coûts en crédits ; null = option non proposée. */
@@ -37,7 +40,11 @@ export const CvSlotBuyPanel = ({ slot, disabled = false }: CvSlotBuyPanelProps) 
 		<div className="flex flex-wrap gap-2">
 			<Button
 				type="button"
-				label={`Payer ${formatPrice(slot.priceCents)}`}
+				label={
+					slot.listPriceCents > slot.priceCents
+						? `Payer ${formatPrice(slot.priceCents)} (au lieu de ${formatPrice(slot.listPriceCents)})`
+						: `Payer ${formatPrice(slot.priceCents)}`
+				}
 				outlined
 				onClick={slot.onBuyEuros}
 				disabled={disabled || slot.pending || !slot.available}

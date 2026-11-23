@@ -473,6 +473,7 @@ html.dark #panel-modif-cv.cv-modif-tabview {
 .p-dialog.dialog-admin-template,
 .p-dialog.dialog-admin-color,
 .p-dialog.dialog-admin-credit-pack,
+.p-dialog.dialog-admin-promotion,
 .p-dialog.dialog-profile-from-cv,
 .p-dialog.dialog-photo-crop {
     background: #ffffff;
@@ -531,6 +532,7 @@ html.dark .p-dialog.dialog-delete-account,
 html.dark .p-dialog.dialog-admin-template,
 html.dark .p-dialog.dialog-admin-color,
 html.dark .p-dialog.dialog-admin-credit-pack,
+html.dark .p-dialog.dialog-admin-promotion,
 html.dark .p-dialog.dialog-profile-from-cv,
 html.dark .p-dialog.dialog-photo-crop {
     background: #18181b;
@@ -1232,7 +1234,9 @@ html.dark .p-dialog.dialog-cv-tips .cv-tips-accordion.p-accordion {
 .p-dialog.dialog-fiche-metier .p-autocomplete-input,
 .p-dialog.dialog-delete-account .p-inputtext,
 .p-dialog.dialog-admin-color .p-inputtext,
-.p-dialog.dialog-admin-color .p-dropdown {
+.p-dialog.dialog-admin-promotion .p-inputtext,
+.p-dialog.dialog-admin-color .p-dropdown,
+.p-dialog.dialog-admin-promotion .p-dropdown {
     background: #ffffff;
     color: #18181b;
     border-color: #d4d4d8;
@@ -1246,7 +1250,9 @@ html.dark .p-dialog.dialog-cv-tips .cv-tips-accordion.p-accordion {
 .p-dialog.dialog-fiche-metier .p-autocomplete-input:enabled:hover,
 .p-dialog.dialog-delete-account .p-inputtext:enabled:hover,
 .p-dialog.dialog-admin-color .p-inputtext:enabled:hover,
-.p-dialog.dialog-admin-color .p-dropdown:not(.p-disabled):hover {
+.p-dialog.dialog-admin-promotion .p-inputtext:enabled:hover,
+.p-dialog.dialog-admin-color .p-dropdown:not(.p-disabled):hover,
+.p-dialog.dialog-admin-promotion .p-dropdown:not(.p-disabled):hover {
     border-color: #a1a1aa;
 }
 
@@ -1258,7 +1264,9 @@ html.dark .p-dialog.dialog-cv-tips .cv-tips-accordion.p-accordion {
 .p-dialog.dialog-fiche-metier .p-autocomplete-input:enabled:focus,
 .p-dialog.dialog-delete-account .p-inputtext:enabled:focus,
 .p-dialog.dialog-admin-color .p-inputtext:enabled:focus,
-.p-dialog.dialog-admin-color .p-dropdown.p-focus {
+.p-dialog.dialog-admin-promotion .p-inputtext:enabled:focus,
+.p-dialog.dialog-admin-color .p-dropdown.p-focus,
+.p-dialog.dialog-admin-promotion .p-dropdown.p-focus {
     border-color: #71717a;
     box-shadow: none;
 }
@@ -1270,11 +1278,13 @@ html.dark .p-dialog.dialog-cv-tips .cv-tips-accordion.p-accordion {
 .p-dialog.dialog-fiche-metier .p-inputtext::placeholder,
 .p-dialog.dialog-fiche-metier .p-autocomplete-input::placeholder,
 .p-dialog.dialog-delete-account .p-inputtext::placeholder,
-.p-dialog.dialog-admin-color .p-inputtext::placeholder {
+.p-dialog.dialog-admin-color .p-inputtext::placeholder,
+.p-dialog.dialog-admin-promotion .p-inputtext::placeholder {
     color: #a1a1aa;
 }
 
-.p-dialog.dialog-admin-color .p-dropdown .p-dropdown-label {
+.p-dialog.dialog-admin-color .p-dropdown .p-dropdown-label,
+.p-dialog.dialog-admin-promotion .p-dropdown .p-dropdown-label {
     color: #18181b;
 }
 
@@ -1286,7 +1296,9 @@ html.dark .p-dialog.dialog-fiche-metier .p-inputtext,
 html.dark .p-dialog.dialog-fiche-metier .p-autocomplete-input,
 html.dark .p-dialog.dialog-delete-account .p-inputtext,
 html.dark .p-dialog.dialog-admin-color .p-inputtext,
-html.dark .p-dialog.dialog-admin-color .p-dropdown {
+html.dark .p-dialog.dialog-admin-promotion .p-inputtext,
+html.dark .p-dialog.dialog-admin-color .p-dropdown,
+html.dark .p-dialog.dialog-admin-promotion .p-dropdown {
     background: #18181b;
     color: #f4f4f5;
     border-color: #3f3f46;
@@ -1300,7 +1312,9 @@ html.dark .p-dialog.dialog-fiche-metier .p-inputtext:enabled:hover,
 html.dark .p-dialog.dialog-fiche-metier .p-autocomplete-input:enabled:hover,
 html.dark .p-dialog.dialog-delete-account .p-inputtext:enabled:hover,
 html.dark .p-dialog.dialog-admin-color .p-inputtext:enabled:hover,
-html.dark .p-dialog.dialog-admin-color .p-dropdown:not(.p-disabled):hover {
+html.dark .p-dialog.dialog-admin-promotion .p-inputtext:enabled:hover,
+html.dark .p-dialog.dialog-admin-color .p-dropdown:not(.p-disabled):hover,
+html.dark .p-dialog.dialog-admin-promotion .p-dropdown:not(.p-disabled):hover {
     border-color: #52525b;
 }
 
@@ -1312,7 +1326,9 @@ html.dark .p-dialog.dialog-fiche-metier .p-inputtext:enabled:focus,
 html.dark .p-dialog.dialog-fiche-metier .p-autocomplete-input:enabled:focus,
 html.dark .p-dialog.dialog-delete-account .p-inputtext:enabled:focus,
 html.dark .p-dialog.dialog-admin-color .p-inputtext:enabled:focus,
-html.dark .p-dialog.dialog-admin-color .p-dropdown.p-focus {
+html.dark .p-dialog.dialog-admin-promotion .p-inputtext:enabled:focus,
+html.dark .p-dialog.dialog-admin-color .p-dropdown.p-focus,
+html.dark .p-dialog.dialog-admin-promotion .p-dropdown.p-focus {
     border-color: #71717a;
     box-shadow: none;
 }
@@ -1324,12 +1340,15 @@ html.dark .p-dialog.dialog-match-job .p-inputtextarea::placeholder,
 html.dark .p-dialog.dialog-fiche-metier .p-inputtext::placeholder,
 html.dark .p-dialog.dialog-fiche-metier .p-autocomplete-input::placeholder,
 html.dark .p-dialog.dialog-delete-account .p-inputtext::placeholder,
-html.dark .p-dialog.dialog-admin-color .p-inputtext::placeholder {
+html.dark .p-dialog.dialog-admin-color .p-inputtext::placeholder,
+html.dark .p-dialog.dialog-admin-promotion .p-inputtext::placeholder {
     color: #71717a;
 }
 
 html.dark .p-dialog.dialog-admin-color .p-dropdown .p-dropdown-label,
-html.dark .p-dialog.dialog-admin-color .p-dropdown .p-dropdown-trigger {
+html.dark .p-dialog.dialog-admin-promotion .p-dropdown .p-dropdown-label,
+html.dark .p-dialog.dialog-admin-color .p-dropdown .p-dropdown-trigger,
+html.dark .p-dialog.dialog-admin-promotion .p-dropdown .p-dropdown-trigger {
     color: #f4f4f5;
 }
 
@@ -1952,6 +1971,203 @@ html.dark .p-dropdown-panel.admin-dropdown-panel .p-dropdown-item.p-highlight {
 
 html.dark .p-dropdown-panel.admin-dropdown-panel .p-dropdown-empty-message {
     color: #a1a1aa;
+}
+
+/* Calendrier overlay (admin, avec panelClassName) — clair / sombre */
+.p-datepicker.p-component.admin-calendar-panel {
+    background: #ffffff;
+    color: #18181b;
+    border: 1px solid #d4d4d8;
+}
+
+.p-datepicker.p-component.admin-calendar-panel .p-datepicker-header {
+    background: #fafafa;
+    color: #18181b;
+    border-bottom: 1px solid #e4e4e7;
+}
+
+.p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-title .p-datepicker-month,
+.p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-title .p-datepicker-year,
+.p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-prev,
+.p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-next {
+    color: #18181b;
+}
+
+.p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-title .p-datepicker-month:enabled:hover,
+.p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-title .p-datepicker-year:enabled:hover,
+.p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-prev:enabled:hover,
+.p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-next:enabled:hover {
+    background: #f4f4f5;
+    color: #18181b;
+}
+
+.p-datepicker.p-component.admin-calendar-panel table th {
+    color: #71717a;
+}
+
+.p-datepicker.p-component.admin-calendar-panel table td {
+    color: #18181b;
+}
+
+.p-datepicker.p-component.admin-calendar-panel table td > span {
+    color: #18181b;
+}
+
+.p-datepicker.p-component.admin-calendar-panel table td > span.p-disabled,
+.p-datepicker.p-component.admin-calendar-panel table td.p-datepicker-other-month > span {
+    color: #71717a;
+}
+
+.p-datepicker.p-component.admin-calendar-panel table td > span:not(.p-highlight):not(.p-disabled):hover {
+    background: #f4f4f5;
+    color: #18181b;
+}
+
+.p-datepicker.p-component.admin-calendar-panel table td.p-datepicker-today > span:not(.p-highlight) {
+    background: transparent;
+    color: #18181b;
+    border: 1px solid #d4d4d8;
+}
+
+.p-datepicker.p-component.admin-calendar-panel table td > span.p-highlight {
+    background: var(--primary-color);
+    color: #ffffff;
+}
+
+.p-datepicker.p-component.admin-calendar-panel .p-monthpicker .p-monthpicker-month,
+.p-datepicker.p-component.admin-calendar-panel .p-yearpicker .p-yearpicker-year {
+    color: #18181b;
+}
+
+.p-datepicker.p-component.admin-calendar-panel .p-monthpicker .p-monthpicker-month:not(.p-disabled):not(.p-highlight):hover,
+.p-datepicker.p-component.admin-calendar-panel .p-yearpicker .p-yearpicker-year:not(.p-disabled):not(.p-highlight):hover {
+    background: #f4f4f5;
+}
+
+.p-datepicker.p-component.admin-calendar-panel .p-monthpicker .p-monthpicker-month.p-highlight,
+.p-datepicker.p-component.admin-calendar-panel .p-yearpicker .p-yearpicker-year.p-highlight {
+    background: var(--primary-color);
+    color: #ffffff;
+}
+
+.p-datepicker.p-component.admin-calendar-panel .p-timepicker {
+    border-top: 1px solid #e4e4e7;
+}
+
+.p-datepicker.p-component.admin-calendar-panel .p-timepicker span,
+.p-datepicker.p-component.admin-calendar-panel .p-timepicker button {
+    color: #18181b;
+}
+
+.p-datepicker.p-component.admin-calendar-panel .p-timepicker button:enabled:hover {
+    background: #f4f4f5;
+    color: #18181b;
+}
+
+.p-datepicker.p-component.admin-calendar-panel .p-datepicker-buttonbar {
+    border-top: 1px solid #e4e4e7;
+}
+
+.p-datepicker.p-component.admin-calendar-panel .p-datepicker-buttonbar .p-button {
+    color: var(--primary-color);
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel {
+    background: #18181b;
+    color: #f4f4f5;
+    border: 1px solid #3f3f46;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-datepicker-header {
+    background: #27272a;
+    color: #f4f4f5;
+    border-bottom: 1px solid #3f3f46;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-title .p-datepicker-month,
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-title .p-datepicker-year,
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-prev,
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-next {
+    color: #f4f4f5;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-title .p-datepicker-month:enabled:hover,
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-title .p-datepicker-year:enabled:hover,
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-prev:enabled:hover,
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-datepicker-header .p-datepicker-next:enabled:hover {
+    background: #27272a;
+    color: #f4f4f5;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel table th {
+    color: #a1a1aa;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel table td {
+    color: #f4f4f5;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel table td > span {
+    color: #f4f4f5;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel table td > span.p-disabled,
+html.dark .p-datepicker.p-component.admin-calendar-panel table td.p-datepicker-other-month > span {
+    color: #a1a1aa;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel table td > span:not(.p-highlight):not(.p-disabled):hover {
+    background: #27272a;
+    color: #f4f4f5;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel table td.p-datepicker-today > span:not(.p-highlight) {
+    background: transparent;
+    color: #f4f4f5;
+    border: 1px solid #3f3f46;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel table td > span.p-highlight {
+    background: var(--primary-color);
+    color: #ffffff;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-monthpicker .p-monthpicker-month,
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-yearpicker .p-yearpicker-year {
+    color: #f4f4f5;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-monthpicker .p-monthpicker-month:not(.p-disabled):not(.p-highlight):hover,
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-yearpicker .p-yearpicker-year:not(.p-disabled):not(.p-highlight):hover {
+    background: #27272a;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-monthpicker .p-monthpicker-month.p-highlight,
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-yearpicker .p-yearpicker-year.p-highlight {
+    background: var(--primary-color);
+    color: #ffffff;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-timepicker {
+    border-top: 1px solid #3f3f46;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-timepicker span,
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-timepicker button {
+    color: #f4f4f5;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-timepicker button:enabled:hover {
+    background: #27272a;
+    color: #f4f4f5;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-datepicker-buttonbar {
+    border-top: 1px solid #3f3f46;
+}
+
+html.dark .p-datepicker.p-component.admin-calendar-panel .p-datepicker-buttonbar .p-button {
+    color: var(--primary-color);
 }
 
 /* Page print Browserless — chrome éditeur masqué, texte ATS */
