@@ -107,8 +107,8 @@ const updateUserInputSchema = z
 	);
 
 /**
- * Dashboard admin — users, CV, downloads, IA, erreurs, ventes.
- * Funnel (visites) encore en placeholder.
+ * Dashboard admin — users, CV, downloads, IA, erreurs, ventes, funnel par cohorte.
+ * Les visites avant inscription ne sont pas mesurées.
  */
 export const adminRouter = router({
 	dashboardOverview: adminProcedure
@@ -118,15 +118,17 @@ export const adminRouter = router({
 			}),
 		)
 		.query(async ({ input }) => {
-			const [users, accountDeletions, cvs, downloads, ai, apiErrors, sales] = await Promise.all([
-				adminDashboardService.getUserStats(input.period),
-				adminDashboardService.getAccountDeletionStats(input.period),
-				adminDashboardService.getCvStats(input.period),
-				adminDashboardService.getDownloadStats(input.period),
-				adminDashboardService.getAiStats(input.period),
-				adminDashboardService.getApiErrorStats(input.period),
-				adminDashboardService.getSalesStats(input.period),
-			]);
+			const [users, accountDeletions, cvs, downloads, ai, apiErrors, sales, funnel] =
+				await Promise.all([
+					adminDashboardService.getUserStats(input.period),
+					adminDashboardService.getAccountDeletionStats(input.period),
+					adminDashboardService.getCvStats(input.period),
+					adminDashboardService.getDownloadStats(input.period),
+					adminDashboardService.getAiStats(input.period),
+					adminDashboardService.getApiErrorStats(input.period),
+					adminDashboardService.getSalesStats(input.period),
+					adminDashboardService.getFunnelStats(input.period),
+				]);
 
 			return {
 				period: input.period,
@@ -137,10 +139,7 @@ export const adminRouter = router({
 				ai,
 				apiErrors,
 				sales,
-				// Hors socle ventes : panier moyen, cohortes, GA.
-				funnel: {
-					ready: false as const,
-				},
+				funnel,
 			};
 		}),
 

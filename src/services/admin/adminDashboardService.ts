@@ -188,7 +188,34 @@ export type AdminSalesStats = {
 	refundedCentsDelta: number | null;
 };
 
+export type AdminFunnelStepKey = "signup" | "profile" | "cv" | "download" | "purchase";
+
+export type AdminFunnelStep = {
+	key: AdminFunnelStepKey;
+	/** Utilisateurs de la cohorte ayant atteint l'étape (à n'importe quel moment). */
+	count: number;
+	/** % de la cohorte d'inscrits ; `null` si la cohorte est vide. */
+	rateFromSignup: number | null;
+	/** % de l'étape précédente ; `null` pour l'inscription ou si l'étape précédente est vide. */
+	rateFromPrevious: number | null;
+};
+
+/** Funnel par cohorte : les inscrits de la période, suivis jusqu'à aujourd'hui. */
+export type AdminFunnelStats = {
+	ready: true;
+	steps: AdminFunnelStep[];
+	/** Branche hors parcours : inscrits de la cohorte ayant utilisé l'IA. */
+	ai: { count: number; rateFromSignup: number | null };
+	/** Écart du nombre d'inscrits vs période précédente ; `null` si période = all */
+	signupsDelta: number | null;
+};
+
 const PAID_ORDER_STATUSES = ["PAID", "REFUNDED", "PARTIALLY_REFUNDED"] as const;
+
+function percent(part: number, total: number): number | null {
+	if (total <= 0) return null;
+	return Math.round((part / total) * 1000) / 10;
+}
 
 async function aggregatePaidOrders(paidAt?: { gte: Date; lt?: Date }) {
 	const agg = await prisma.order.aggregate({
@@ -813,6 +840,55 @@ export class AdminDashboardService {
 				prevTooManyRequests === null ? null : tooManyRequests - prevTooManyRequests,
 			timeoutDelta: prevTimeout === null ? null : timeout - prevTimeout,
 			uniqueUsersDelta: prevUniqueUsers === null ? null : uniqueUsers - prevUniqueUsers,
+		};
+	}
+
+	/**
+	 * Funnel produit par cohorte : inscrits de la période → profil → CV → téléchargement → achat.
+	 * Chaque étape compte les utilisateurs distincts de la cohorte (pas les événements).
+	 * Les visites avant inscription ne sont pas mesurées (aucune donnée en base).
+	 */
+	async getFunnelStats(period: AdminDashboardPeriod, now = new Date()): Promise<AdminFunnelStats> {
+		const since = periodStart(period, now);
+		const previous = previousPeriodWindow(period, now);
+		const cohort = since ? { createdAt: { gte: since } } : {};
+
+		const [signup, profile, cv, download, purchase, ai, prevSignup] = await Promise.all([
+			prisma.user.count({ where: cohort }),
+			prisma.user.count({ where: { ...cohort, profile: { isNot: null } } }),
+			prisma.user.count({ where: { ...cohort, cvs: { some: {} } } }),
+			prisma.user.count({ where: { ...cohort, downloadEvents: { some: {} } } }),
+			prisma.user.count({
+				where: { ...cohort, orders: { some: { status: { in: [...PAID_ORDER_STATUSES] } } } },
+			}),
+			prisma.user.count({ where: { ...cohort, aiEvents: { some: {} } } }),
+			previous
+				? prisma.user.count({ where: { createdAt: { gte: previous.start, lt: previous.end } } })
+				: Promise.resolve(null),
+		]);
+
+		const counts: Array<[AdminFunnelStepKey, number]> = [
+			["signup", signup],
+			["profile", profile],
+			["cv", cv],
+			["download", download],
+			["purchase", purchase],
+		];
+		const steps = counts.map(([key, count], index): AdminFunnelStep => {
+			const prevCount = index === 0 ? null : (counts[index - 1]?.[1] ?? null);
+			return {
+				key,
+				count,
+				rateFromSignup: percent(count, signup),
+				rateFromPrevious: prevCount === null ? null : percent(count, prevCount),
+			};
+		});
+
+		return {
+			ready: true,
+			steps,
+			ai: { count: ai, rateFromSignup: percent(ai, signup) },
+			signupsDelta: prevSignup === null ? null : signup - prevSignup,
 		};
 	}
 

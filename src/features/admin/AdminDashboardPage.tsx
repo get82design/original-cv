@@ -6,7 +6,11 @@ import { SelectButton } from "primereact/selectbutton";
 import { useEffect, useMemo, useState } from "react";
 import { AppCard } from "@/components/card/AppCard";
 import { TitleAppOne } from "@/components/title/TitleAppOne";
-import type { AdminDashboardPeriod } from "@/services/admin/adminDashboardService";
+import type {
+	AdminDashboardPeriod,
+	AdminFunnelStats,
+	AdminFunnelStepKey,
+} from "@/services/admin/adminDashboardService";
 
 const PERIOD_OPTIONS: { label: string; value: AdminDashboardPeriod }[] = [
 	{ label: "24 h", value: "1d" },
@@ -146,6 +150,55 @@ function MetricCard({
 				) : null}
 			</div>
 		</AppCard>
+	);
+}
+
+const FUNNEL_LABELS: Record<AdminFunnelStepKey, string> = {
+	signup: "Inscrits",
+	profile: "Profil créé",
+	cv: "CV créé",
+	download: "PDF téléchargé",
+	purchase: "Achat",
+};
+
+function formatRate(rate: number | null): string {
+	return rate === null ? "—" : `${rate.toLocaleString("fr-FR")} %`;
+}
+
+function FunnelSteps({ funnel }: { funnel: AdminFunnelStats | undefined }) {
+	if (!funnel) {
+		return <p className="m-0 text-sm text-zinc-400 dark:text-zinc-500">—</p>;
+	}
+	return (
+		<div className="flex flex-col gap-2">
+			{funnel.steps.map((step) => (
+				<div key={step.key}>
+					<div className="flex items-baseline justify-between gap-3 text-sm">
+						<span className="font-medium text-zinc-800 dark:text-zinc-100">
+							{FUNNEL_LABELS[step.key]}
+						</span>
+						<span className="tabular-nums text-zinc-600 dark:text-zinc-300">
+							{step.count}
+							<span className="ml-2 text-xs text-zinc-500">
+								{formatRate(step.rateFromSignup)}
+								{step.rateFromPrevious !== null
+									? ` · ${formatRate(step.rateFromPrevious)} de l'étape précédente`
+									: ""}
+							</span>
+						</span>
+					</div>
+					<div className="mt-1 h-2 overflow-hidden rounded bg-zinc-100 dark:bg-zinc-800">
+						<div
+							className="h-full rounded bg-primary dark:bg-primary-dark"
+							style={{ width: `${Math.min(100, step.rateFromSignup ?? 0)}%` }}
+						/>
+					</div>
+				</div>
+			))}
+			<p className="m-0 mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+				Hors parcours — ont utilisé l'IA : {funnel.ai.count} ({formatRate(funnel.ai.rateFromSignup)})
+			</p>
+		</div>
 	);
 }
 
@@ -845,16 +898,20 @@ export function AdminDashboardPage() {
 				</AppCard>
 			</section>
 
-			{/* 8. Placeholder */}
+			{/* 8. Funnel par cohorte */}
 			<section>
 				<h3 className="mb-1.5 m-0 text-sm font-semibold uppercase tracking-wide text-zinc-500">
 					Funnel
 				</h3>
 				<AppCard>
-					<p className="m-0 text-sm text-zinc-600 dark:text-zinc-400">
-						Visite → compte → CV → download → achat —{" "}
-						{data?.funnel.ready ? "données à venir" : "placeholder (GA + events produit)."}
+					<p className="m-0 mb-3 text-xs text-zinc-500 dark:text-zinc-400">
+						Cohorte : comptes créés sur {periodLabel}, suivis jusqu'à aujourd'hui. Les visites avant
+						inscription ne sont pas mesurées.
+						{data?.funnel.signupsDelta != null
+							? ` Inscrits : ${formatDelta(data.funnel.signupsDelta)} vs période précédente.`
+							: ""}
 					</p>
+					<FunnelSteps funnel={data?.funnel} />
 				</AppCard>
 			</section>
 		</div>

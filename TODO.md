@@ -193,7 +193,7 @@ Critère done : créer/sauver CV → DL gratuit/payant → IA review/rewrite/let
 7. Vignettes PNG + illustrations Tips (parallèle possible avec 3)
 8. RGPD : export, soft-delete 30 j, compteur suppressions — avant ouverture publique
 9. Persistance BDD des sorties IA (fait)
-10. Acquisition : funnel, GA4 `(?)`, croisement trafic `(?)`
+10. Acquisition : funnel (fait), GA4 `(?)`, croisement trafic `(?)`
 11. Réflexion plafonds crédits (doc) + checklist légal ouverture prod
 
 Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas avant.
@@ -330,7 +330,7 @@ V1 = split partagé ; **gating options = chantier V3** (socle livré, voir ci-de
 
 ### Acquisition (optionnel V3)
 
-- [ ] Funnel produit sans GA complet *(reporté depuis V2)*
+- [x] Funnel produit sans GA complet *(reporté depuis V2)* — par cohorte (inscrits → profil → CV → DL → achat + branche IA), carte du dashboard admin ; visites avant inscription non mesurées
 - [ ] GA4 / Search Console `(?)`
 	- Préférer un outil de mesure d’audience **exempté de consentement**. La CNIL autorise certains outils configurés de façon respectueuse de la vie privée (Matomo en mode exempté, par exemple) à fonctionner sans bandeau, et donc à compter tout le monde. Vérifier la liste à jour sur le site de la CNIL avant de choisir. Bonus : site sans bandeau, plus agréable pour l’utilisateur.
 - [ ] Croisement trafic ↔ signups / downloads `(?)`
@@ -444,7 +444,7 @@ Contexte : **pas de prod publique avant fin V3**. Preprod sert à figer / faire 
 | Tips vs onboarding | **Complémentaires** — stepper 1ère fois ; même guide repris dans `DialogCvTips` (+ conseils) |
 | Tips illustrations | **V3** — captures `public/tips/` ; structure `media` déjà en place |
 | Recover CV → profil | **Socle livré V1** — smoke clôture V2 si besoin |
-| Funnel sans GA | **Reporté V3** |
+| Funnel sans GA | **Fait V3** — par cohorte (`getFunnelStats`), sans suivi des visites |
 | App Router hybride + mini CV `/modeles/[slug]` | **Abandonné** (2026-10-07) — Pages Router + vignette PNG ; régénération images en **V3** |
 | Cover letter | **API V1** |
 | Historique IA en BDD | **V3 (?)** ou **V4** (abo) — session only en V1 |

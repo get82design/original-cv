@@ -5,6 +5,7 @@ import {
 	previousPeriodWindow,
 } from "../../../src/services/admin/adminDashboardService";
 import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestProfile } from "../../utils/create-test-profile";
 import { createTestTemplate } from "../../utils/create-test-template";
 import { createTestUser } from "../../utils/create-test-user";
 
@@ -288,5 +289,102 @@ describe("adminDashboardService.getAccountDeletionStats", () => {
 		]);
 		const columns = Object.keys(await prismaTest.accountDeletionEvent.findFirstOrThrow());
 		expect(columns.sort()).toEqual(["createdAt", "id", "type"]);
+	});
+});
+
+describe("adminDashboardService.getFunnelStats", () => {
+	const now = new Date("2026-11-23T12:00:00.000Z");
+	const day = 24 * 60 * 60 * 1000;
+	const at = (daysAgo: number) => new Date(now.getTime() - daysAgo * day);
+	let seq = 0;
+
+	async function createUserAt(daysAgo: number) {
+		seq += 1;
+		return prismaTest.user.create({
+			data: { email: `funnel-${Date.now()}-${seq}@test.com`, password: "123", createdAt: at(daysAgo) },
+		});
+	}
+
+	it("compte les utilisateurs distincts de la cohorte à chaque étape, avec taux", async () => {
+		const template = await createTestTemplate();
+
+		// Cohorte 7 j : 4 inscrits
+		const full = await createUserAt(2); // profil + CV + DL + achat + IA
+		const partial = await createUserAt(3); // profil + CV
+		const onlySignup = await createUserAt(4);
+		const noProfileCv = await createUserAt(1); // CV sans profil
+		// Hors cohorte (ancien) mais actif : ne doit pas être compté
+		const old = await createUserAt(30);
+
+		for (const u of [full, partial, old]) {
+			await createTestProfile(u.id, "Jean", "Dupont");
+		}
+		for (const u of [full, partial, noProfileCv, old]) {
+			await createCV(u.id, template.id, "CV");
+		}
+		// Deux CV + deux DL pour `full` : doit rester compté une seule fois
+		await createCV(full.id, template.id, "CV 2");
+		await prismaTest.downloadEvent.createMany({
+			data: [
+				{ userId: full.id, variant: "WITH_LOGO" },
+				{ userId: full.id, variant: "WITHOUT_LOGO" },
+				{ userId: old.id, variant: "WITH_LOGO" },
+			],
+		});
+		await prismaTest.order.createMany({
+			data: [
+				{
+					userId: full.id,
+					status: "PAID",
+					productLabel: "Pack",
+					amountCents: 500,
+					stripeSessionId: `cs_funnel_paid_${seq}`,
+					stripePriceId: "price_f",
+				},
+				{
+					userId: partial.id,
+					status: "PENDING", // non payé : ne compte pas
+					productLabel: "Pack",
+					amountCents: 500,
+					stripeSessionId: `cs_funnel_pending_${seq}`,
+					stripePriceId: "price_f",
+				},
+			],
+		});
+		await prismaTest.aiEvent.create({ data: { feature: "REVIEW_CV", userId: full.id } });
+		// 1 inscrit dans la période précédente (7-14 j)
+		await createUserAt(10);
+		void onlySignup;
+
+		const funnel = await adminDashboardService.getFunnelStats("7d", now);
+
+		expect(funnel.ready).toBe(true);
+		expect(funnel.steps).toEqual([
+			{ key: "signup", count: 4, rateFromSignup: 100, rateFromPrevious: null },
+			{ key: "profile", count: 2, rateFromSignup: 50, rateFromPrevious: 50 },
+			{ key: "cv", count: 3, rateFromSignup: 75, rateFromPrevious: 150 },
+			{ key: "download", count: 1, rateFromSignup: 25, rateFromPrevious: 33.3 },
+			{ key: "purchase", count: 1, rateFromSignup: 25, rateFromPrevious: 100 },
+		]);
+		expect(funnel.ai).toEqual({ count: 1, rateFromSignup: 25 });
+		expect(funnel.signupsDelta).toBe(3);
+	});
+
+	it("cohorte vide : zéros, taux null, pas de division par zéro", async () => {
+		const funnel = await adminDashboardService.getFunnelStats("7d", now);
+
+		expect(funnel.steps.every((s) => s.count === 0)).toBe(true);
+		expect(funnel.steps.every((s) => s.rateFromSignup === null)).toBe(true);
+		expect(funnel.ai).toEqual({ count: 0, rateFromSignup: null });
+	});
+
+	it("période all : tous les comptes, pas d'écart", async () => {
+		await createUserAt(1);
+		await createUserAt(500);
+
+		const funnel = await adminDashboardService.getFunnelStats("all", now);
+
+		expect(funnel.steps[0]?.count).toBe(2);
+		expect(funnel.signupsDelta).toBeNull();
 	});
 });
