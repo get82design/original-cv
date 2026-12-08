@@ -23,6 +23,7 @@
 		"ping:gemini": "tsx scripts/ping-gemini.ts",
 		"pdf:to-images": "tsx scripts/pdf-to-images.ts",
 		"thumbnails": "tsx scripts/generate-template-thumbnails.ts",
+		"catalog:templates": "tsx scripts/generate-template-catalog.ts",
 		"demo-photos:check": "tsx scripts/check-demo-photos.ts",
 		"db:test:push": "prisma db push --schema=prisma/schema.test.prisma",
 		"db:test:reset": "prisma migrate reset --schema=prisma/schema.test.prisma --force --skip-seed",
