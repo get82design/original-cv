@@ -13,6 +13,7 @@ src/features/
   profile/                # Dashboard `/profile` (compo/dashboard) + vivier Profile* sur `/profile/informations` (FormProfile)
   cv-editor/              # Éditeur A4 (voir cv-editor.md)
   models-list/            # Catalogue templates
+  billing/                # Achats Stripe : emplacement CV, déblocage template, impression invité, codes promo
   admin/                  # Back-office (ADMIN only)
 src/components/           # UI partagée
   input/                  # *Rhf (forms « app »)
@@ -68,6 +69,7 @@ Réutiliser un input existant avant d’en créer un nouveau.
 | Profile | `features/profile` (`ProfilePage` = dashboard ; `ProfileInformationsPage` + `FormProfile` = vivier ; `compo/*`) | Données `Profile*` — **pas** le CV édité. Dashboard : `trpc.dashboard.summary` (soldes, complétude, prochaine étape, activité). Récupérer un CV : `/profile/informations?recoverCv=<id>` |
 | CV editor | `features/cv-editor` | Voir `cv-editor.md` |
 | Templates | `features/models-list` | Catalogue / preview ; unlock via tRPC (crédits) ou Checkout Stripe (`useTemplateUnlockCheckout`) |
+| Billing | `features/billing` | Hooks Checkout (`useCvSlotCheckout`, `useTemplateUnlockCheckout`, `useGuestPdfCheckout`), `PromoCodeField`, `PromoPrice` — prix et remises toujours calculés côté serveur |
 | Auth | `features/auth` + pages `login` / `register` / reset | NextAuth session |
 | Admin | `features/admin` + `pages/admin/*` | `trpc.admin.*` + `UserRole.ADMIN` uniquement |
 | Dialogs partagés | `components/dialog/*` | DL, paiement IA, review, rewrite… |

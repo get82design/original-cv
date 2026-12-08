@@ -62,8 +62,12 @@ Assemblage : `server/api/root.ts` → type `AppRouter`.
 | Entités `cv*` | `cvExperience`, `cvSkill`, … | Contenu instance CV |
 | Entités `profile*` | `profileExperience`, … | Contenu vivier |
 | Catalogues | `skillBase`, `competenceBase`, `tagBase` | Libellés partagés |
-| IA | `ai` | Import, review, rewrite… — quotas serveur |
-| Billing | `billing` | Packs Stripe et unlock template € (Checkout, compte connecté) |
+| IA | `ai` | Import, review, rewrite, lettre, match ROME, résultats conservés — quotas et crédits serveur |
+| Billing | `billing` | Checkout Stripe (packs, unlock template, emplacement CV), devis promo, achat en crédits — voir [`billing.md`](./billing.md) |
+| PDF | `pdf` | Jobs d'export asynchrones : `start` puis `status` |
+| Impression invité | `guest` | **Public**, rate-limité : checkout et relance sans compte |
+| Tableau de bord | `dashboard` | Résumé profil (soldes, complétude, activité) |
+| Fiche métier | `rome` | API France Travail (lecture seule) |
 | Admin | `admin` | `adminProcedure` uniquement |
 
 Nouvelle ressource → schema Zod + service + router mince + enregistrement dans `root.ts` + **test**.
@@ -74,10 +78,14 @@ Nouvelle ressource → schema Zod + service + router mince + enregistrement dans
 |---------|---------|
 | `cv/` | CV, save, template, modules, entités Cv* |
 | `profile/` | Profile + entités Profile* |
-| `user/` | Compte, crédits DL, grants, plans |
-| `ai/` | Gemini, billing IA, quotas import |
-| `commons/` | Accès templates, unlocks, couleurs… |
-| `admin/` | Stats, crédits, users admin |
+| `user/` | Compte, crédits DL, grants, garde-fous DL, export et suppression de compte, dashboard |
+| `ai/` | Gemini, billing IA, quota import, résultats IA |
+| `commons/` | Accès templates, unlocks, options premium, plafond de crédits, réglages (`AppSetting`), rate-limit |
+| `billing/` | Stripe (Checkout, webhooks), promotions, devis de prix, impression invité |
+| `pdf/` | Providers PDF (fake, Browserless), `pdfJobService`, token d'impression |
+| `france-travail/` | Client API ROME |
+| `seo/` | Gate d'indexation (`SEARCH_INDEXING_ENABLED`) |
+| `admin/` | Stats, crédits, users, commandes, promotions, livre des recettes |
 | `storage/` | Previews fichier/S3 (éviter data URL en DB) |
 | `mail/` | Emails (reset password…) |
 | `schemas/` | Zod 4 |

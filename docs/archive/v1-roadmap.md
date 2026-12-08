@@ -1,8 +1,10 @@
+> **Archive** : la V1 est livrée. Ce document est conservé pour mémoire et n’est plus une règle. L’état courant est dans `TODO.md` et `docs/business-rules.md`.
+
 # Roadmap — finir la V1 efficacement
 
 **Statut** : cible de finition (pas du comportement live).  
-**Rule agent** : [`.cursor/rules/10-v1-roadmap.mdc`](../.cursor/rules/10-v1-roadmap.mdc).  
-**Todo vivant** : [`TODO.md`](../TODO.md) (à cocher ensemble).  
+**Rule agent** : supprimée (V1 livrée).  
+**Todo vivant** : [`TODO.md`](../../TODO.md) (à cocher ensemble).  
 **Ne pas coder** ce chantier sans demande explicite d’implémentation.
 
 ## Principe

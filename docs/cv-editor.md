@@ -128,15 +128,4 @@ Contexts :
 
 ## Tests
 
-Dossier : `__tests__/features/cv-editor/`
-
-| Fichier | Couvre |
-|---------|--------|
-| `cvPage.test.ts` | Dimensions, pack, merge 2 cols |
-| `cvHeaderPlacement.test.ts` | Ids de mesure + hauteurs header top / sidebar / split |
-| `mapToCvSaveInput.test.ts` | Mapping save |
-| `mapImportDraftToCvDatas.test.ts` | Import → form |
-| `applyCvRewriteToForm.test.ts` | Application rewrite |
-| `extractCvSectionForRewrite.test.ts` | Extraction section |
-| `flattenCvFormToText.test.ts` | Texte pour review IA |
-| `fileToBase64.test.ts` | Upload / import PDF |
+Dossier : `__tests__/features/cv-editor/` (miroir de `src/features/cv-editor/`). Fichiers de référence : `cvPage.test.ts` (dimensions, pack, merge 2 colonnes), `cvHeaderPlacement.test.ts` (hauteurs header top / sidebar / split), `mapToCvSaveInput.test.ts`, `mapImportDraftToCvDatas.test.ts`, `applyCvRewriteToForm.test.ts`. Un test par header (`header*.test.ts`) et par util pur.

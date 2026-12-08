@@ -1,0 +1,17 @@
+{
+	"hooks": {
+		"PostToolUse": [
+			{
+				"matcher": "Edit|Write",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node .claude/hooks/biome-format.mjs",
+						"timeout": 30,
+						"statusMessage": "Biome : format du fichier édité"
+					}
+				]
+			}
+		]
+	}
+}

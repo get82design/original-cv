@@ -105,10 +105,11 @@ Résumé — détail quotas / monétisation : [`business-rules.md`](./business-r
 | User / plan | `User` (`PlanRole`, `UserRole`, `maxCvs`, crédits DL, quotas IA, `deletedAt` = soft-delete : demande de suppression, grâce 30 j puis purge CRON) |
 | Downloads | `DownloadGrant`, `DownloadEvent`, `DownloadVariant` |
 | PDF export | `PdfJob`, `PdfJobStatus` (async ; débit au `READY`) |
+| Impression invité | `GuestPdfPurchase` (1-1 avec `Order`, `snapshot` du CV purgé dès le PDF prêt, `downloadToken` unique, `expiresAt`) — voir [`billing.md`](./billing.md) |
 | IA | `AiEvent`, `AiResult`, `AiFeature`, `AiFeaturePrice`, `AiPaymentMethod` |
 | Réglages | `AppSetting` (clé / valeur texte, modifiable en admin ; ex. offre emplacement CV) |
 | Dépenses de crédits | `CreditSpend` (`CreditSpendKind`, `CreditSpendMethod`, `label` / `templateId` en snapshot) — achats en crédits hors IA |
-| Crédits admin | `CreditPack`, `Order` (`OrderStatus`, `OrderKind` = `CREDIT_PACK` \| `TEMPLATE_UNLOCK` \| `CV_SLOT` (`cvSlots`, `slotsReclaimed`), `templateId` en snapshot — idempotence webhook + CA ; `listAmountCents` / `discountCents` / `promotionId` = trace promo), `Promotion` (`PromotionScope` ITEM | SITE | CODE, `targetKind` / `targetId`, `code` unique, dates, `maxRedemptions` / `maxPerUser`), `AdminCreditLog`, `AdminCreditKind` / `Reason` |
+| Crédits admin | `CreditPack`, `Order` (`OrderStatus`, `OrderKind` = `CREDIT_PACK` \| `TEMPLATE_UNLOCK` \| `CV_SLOT` (`cvSlots`, `slotsReclaimed`) | `GUEST_PDF` (impression invité, `userId` null), `templateId` en snapshot — idempotence webhook + CA ; `listAmountCents` / `discountCents` / `promotionId` = trace promo), `Promotion` (`PromotionScope` ITEM | SITE | CODE, `PromotionDiscountType` PERCENT | AMOUNT, `targetKind` / `targetId`, `code` unique, dates, `maxRedemptions` / `maxPerUser`), `AdminCreditLog`, `AdminCreditKind` / `AdminCreditReason` (`ADMIN_SET`, `ADMIN_SOFT_RESET`) |
 | Observabilité | `ApiErrorEvent` |
 | Suppressions de compte (stats) | `AccountDeletionEvent` (`AccountDeletionEventType` = `REQUESTED` | `RESTORED` | `PURGED`, date) — **aucun lien vers `User`** (RGPD) ; seul `User.deletedAt` porte l'état courant |
 | UI couleurs | `Color` |

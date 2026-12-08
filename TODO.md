@@ -3,7 +3,7 @@
 Liste vivante à **alimenter et valider ensemble**.  
 Convention : `[ ]` à faire · `[x]` validé (code + accord produit) · `(?)` à trancher.
 
-**Liens** : [roadmap V1](./docs/v1-roadmap.md) · [business rules](./docs/business-rules.md) · canvas avancement (workspace Cursor)
+**Liens** : [roadmap V1 (archive)](./docs/archive/v1-roadmap.md) · [business rules](./docs/business-rules.md)
 
 ---
 
@@ -276,7 +276,7 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 	- brancher `media` déjà prévu dans `cvTips.ts` (et éventuellement guide onboarding)
 	- enrichissement copy / captures — reporté depuis V2 (socle Tips + accordion **livré**)
 
-- [ ] **Profils exemples variés** — 5 profils (Clara vente, Thomas dev, Sarah architecte, Inès santé, Lucas marketing junior) ; plan [`.cursor/plans/profils-exemples-v3.plan.md`](./.cursor/plans/profils-exemples-v3.plan.md), contenu [`profils-exemples-contenu.md`](./.cursor/plans/profils-exemples-contenu.md)
+- [ ] **Profils exemples variés** — 5 profils (Clara vente, Thomas dev, Sarah architecte, Inès santé, Lucas marketing junior) ; plan [`docs/archive/plans/profils-exemples-v3.plan.md`](./docs/archive/plans/profils-exemples-v3.plan.md), contenu [`profils-exemples-contenu.md`](./docs/archive/plans/profils-exemples-contenu.md)
 	- [x] Source unique par persona : `src/features/models-list/demoProfiles/` (toutes sections remplies, le template choisit ce qu’il active ; compétences / skills / tags issus d’une même liste)
 	- [x] Réglages d’affichage repris du template (`applyTemplateItemSettings`) : tailles et couleurs par section comme avant
 	- [x] Association template ↔ profil : table explicite `DEMO_PROFILE_BY_TEMPLATE` (61 templates, un test vérifie qu’elle est complète)
@@ -311,7 +311,7 @@ V1 = split partagé ; **gating options = chantier V3** (socle livré, voir ci-de
 	- 2 nouveaux headers (`HeaderSplitThree`, `HeaderSidebarThree`) + réglage layout `sidebarFooter` ; tests registre / seed
 	- `(?)` options **exclusives** propres à ces 2 templates (au-delà de la deuxième police) : à trancher
 - [x] Vérif visuelle Seville : PDF, signature vs décor de bas, CV sur 2 pages (le décor n’est que sur la dernière), réserve 96 px de la pagination sidebar sur toutes les pages — validé 2026-10-13
-- [x] Seed templates non destructif (upsert, champs commerciaux préservés) + `npm run seed:templates` — plan [`.cursor/plans/templates-premium-v3.plan.md`](./.cursor/plans/templates-premium-v3.plan.md) §4.0.1
+- [x] Seed templates non destructif (upsert, champs commerciaux préservés) + `npm run seed:templates` — plan [`docs/archive/plans/templates-premium-v3.plan.md`](./docs/archive/plans/templates-premium-v3.plan.md) §4.0.1
 - [x] Écran admin pour éditer `capabilities` par template (`/admin/templates`, dialogue d’édition)
 - [x] Registre de décors de page `layout.decor` (triangles de coin, traits de colonne, pied de sidebar) : schéma + module pur `cvDecor` + `CvDecorLayer` + branchement des 3 layouts + pagination + cohabitation avec la signature — plan phase 1, doc [`docs/cv-layout-config.md`](./docs/cv-layout-config.md) §4c
 	- décors non gatés (valeur portée par le template premium) ; `sidebarFooter` converti en décor (rétrocompat Seville)
@@ -365,7 +365,7 @@ Package abo = vraie plus-value (récurrence + présence en ligne).
 
 ### Abonnements
 
-Modèle figé dans [`readme.md`](./readme.md) §4 et [`business-rules`](./docs/business-rules.md) (cibles) : **paiement unique** 1 / 3 / 6 mois (−10 % / −25 %), **sans reconduction auto**, plus de terme « illimité ».
+Modèle figé dans [`readme.md`](./readme.md) §4 et [`targets`](./docs/targets.md) (cibles) : **paiement unique** 1 / 3 / 6 mois (−10 % / −25 %), **sans reconduction auto**, plus de terme « illimité ».
 
 - [ ] Checkout unique par formule (Standard / Premium / Premium Plus × durée) → `subscriptionEnd = now + durée` (prolongation si abo actif)
 - [ ] Renommage `PREMIUM_PLUS_IA` → `PREMIUM_PLUS` (migration Prisma + code + admin)

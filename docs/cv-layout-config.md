@@ -155,7 +155,7 @@ Règles de fonctionnement :
 
 Modules : `column: 0 | 1` = sidebar | main.
 
-DnD vers colonne 0 — **uniquement** `TwoColumnSideBar` (`sidebarColumn: 0`) : types `SIDEBAR_ALLOWED` (`language`, `tag`, `socialMedia`, `passion`, `prize`, `expertise`).  
+DnD vers colonne 0 — **uniquement** `TwoColumnSideBar` (`sidebarColumn: 0`) : types `SIDEBAR_ALLOWED` (`language`, `tag`, `socialMedia`, `passion`, `prize`, `expertise`, `stat`) — source : `cvSectionMove.ts`.  
 `TwoColumnCenter` : **pas** de restriction — toute section peut aller en col 0 ou 1.
 
 ---

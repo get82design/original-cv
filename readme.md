@@ -6,11 +6,11 @@ Ce document porte la **vision produit, la grille tarifaire et les cibles**. Le c
 
 | Sujet | Doc |
 |---|---|
-| Règles métier live (quotas, téléchargements, IA, packs, RGPD) | [`docs/business-rules.md`](./docs/business-rules.md) |
+| Règles métier live (quotas, téléchargements, IA, packs, RGPD) | [`docs/business-rules.md`](./docs/business-rules.md), [`ai.md`](./docs/ai.md), [`billing.md`](./docs/billing.md) |
 | Modèle de données | [`docs/data-model.md`](./docs/data-model.md) |
 | Stack technique | [`docs/stack.md`](./docs/stack.md) |
 | Catalogue des templates | [`docs/cv-templates-catalog.md`](./docs/cv-templates-catalog.md) |
-| Périmètre V1 | [`docs/v1-roadmap.md`](./docs/v1-roadmap.md) |
+| Périmètre V1 | [`docs/archive/v1-roadmap.md`](./docs/archive/v1-roadmap.md) |
 
 Convention : tout ce qui est marqué **cible** ici n'est pas (encore) garanti par le code.
 
@@ -201,7 +201,7 @@ Abonné 6 mois (67 € payés d'avance, soit 11,17 €/mois), 5 CV (2 de la form
 | V4 | Abonnements (crédits mensuels, cadeaux), CV en ligne + QR code |
 | Parking | Suivi de candidatures |
 
-Détail et suivi : [`docs/v1-roadmap.md`](./docs/v1-roadmap.md) et `TODO.md`.
+Détail et suivi : [`docs/archive/v1-roadmap.md`](./docs/archive/v1-roadmap.md) et `TODO.md`.
 
 ## 9. Décisions en attente
 

@@ -37,7 +37,6 @@ __tests__/
   api/            ↔ server/api/       (routers / context)
   features/       ↔ src/features/     (utils critiques, ex. cvPage)
   components/     ↔ src/components/   (utils purs)
-  schemas/        ↔ souvent sous services/schemas/
   integration/    # flows plus larges
   test-prisma/    # contraintes / modèles Prisma
   test-utils/     # helpers métier testés (reorder, timeline…)
