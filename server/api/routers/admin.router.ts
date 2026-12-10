@@ -25,9 +25,11 @@ import { adminDownloadService } from "../../../src/services/admin/adminDownloadS
 import { adminGuestPdfOfferService } from "../../../src/services/admin/adminGuestPdfOfferService";
 import { adminOrderService } from "../../../src/services/admin/adminOrderService";
 import { adminPromotionService } from "../../../src/services/admin/adminPromotionService";
+import { adminRevenueBookService } from "../../../src/services/admin/adminRevenueBookService";
 import { adminTemplateService } from "../../../src/services/admin/adminTemplateService";
 import { adminUnlockService } from "../../../src/services/admin/adminUnlockService";
 import { adminUserService } from "../../../src/services/admin/adminUserService";
+import { revenueBookRangeSchema } from "../../../src/services/admin/revenueBookPeriod";
 import { aiBillingService } from "../../../src/services/ai/aiBillingService";
 import { PREMIUM_OPTION_KEYS } from "../../../src/services/commons/premiumOptions";
 import { ValidationError } from "../../../src/services/errors";
@@ -416,6 +418,11 @@ export const adminRouter = router({
 			}),
 		)
 		.query(({ input }) => adminOrderService.listOrders(input)),
+
+	/** Livre des recettes d'une période (heure de Paris) : totaux + CSV. */
+	exportRevenueBook: adminProcedure
+		.input(revenueBookRangeSchema)
+		.query(({ input }) => adminRevenueBookService.exportCsv(input)),
 
 	listCreditSpends: adminProcedure
 		.input(

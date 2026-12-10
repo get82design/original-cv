@@ -3,14 +3,22 @@ import { Dialog } from "primereact/dialog";
 import { Button } from "primereact/button";
 import { Accordion, AccordionTab } from "primereact/accordion";
 import Image from "next/image";
-import { CV_TIP_GROUPS, type CvTipMedia } from "./cvTips";
+import { CV_TIP_GROUPS, type CvTip, type CvTipMedia } from "./cvTips";
 import { CV_ONBOARDING_STEPS } from "./cvOnboarding";
 
 /** Bascule light/dark en CSS : pas de hook, donc pas de flash à l'hydratation. */
 const TipIllustration = ({ media }: { media: CvTipMedia }) => {
-	const className = "mt-2.5 h-auto w-full rounded-md border border-zinc-200 dark:border-zinc-700";
+	const layout = media.layout ?? "stack";
+	// Ombre en clair seulement : en sombre elle ne se voit pas et alourdit.
+	const className = "h-auto w-full rounded-md shadow-md dark:shadow-none";
+	const wrapperClassName =
+		layout === "side"
+			? "mt-1 w-full max-w-md sm:mt-0 sm:w-64 sm:shrink-0"
+			: layout === "center"
+				? "mx-auto mt-2.5 w-full max-w-xl"
+				: "mt-2.5 w-full max-w-md";
 	return (
-		<>
+		<div className={wrapperClassName}>
 			<Image
 				src={media.src}
 				alt={media.alt}
@@ -27,6 +35,31 @@ const TipIllustration = ({ media }: { media: CvTipMedia }) => {
 					className={`${className} hidden dark:block`}
 				/>
 			)}
+		</div>
+	);
+};
+
+/** Texte + illustration d'un tip ; `layout: "side"` met l'image à côté du texte dès `sm`. */
+const TipContent = ({ tip }: { tip: CvTip }) => {
+	const text = (
+		<>
+			<p className="m-0 text-sm font-semibold">{tip.title}</p>
+			<p className="m-0 mt-1 text-xs leading-relaxed text-zinc-700 dark:text-zinc-400">{tip.text}</p>
+		</>
+	);
+	if (!tip.media) return text;
+	if (tip.media.layout === "side") {
+		return (
+			<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+				<div className="min-w-0 flex-1">{text}</div>
+				<TipIllustration media={tip.media} />
+			</div>
+		);
+	}
+	return (
+		<>
+			{text}
+			<TipIllustration media={tip.media} />
 		</>
 	);
 };
@@ -99,7 +132,7 @@ export const DialogCvTips = ({ visible, onHide }: DialogCvTipsProps) => {
 										/>
 										{step.title}
 									</p>
-									<p className="m-0 mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+									<p className="m-0 mt-1 text-xs leading-relaxed text-zinc-700 dark:text-zinc-400">
 										{step.text}
 									</p>
 								</li>
@@ -118,11 +151,7 @@ export const DialogCvTips = ({ visible, onHide }: DialogCvTipsProps) => {
 										key={tip.id}
 										className="rounded-lg border border-zinc-200 bg-white px-3.5 py-3 dark:border-zinc-700 dark:bg-zinc-900"
 									>
-										<p className="m-0 text-sm font-semibold">{tip.title}</p>
-										<p className="m-0 mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-											{tip.text}
-										</p>
-										{tip.media && <TipIllustration media={tip.media} />}
+										<TipContent tip={tip} />
 									</li>
 								))}
 							</ul>

@@ -15,6 +15,10 @@ export default defineConfig({
 		globals: true,
 		maxWorkers: 1,
 		isolate: false,
+		// Le reset de la DB (TRUNCATE ... CASCADE) tourne avant chaque test : 10 s (défaut du hook)
+		// saute dès que Postgres est ralenti (autre process, antivirus, machine chargée).
+		hookTimeout: 30_000,
+		testTimeout: 30_000,
 		include: ["**/__tests__/**/*.test.ts"],
 		setupFiles: ["./__tests__/utils/setup.ts"],
 		coverage: {

@@ -11,6 +11,7 @@ import { AppCard } from "@/components/card/AppCard";
 import { TitleAppOne } from "@/components/title/TitleAppOne";
 import type { AdminDashboardPeriod } from "@/services/admin/adminDashboardService";
 import { OrderStatus } from "../../../generated/prisma/enums";
+import { AdminRevenueBookCard } from "./AdminRevenueBookCard";
 
 const PERIOD_OPTIONS: { label: string; value: AdminDashboardPeriod }[] = [
 	{ label: "24 h", value: "1d" },
@@ -184,6 +185,8 @@ export function AdminOrdersPage() {
 					{total} commande{total > 1 ? "s" : ""}
 				</p>
 			</div>
+
+			<AdminRevenueBookCard />
 
 			<div className="mb-4">
 				<SelectButton

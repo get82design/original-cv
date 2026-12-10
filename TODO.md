@@ -238,6 +238,9 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 	- [x] doc `docs/business-rules.md` + tests (calcul du prix final, expiration, plafonds d’usage, concurrence)
 	- à faire : champ code promo pour l'emplacement CV ; prix promo sur les autres entrées d'achat d'un template (éditeur, profil) ; promos sur l'impression invité (`GUEST_PDF`) ; recherche dans le sélecteur de template de l'admin (50 premiers premiums)
 
+- [x] **Livre des recettes** (compta micro-entreprise) : carte en haut de `/admin/orders`, période mois / trimestre / année (heure de Paris), totaux encaissements / remboursements / CA, export CSV — livré 2026-12-07 (`adminRevenueBookService`, doc `billing.md`, tests)
+	- à faire : lancer `npm run test:db` (tests base non exécutés à la livraison) ; activer les reçus Stripe avec la mention « TVA non applicable, art. 293 B du CGI » avant ouverture prod
+
 ### Infra PDF
 
 - [x] Jobs async `PdfJob` + polling UI + débit **après** succès (`pdfJobService`, tRPC `pdf.*`)
@@ -273,8 +276,9 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 	- cible : rendu A4 cohérent (même jeu de données démo, fond neutre, pas de chrome UI)
 	- `(?)` script / export automatisé depuis l’éditeur (html-to-image / Browserless) vs batch manuel soigné
 - [ ] Tips : illustrations / captures (`public/tips/`, + `srcDark` si besoin)
-	- brancher `media` déjà prévu dans `cvTips.ts` (et éventuellement guide onboarding)
-	- enrichissement copy / captures — reporté depuis V2 (socle Tips + accordion **livré**)
+	- [x] Copy enrichie : 5 groupes / 22 tips (prise en main éditeur dont Sync, assistant IA « compte requis », télécharger) — `cvTips.ts` + `__tests__/features/cv-editor/cvTips.test.ts`
+	- [x] Captures prioritaires : `sync-reglages`, `bouton-plus`, `clic-element` (clair + sombre, `public/tips/`, branchées via `media` dans `cvTips.ts`) ; reste éventuellement le guide onboarding et les autres tips
+	- [x] Rendu de la modale (6 accordéons, images, clair / sombre) validé
 
 - [ ] **Profils exemples variés** — 5 profils (Clara vente, Thomas dev, Sarah architecte, Inès santé, Lucas marketing junior) ; plan [`docs/archive/plans/profils-exemples-v3.plan.md`](./docs/archive/plans/profils-exemples-v3.plan.md), contenu [`profils-exemples-contenu.md`](./docs/archive/plans/profils-exemples-contenu.md)
 	- [x] Source unique par persona : `src/features/models-list/demoProfiles/` (toutes sections remplies, le template choisit ce qu’il active ; compétences / skills / tags issus d’une même liste)
@@ -417,6 +421,12 @@ Contexte : **pas de prod publique avant fin V3**. Preprod sert à figer / faire 
 - [ ] Mentions légales remplies (SIRET, adresse, contact, hébergeur) — **avant ouverture prod**
 - [ ] Mentions cookies / traceurs si analytics branchés
 - [ ] Compte Stripe pro + CB dédiée (à partir de V3 / ouverture)
+- [ ] Reçus / factures Stripe
+	- [ ] **Pré-prod (option 1)** : Paramètres → Informations publiques (nom commercial, adresse, email de contact) ; tester le rendu du reçu via « envoyer le reçu » sur un paiement test (pas d'envoi auto en mode test)
+	- [ ] **Ouverture prod** : activer Paramètres → E-mails clients → « Paiements réussis » (reçu automatique)
+	- [ ] Faire confirmer les règles de facturation (URSSAF / comptable) : note obligatoire ≥ 25 € TTC pour un particulier, sur demande en dessous, toujours pour un client pro ; cas des produits numériques
+	- [ ] **Avant prod (option 2)** : `invoice_creation` sur le Checkout **au-dessus d'un seuil** (prix final, promos comprises), seuil réglable dans `/admin/billing` (`AppSetting`) ; modèle de facture Stripe avec SIRET + « TVA non applicable, art. 293 B du CGI » ; tester en pré-prod (factures générées en mode test) ; vérifier les frais Stripe Invoicing
+	- [ ] Procédure facture sur demande (ou client pro) : Stripe → Factures → nouvelle facture → « marquer comme payée »
 - [ ] CGV : rétractation sur service numérique + remboursement (faire valider avant ouverture prod)
 - [ ] Parcours suppression compte toujours OK
 - [ ] Portraits IA : regénérés avec un compte Gmail **personnel** (pas le compte pro de l’entreprise), puis conditions de Google re-capturées ; propriété / usage commercial des images générées confirmés par un juriste

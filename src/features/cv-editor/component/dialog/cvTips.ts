@@ -2,6 +2,8 @@
 export interface CvTipMedia {
 	src: string;
 	srcDark?: string;
+	/** Disposition dans la carte : sous le texte (défaut), à côté du texte, ou centrée. */
+	layout?: "stack" | "side" | "center";
 	alt: string;
 	/** Dimensions réelles de l'asset (next/image) — évite le saut de mise en page. */
 	width: number;
@@ -23,6 +25,10 @@ export interface CvTipGroup {
 	tips: CvTip[];
 }
 
+/**
+ * Les tarifs IA sont en base (`AiFeaturePrice`, modifiables en admin) : aucun montant ici,
+ * seulement « consomme des crédits ».
+ */
 export const CV_TIP_GROUPS: CvTipGroup[] = [
 	{
 		id: "contenu",
@@ -69,9 +75,107 @@ export const CV_TIP_GROUPS: CvTipGroup[] = [
 		],
 	},
 	{
-		id: "aller-plus-vite",
-		title: "Aller plus vite",
-		icon: "pi pi-bolt",
+		id: "prise-en-main",
+		title: "Prendre en main l’éditeur",
+		icon: "pi pi-sliders-h",
+		tips: [
+			{
+				id: "importer-pdf",
+				title: "Importer un CV existant (PDF)",
+				text: "À la création d’un CV, choisissez « Importer un CV (PDF) » : l’IA remplit les sections pour vous et vous relisez le résultat avant de l’appliquer. Compte requis ; sans crédits, mais le nombre d’imports est limité.",
+			},
+			{
+				id: "bouton-plus",
+				title: "Le bouton + en haut à droite",
+				text: "Il ouvre l’assistant IA, la fiche métier, ces tips et vos données de profil (si vous avez un compte). Les flèches à sa gauche annulent et rétablissent.",
+				media: {
+					src: "/tips/bouton-plus.png",
+					srcDark: "/tips/bouton-plus-dark.png",
+					layout: "side",
+					alt: "Le bouton + déployé en haut à droite : assistant IA, QR code, fiche métier et tips, avec les flèches annuler et rétablir à sa gauche.",
+					width: 820,
+					height: 545,
+				},
+			},
+			{
+				id: "clic-element",
+				title: "Cliquez sur un élément pour le régler",
+				text: "Cliquez sur un titre ou un élément du CV : ses réglages (taille, graisse, couleur, alignement) apparaissent dans le dock de droite.",
+				media: {
+					src: "/tips/clic-element.png",
+					srcDark: "/tips/clic-element-dark.png",
+					layout: "center",
+					alt: "Un titre de section sélectionné dans le CV : ses réglages apparaissent dans le dock de droite.",
+					width: 1200,
+					height: 419,
+				},
+			},
+			{
+				id: "sync-reglages",
+				title: "Sync : un réglage pour tous",
+				text: "Activez Sync pour appliquer un réglage à tous les titres de section, ou à tous les éléments du même type dans la section (toutes les dates, par exemple). Idéal pour rester uniforme.",
+				media: {
+					src: "/tips/sync-reglages.png",
+					srcDark: "/tips/sync-reglages-dark.png",
+					layout: "side",
+					alt: "Le panneau de réglages d’un titre avec l’interrupteur Sync activé, en haut à droite.",
+					width: 820,
+					height: 545,
+				},
+			},
+			{
+				id: "ajouter-section",
+				title: "Ajouter ou réactiver une section",
+				text: "Dans le dock, onglet Sections, ajoutez ou réactivez une section en un clic. Le contenu déjà saisi est conservé.",
+			},
+			{
+				id: "changer-modele",
+				title: "Changer de modèle à tout moment",
+				text: "Onglet Modèles du dock : votre contenu suit, vous ne perdez rien. Essayez plusieurs rendus avant de choisir.",
+			},
+		],
+	},
+	{
+		id: "ia",
+		title: "Assistant IA",
+		icon: "pi pi-sparkles",
+		tips: [
+			{
+				id: "ia-relire-cv",
+				title: "Faites relire tout le CV",
+				text: "L’IA relit l’ensemble et signale ce qui manque ou peut être renforcé. Compte requis ; l’action consomme des crédits.",
+			},
+			{
+				id: "ia-reecrire-section",
+				title: "Réécrivez une section",
+				text: "Choisissez une section, comparez la proposition à votre texte et appliquez-la seulement si elle vous convient. Compte requis ; consomme des crédits.",
+			},
+			{
+				id: "ia-match-annonce",
+				title: "Comparez votre CV à une annonce",
+				text: "Collez une offre : l’IA indique ce qu’il faut mettre en avant pour coller au poste. Compte requis ; consomme des crédits.",
+			},
+			{
+				id: "ia-fiche-metier",
+				title: "Consultez la fiche métier",
+				text: "La consultation de la fiche métier est gratuite. Seule la comparaison avec votre CV consomme des crédits (compte requis).",
+			},
+			{
+				id: "ia-lettre-motivation",
+				title: "Générez une lettre de motivation",
+				text: "À partir de votre CV et de l’annonce visée. Compte requis ; consomme des crédits.",
+			},
+			{
+				id: "ia-onglet-dock",
+				title: "Retrouvez vos résultats IA",
+				text: "Les résultats IA sont conservés : rouvrez-les à tout moment depuis l’onglet IA du dock, qui apparaît dès que vous en avez.",
+			},
+		],
+	},
+	{
+		id: "telecharger",
+		title: "Télécharger",
+		icon: "pi pi-download",
 		tips: [
 			{
 				id: "partir-du-profil",
@@ -79,9 +183,14 @@ export const CV_TIP_GROUPS: CvTipGroup[] = [
 				text: "« Données du profil » injecte vos expériences déjà saisies : vous ne retapez rien d’un CV à l’autre.",
 			},
 			{
-				id: "relecture-ia",
-				title: "Faites relire par l’IA",
-				text: "L’assistant IA reformule une section ou relit tout le CV et pointe ce qui manque avant l’envoi.",
+				id: "gratuit-ou-payant",
+				title: "Gratuit ou payant",
+				text: "Gratuit : PDF avec logo, grâce à vos téléchargements offerts. Payant : sans logo, avec vos crédits. Les modèles premium se déverrouillent avant le téléchargement.",
+			},
+			{
+				id: "limite-telechargements",
+				title: "3 téléchargements par jour et par CV",
+				text: "Si vous retéléchargez moins de 10 minutes après le dernier export, une confirmation vous est demandée pour éviter de gaspiller un crédit.",
 			},
 			{
 				id: "relire-avant-dl",
