@@ -1,12 +1,13 @@
-import { userService } from "../../../src/services/user/userService";
-import { updateUserSchema } from "../../../src/services/schemas/user.schema";
-import { protectedProcedure, publicProcedure, router } from "../trpc";
+import { z } from "zod";
 import {
+	acquisitionSchema,
 	forgotPasswordSchema,
 	registerSchema,
 	resetPasswordSchema,
 } from "../../../src/services/schemas/auth.schema";
-import { z } from "zod";
+import { updateUserSchema } from "../../../src/services/schemas/user.schema";
+import { userService } from "../../../src/services/user/userService";
+import { protectedProcedure, publicProcedure, router } from "../trpc";
 
 const consumeDownloadMetaSchema = z
 	.object({
@@ -64,8 +65,14 @@ export const userRouter = router({
 			email: input.email,
 			password: input.password,
 			name: input.name ?? "",
+			acquisition: input.acquisition,
 		}),
 	),
+
+	/** Source d'un compte OAuth tout juste créé (posée une seule fois, voir le service). */
+	recordAcquisition: protectedProcedure
+		.input(acquisitionSchema)
+		.mutation(({ ctx, input }) => userService.recordAcquisition(ctx.session.user.id, input)),
 
 	forgotPassword: publicProcedure
 		.input(forgotPasswordSchema)

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AppCard } from "@/components/card/AppCard";
 import { TitleAppOne } from "@/components/title/TitleAppOne";
 import type {
+	AdminAcquisitionStats,
 	AdminDashboardPeriod,
 	AdminFunnelStats,
 	AdminFunnelStepKey,
@@ -196,8 +197,41 @@ function FunnelSteps({ funnel }: { funnel: AdminFunnelStats | undefined }) {
 				</div>
 			))}
 			<p className="m-0 mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-				Hors parcours — ont utilisé l'IA : {funnel.ai.count} ({formatRate(funnel.ai.rateFromSignup)})
+				Hors parcours — ont utilisé l'IA : {funnel.ai.count} ({formatRate(funnel.ai.rateFromSignup)}
+				)
 			</p>
+		</div>
+	);
+}
+
+function AcquisitionTable({ acquisition }: { acquisition: AdminAcquisitionStats | undefined }) {
+	if (!acquisition || acquisition.rows.length === 0) return null;
+	return (
+		<div className="mt-4 border-t border-zinc-200 pt-3 dark:border-zinc-700">
+			<p className="m-0 mb-2 text-xs text-zinc-500 dark:text-zinc-400">
+				Par source d'inscription (UTM ou site d'origine). « Inconnu » : pas de source à
+				l'inscription.
+			</p>
+			<table className="w-full text-sm tabular-nums">
+				<thead>
+					<tr className="text-left text-xs text-zinc-500">
+						<th className="font-medium">Source</th>
+						<th className="text-right font-medium">Inscrits</th>
+						<th className="text-right font-medium">PDF téléchargé</th>
+						<th className="text-right font-medium">Achat</th>
+					</tr>
+				</thead>
+				<tbody>
+					{acquisition.rows.map((row) => (
+						<tr key={row.source ?? "unknown"} className="text-zinc-700 dark:text-zinc-200">
+							<td>{row.source ?? "Inconnu"}</td>
+							<td className="text-right">{row.signups}</td>
+							<td className="text-right">{row.downloads}</td>
+							<td className="text-right">{row.purchases}</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
 		</div>
 	);
 }
@@ -912,6 +946,7 @@ export function AdminDashboardPage() {
 							: ""}
 					</p>
 					<FunnelSteps funnel={data?.funnel} />
+					<AcquisitionTable acquisition={data?.acquisition} />
 				</AppCard>
 			</section>
 		</div>

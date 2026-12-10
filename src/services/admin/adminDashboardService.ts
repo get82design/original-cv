@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { prisma } from "../../../lib/prisma";
 import type { AccountDeletionEventType } from "../../../generated/prisma/enums";
+import { prisma } from "../../../lib/prisma";
 
 export const adminDashboardPeriodSchema = z.enum(["1d", "7d", "30d", "90d", "365d", "all"]);
 export type AdminDashboardPeriod = z.infer<typeof adminDashboardPeriodSchema>;
@@ -209,6 +209,23 @@ export type AdminFunnelStats = {
 	/** Écart du nombre d'inscrits vs période précédente ; `null` si période = all */
 	signupsDelta: number | null;
 };
+
+/** Funnel ventilé par source d'acquisition : mêmes cohortes que le funnel, une ligne par source. */
+export type AdminAcquisitionRow = {
+	/** `null` = source inconnue (pas d'UTM ni de referrer à l'inscription). */
+	source: string | null;
+	signups: number;
+	downloads: number;
+	purchases: number;
+};
+
+export type AdminAcquisitionStats = {
+	ready: true;
+	rows: AdminAcquisitionRow[];
+};
+
+/** Nombre de sources affichées ; le reste est regroupé dans « Autres ». */
+const ACQUISITION_TOP_SOURCES = 8;
 
 const PAID_ORDER_STATUSES = ["PAID", "REFUNDED", "PARTIALLY_REFUNDED"] as const;
 
@@ -890,6 +907,69 @@ export class AdminDashboardService {
 			ai: { count: ai, rateFromSignup: percent(ai, signup) },
 			signupsDelta: prevSignup === null ? null : signup - prevSignup,
 		};
+	}
+
+	/**
+	 * Inscrits, téléchargements et achats de la cohorte, par source d'acquisition.
+	 * Les comptes antérieurs à la mesure ou sans source tombent dans « inconnu » (`source: null`).
+	 * Au-delà de `ACQUISITION_TOP_SOURCES` sources, le reste est regroupé dans une ligne `autres`.
+	 */
+	async getAcquisitionStats(
+		period: AdminDashboardPeriod,
+		now = new Date(),
+	): Promise<AdminAcquisitionStats> {
+		const since = periodStart(period, now);
+		const cohort = since ? { createdAt: { gte: since } } : {};
+
+		const [signups, downloads, purchases] = await Promise.all([
+			prisma.user.groupBy({ by: ["acquisitionSource"], where: cohort, _count: { _all: true } }),
+			prisma.user.groupBy({
+				by: ["acquisitionSource"],
+				where: { ...cohort, downloadEvents: { some: {} } },
+				_count: { _all: true },
+			}),
+			prisma.user.groupBy({
+				by: ["acquisitionSource"],
+				where: { ...cohort, orders: { some: { status: { in: [...PAID_ORDER_STATUSES] } } } },
+				_count: { _all: true },
+			}),
+		]);
+
+		const countBySource = (
+			groups: Array<{ acquisitionSource: string | null; _count: { _all: number } }>,
+		) => new Map(groups.map((g) => [g.acquisitionSource, g._count._all]));
+		const downloadsBySource = countBySource(downloads);
+		const purchasesBySource = countBySource(purchases);
+
+		const rows = signups
+			.map(
+				(g): AdminAcquisitionRow => ({
+					source: g.acquisitionSource,
+					signups: g._count._all,
+					downloads: downloadsBySource.get(g.acquisitionSource) ?? 0,
+					purchases: purchasesBySource.get(g.acquisitionSource) ?? 0,
+				}),
+			)
+			// Inconnu en dernier ; sinon par inscrits décroissants, puis nom (ordre stable)
+			.sort((a, b) => {
+				if ((a.source === null) !== (b.source === null)) return a.source === null ? 1 : -1;
+				return b.signups - a.signups || (a.source ?? "").localeCompare(b.source ?? "");
+			});
+
+		const known = rows.filter((r) => r.source !== null);
+		const unknown = rows.filter((r) => r.source === null);
+		const top = known.slice(0, ACQUISITION_TOP_SOURCES);
+		const rest = known.slice(ACQUISITION_TOP_SOURCES);
+		if (rest.length > 0) {
+			top.push({
+				source: "autres",
+				signups: rest.reduce((n, r) => n + r.signups, 0),
+				downloads: rest.reduce((n, r) => n + r.downloads, 0),
+				purchases: rest.reduce((n, r) => n + r.purchases, 0),
+			});
+		}
+
+		return { ready: true, rows: [...top, ...unknown] };
 	}
 
 	/** CA des commandes payées dans la période. PENDING et EXPIRED sont exclus. */

@@ -1,17 +1,18 @@
-import { Button } from "primereact/button";
-import { AppCard } from "../../components/card/AppCard";
-import { Divider } from "primereact/divider";
-import { FaGithub, FaGoogle } from "react-icons/fa";
-import { FloatLabel } from "primereact/floatlabel";
-import { InputText } from "primereact/inputtext";
-import { Checkbox } from "primereact/checkbox";
-import { useState } from "react";
+import { TRPCClientError } from "@trpc/client";
+import { trpc } from "@utils/trpc";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { trpc } from "@utils/trpc";
 import { signIn } from "next-auth/react";
-import { TRPCClientError } from "@trpc/client";
+import { Button } from "primereact/button";
+import { Checkbox } from "primereact/checkbox";
+import { Divider } from "primereact/divider";
+import { FloatLabel } from "primereact/floatlabel";
+import { InputText } from "primereact/inputtext";
+import { useState } from "react";
+import { FaGithub, FaGoogle } from "react-icons/fa";
+import { AppCard } from "../../components/card/AppCard";
 import { hasGuestCvDraft } from "../cv-editor/utils/guestCvDraft";
+import { readAcquisition, withAcquisition } from "./acquisitionFromUrl";
 
 export const RegisterCompo = () => {
 	const router = useRouter();
@@ -24,6 +25,12 @@ export const RegisterCompo = () => {
 		acceptTerms: false,
 	});
 	const [error, setError] = useState<string | null>(null);
+
+	/** UTM de l'URL ou referrer externe, lus à l'instant du clic (aucun stockage). */
+	const getAcquisition = () =>
+		readAcquisition(router.query, document.referrer, window.location.host);
+	const oauthCallbackUrl = () =>
+		withAcquisition(hasGuestCvDraft() ? "/cv/0" : "/", getAcquisition());
 
 	const handleRegister = async () => {
 		setError(null);
@@ -44,11 +51,13 @@ export const RegisterCompo = () => {
 		}
 
 		try {
+			const acquisition = getAcquisition();
 			await register.mutateAsync({
 				email: form.email,
 				password: form.password,
 				acceptTerms: true,
 				...(form.name ? { name: form.name } : {}),
+				...(acquisition ? { acquisition } : {}),
 			});
 
 			const result = await signIn("credentials", {
@@ -86,7 +95,7 @@ export const RegisterCompo = () => {
 					<Button
 						onClick={() =>
 							signIn("google", {
-								callbackUrl: hasGuestCvDraft() ? "/cv/0" : "/",
+								callbackUrl: oauthCallbackUrl(),
 							})
 						}
 						outlined
@@ -99,7 +108,7 @@ export const RegisterCompo = () => {
 					<Button
 						onClick={() =>
 							signIn("github", {
-								callbackUrl: hasGuestCvDraft() ? "/cv/0" : "/",
+								callbackUrl: oauthCallbackUrl(),
 							})
 						}
 						outlined

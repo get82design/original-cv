@@ -301,7 +301,11 @@ describe("adminDashboardService.getFunnelStats", () => {
 	async function createUserAt(daysAgo: number) {
 		seq += 1;
 		return prismaTest.user.create({
-			data: { email: `funnel-${Date.now()}-${seq}@test.com`, password: "123", createdAt: at(daysAgo) },
+			data: {
+				email: `funnel-${Date.now()}-${seq}@test.com`,
+				password: "123",
+				createdAt: at(daysAgo),
+			},
 		});
 	}
 
@@ -386,5 +390,86 @@ describe("adminDashboardService.getFunnelStats", () => {
 
 		expect(funnel.steps[0]?.count).toBe(2);
 		expect(funnel.signupsDelta).toBeNull();
+	});
+});
+
+describe("adminDashboardService.getAcquisitionStats", () => {
+	const now = new Date("2026-11-23T12:00:00.000Z");
+	const day = 24 * 60 * 60 * 1000;
+	const at = (daysAgo: number) => new Date(now.getTime() - daysAgo * day);
+	let seq = 0;
+
+	async function createUser(daysAgo: number, source: string | null) {
+		seq += 1;
+		return prismaTest.user.create({
+			data: {
+				email: `acq-${Date.now()}-${seq}@test.com`,
+				password: "123",
+				createdAt: at(daysAgo),
+				acquisitionSource: source,
+			},
+		});
+	}
+
+	it("ventile inscrits, téléchargements et achats par source, « inconnu » en dernier", async () => {
+		const linkedinA = await createUser(1, "linkedin");
+		const linkedinB = await createUser(2, "linkedin");
+		await createUser(3, "google.com");
+		await createUser(4, null);
+		// Hors cohorte (ancien) : ne doit pas compter
+		await createUser(30, "linkedin");
+
+		await prismaTest.downloadEvent.createMany({
+			data: [
+				{ userId: linkedinA.id, variant: "WITH_LOGO" },
+				{ userId: linkedinA.id, variant: "WITHOUT_LOGO" }, // même user : compté une fois
+			],
+		});
+		await prismaTest.order.create({
+			data: {
+				userId: linkedinB.id,
+				status: "PAID",
+				productLabel: "Pack",
+				amountCents: 500,
+				stripeSessionId: `cs_acq_paid_${seq}`,
+				stripePriceId: "price_a",
+			},
+		});
+
+		const stats = await adminDashboardService.getAcquisitionStats("7d", now);
+
+		expect(stats.rows).toEqual([
+			{ source: "linkedin", signups: 2, downloads: 1, purchases: 1 },
+			{ source: "google.com", signups: 1, downloads: 0, purchases: 0 },
+			{ source: null, signups: 1, downloads: 0, purchases: 0 },
+		]);
+	});
+
+	it("regroupe les sources au-delà du top 8 dans « autres »", async () => {
+		for (let i = 0; i < 10; i += 1) {
+			await createUser(1, `source-${i}`);
+		}
+		// source-0 a 2 inscrits : elle passe devant, les 2 dernières (ordre alphabétique) sont regroupées
+		await createUser(1, "source-0");
+
+		const stats = await adminDashboardService.getAcquisitionStats("7d", now);
+
+		expect(stats.rows).toHaveLength(9);
+		expect(stats.rows[0]).toEqual({ source: "source-0", signups: 2, downloads: 0, purchases: 0 });
+		expect(stats.rows.at(-1)).toEqual({ source: "autres", signups: 2, downloads: 0, purchases: 0 });
+	});
+
+	it("cohorte vide : aucune ligne", async () => {
+		const stats = await adminDashboardService.getAcquisitionStats("7d", now);
+		expect(stats.rows).toEqual([]);
+	});
+
+	it("période all : tous les comptes", async () => {
+		await createUser(1, "linkedin");
+		await createUser(500, "linkedin");
+
+		const stats = await adminDashboardService.getAcquisitionStats("all", now);
+
+		expect(stats.rows).toEqual([{ source: "linkedin", signups: 2, downloads: 0, purchases: 0 }]);
 	});
 });

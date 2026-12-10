@@ -2,12 +2,12 @@ import "./styles/globals.css";
 import "primereact/resources/primereact.min.css";
 import "primeicons/primeicons.css";
 import "./assets/theme/mytheme/theme.scss";
-import { trpc, trpcClient } from "../utils/trpc";
-import { addLocale, PrimeReactProvider } from "primereact/api";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { AppProps } from "next/app";
 import { SessionProvider } from "next-auth/react";
+import { addLocale, PrimeReactProvider } from "primereact/api";
 import AppLayout from "../src/components/layout/AppLayout";
+import { AcquisitionRecorder } from "../src/features/auth/AcquisitionRecorder";
 import {
 	fontAmaticSc,
 	fontBricolage,
@@ -19,33 +19,34 @@ import {
 	fontEbGaramond,
 	fontFraunces,
 	fontGreatVibes,
-	fontJosefinSans,
-	fontMarcellus,
-	fontOswald,
-	fontSatisfy,
-	fontShadowsIntoLight,
-	fontUnbounded,
-	fontYesevaOne,
 	fontIbmPlexSans,
 	fontInter,
+	fontJosefinSans,
 	fontLato,
 	fontLibreBaskerville,
 	fontLora,
+	fontMarcellus,
 	fontMerriweather,
 	fontMontserrat,
 	fontMulish,
 	fontNunitoSans,
 	fontOpenSans,
+	fontOswald,
 	fontPlayfair,
 	fontPoiretOne,
 	fontPoppins,
 	fontRaleway,
 	fontRoboto,
+	fontSatisfy,
+	fontShadowsIntoLight,
 	fontSourceSans,
 	fontSourceSerif,
 	fontSyne,
+	fontUnbounded,
 	fontWorkSans,
+	fontYesevaOne,
 } from "../src/styles/cvFonts";
+import { trpc, trpcClient } from "../utils/trpc";
 
 const queryClient = new QueryClient();
 
@@ -133,6 +134,7 @@ export default function App({ Component, pageProps }: AppProps) {
 				<QueryClientProvider client={queryClient}>
 					<trpc.Provider client={trpcClient} queryClient={queryClient}>
 						<div className={cvFontVariables}>
+							<AcquisitionRecorder />
 							<AppLayout>
 								<Component {...pageProps} />
 							</AppLayout>

@@ -336,8 +336,20 @@ V1 = split partagé ; **gating options = chantier V3** (socle livré, voir ci-de
 
 - [x] Funnel produit sans GA complet *(reporté depuis V2)* — par cohorte (inscrits → profil → CV → DL → achat + branche IA), carte du dashboard admin ; visites avant inscription non mesurées
 - [ ] GA4 / Search Console `(?)`
-	- Préférer un outil de mesure d’audience **exempté de consentement**. La CNIL autorise certains outils configurés de façon respectueuse de la vie privée (Matomo en mode exempté, par exemple) à fonctionner sans bandeau, et donc à compter tout le monde. Vérifier la liste à jour sur le site de la CNIL avant de choisir. Bonus : site sans bandeau, plus agréable pour l’utilisateur.
+	- Préférer un outil de mesure d’audience **exempté de consentement** (Matomo en mode exempté, par exemple) : pas de bandeau, donc tout le monde est compté, et meilleure expérience utilisateur. Search Console : après mise en ligne uniquement (vérification du domaine).
+	- Plus de liste publique CNIL des outils exemptés (supprimée en 2026, à confirmer sur cnil.fr) : c’est à l’éditeur du site de vérifier sa config avec l’[outil d’auto-évaluation CNIL](https://www.cnil.fr/sites/default/files/2025-07/outil_d_auto-evaluation_mesure_d_audience.pdf)
+	- **Préparable avant la mise en ligne**
+		- [ ] Choisir l’outil (Matomo : guide [Configurer Matomo pour la CNIL](https://matomo.org/wp-content/uploads/2026/04/Configurer-Matomo-pour-la-CNIL-FR.pdf), auto-déclaration éditeur, pas validation CNIL)
+		- [ ] Remplir l’outil d’auto-évaluation CNIL pour la config retenue
+		- [ ] Vérifier le contrat / les CGU du fournisseur : pas de réutilisation des données pour son propre compte (exclut GA4)
+		- [ ] Config exemptée : finalité mesure d’audience seule, pas de suivi inter-sites, pas de User ID, modules hors audience désactivés (heatmaps, e-commerce), traceur ~13 mois sans renouvellement auto, conservation 25 mois max
+		- [ ] Intégrer le script (preprod / local pour tester) + mention dans la politique de confidentialité (lié à « Mentions cookies / traceurs si analytics branchés », checklist légal)
+	- **Après mise en ligne** : Search Console (vérification domaine), données réelles
 - [ ] Croisement trafic ↔ signups / downloads `(?)`
+	- [x] Source d’inscription stockée (UTM, sinon referrer externe) : `User.acquisition*`, **sans stockage navigateur ni bandeau** (lue sur `/register` / `/login`, OAuth via `utm_*` du callbackUrl), tableau par source sous le funnel admin
+	- [ ] Appliquer la migration `20261208100000_add_user_acquisition` en dev / prod (`npm run db:migrate`)
+	- Limite connue : le referrer est perdu si le visiteur navigue sur le site avant de s’inscrire → les liens de campagne doivent pointer vers `/register?utm_source=…`
+	- Reste bloqué avant mise en ligne : croiser avec le trafic de l’outil d’audience (pas de trafic réel)
 
 ### Mobile (V3)
 

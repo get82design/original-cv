@@ -34,6 +34,11 @@ export default function PolitiqueConfidentialitePage() {
 						Usage : événements techniques (téléchargements, actions IA, erreurs) pour quotas,
 						facturation crédits et amélioration du service.
 					</li>
+					<li>
+						Origine de l’inscription : à la création du compte, nous enregistrons la source qui vous
+						a amené (paramètres de lien de campagne ou site d’origine) pour mesurer l’efficacité de
+						nos actions de communication. Rien n’est stocké dans votre navigateur pour cela.
+					</li>
 					<li>Session : cookies / jetons nécessaires à l’authentification.</li>
 					<li>
 						Fiche métier : l’intitulé saisi (et le code ROME associé) est envoyé à l’API France

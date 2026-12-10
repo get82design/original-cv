@@ -12,13 +12,18 @@ import { sendPasswordResetEmail } from "../mail/mailService";
 import type { UpdateUserInput } from "../schemas/user.schema";
 import { getPreviewStorage } from "../storage/previewStorage";
 import {
+	ACQUISITION_WINDOW_MS,
+	type AcquisitionInput,
+	normalizeAcquisition,
+} from "./acquisitionSource";
+import {
 	ACCOUNT_GRACE_DAYS,
 	accountPurgeDate,
 	DAY_MS,
 	DELETE_ACCOUNT_CONFIRMATION,
 } from "./deleteAccount.constants";
-import { exportUserData } from "./exportUserData";
 import { assertCvDailyDownloadLimit, getCvDownloadGuardStatus } from "./downloadGuards";
+import { exportUserData } from "./exportUserData";
 
 /** Raisons de cadeau free download — one-shot par user */
 export const FREE_DOWNLOAD_GRANT_REASONS = [
@@ -365,7 +370,12 @@ export class UserService {
 		});
 	}
 
-	async register(input: { email: string; password: string; name?: string }) {
+	async register(input: {
+		email: string;
+		password: string;
+		name?: string;
+		acquisition?: AcquisitionInput | undefined;
+	}) {
 		const existing = await this.findByEmail(input.email);
 		if (existing) {
 			throw new ConflictError(
@@ -376,16 +386,47 @@ export class UserService {
 			);
 		}
 		const hashedPassword = await hash(input.password, 12);
+		const acquisition = normalizeAcquisition(input.acquisition);
 		const user = await prisma.user.create({
 			data: {
 				email: input.email,
 				password: hashedPassword,
 				name: input.name ?? null,
+				...(acquisition
+					? {
+							acquisitionSource: acquisition.source,
+							acquisitionMedium: acquisition.medium,
+							acquisitionCampaign: acquisition.campaign,
+						}
+					: {}),
 			},
 		});
 		// Ne jamais renvoyer le password
 		const { password: _, ...safeUser } = user;
 		return safeUser;
+	}
+
+	/**
+	 * Première source d'un compte créé en OAuth (Google / GitHub), connu seulement après la
+	 * connexion. Posée une seule fois, et seulement pour un compte tout juste créé : un compte
+	 * existant ne peut pas se voir attribuer une source en visitant une URL avec des UTM.
+	 */
+	async recordAcquisition(userId: string, input: AcquisitionInput) {
+		const acquisition = normalizeAcquisition(input);
+		if (!acquisition) return { recorded: false as const };
+		const { count } = await prisma.user.updateMany({
+			where: {
+				id: userId,
+				acquisitionSource: null,
+				createdAt: { gte: new Date(Date.now() - ACQUISITION_WINDOW_MS) },
+			},
+			data: {
+				acquisitionSource: acquisition.source,
+				acquisitionMedium: acquisition.medium,
+				acquisitionCampaign: acquisition.campaign,
+			},
+		});
+		return { recorded: count > 0 };
 	}
 
 	async requestPasswordReset(email: string) {

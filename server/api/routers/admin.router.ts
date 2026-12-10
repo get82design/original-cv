@@ -120,7 +120,7 @@ export const adminRouter = router({
 			}),
 		)
 		.query(async ({ input }) => {
-			const [users, accountDeletions, cvs, downloads, ai, apiErrors, sales, funnel] =
+			const [users, accountDeletions, cvs, downloads, ai, apiErrors, sales, funnel, acquisition] =
 				await Promise.all([
 					adminDashboardService.getUserStats(input.period),
 					adminDashboardService.getAccountDeletionStats(input.period),
@@ -130,6 +130,7 @@ export const adminRouter = router({
 					adminDashboardService.getApiErrorStats(input.period),
 					adminDashboardService.getSalesStats(input.period),
 					adminDashboardService.getFunnelStats(input.period),
+					adminDashboardService.getAcquisitionStats(input.period),
 				]);
 
 			return {
@@ -142,6 +143,7 @@ export const adminRouter = router({
 				apiErrors,
 				sales,
 				funnel,
+				acquisition,
 			};
 		}),
 

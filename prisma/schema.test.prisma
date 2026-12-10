@@ -105,6 +105,11 @@ model User {
   // --- Préférences UX ---
   hideCvOnboarding  Boolean @default(false) // ne plus afficher le stepper 1ère utilisation éditeur
 
+  // --- Acquisition (première source, posée une seule fois à l'inscription ; UTM ou domaine du referrer) ---
+  acquisitionSource   String? // ex. « linkedin », « google.com »
+  acquisitionMedium   String? // ex. « social », « referral »
+  acquisitionCampaign String?
+
   // --- Relations ---
   accounts          Account[]                   // NextAuth relation
   sessions          Session[]

@@ -1,15 +1,16 @@
-import { signIn } from "next-auth/react";
+import Link from "next/link";
 import { useRouter } from "next/router";
+import { signIn } from "next-auth/react";
 import { Button } from "primereact/button";
+import { Checkbox } from "primereact/checkbox";
 import { Divider } from "primereact/divider";
 import { FloatLabel } from "primereact/floatlabel";
 import { InputText } from "primereact/inputtext";
 import { useState } from "react";
-import { FaGoogle, FaGithub } from "react-icons/fa";
+import { FaGithub, FaGoogle } from "react-icons/fa";
 import { AppCard } from "../../components/card/AppCard";
-import { Checkbox } from "primereact/checkbox";
-import Link from "next/link";
 import { hasGuestCvDraft } from "../cv-editor/utils/guestCvDraft";
+import { readAcquisition, withAcquisition } from "./acquisitionFromUrl";
 
 export const LoginCompo = () => {
 	const router = useRouter();
@@ -18,6 +19,13 @@ export const LoginCompo = () => {
 		password: "",
 	});
 	const [error, setError] = useState<string | null>(null);
+
+	/** Un compte OAuth peut être créé depuis /login : la source (UTM / referrer) suit le callbackUrl. */
+	const oauthCallbackUrl = () =>
+		withAcquisition(
+			hasGuestCvDraft() ? "/cv/0" : "/",
+			readAcquisition(router.query, document.referrer, window.location.host),
+		);
 
 	const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
@@ -49,7 +57,7 @@ export const LoginCompo = () => {
 					<Button
 						onClick={() =>
 							signIn("google", {
-								callbackUrl: hasGuestCvDraft() ? "/cv/0" : "/",
+								callbackUrl: oauthCallbackUrl(),
 							})
 						}
 						outlined
@@ -62,7 +70,7 @@ export const LoginCompo = () => {
 					<Button
 						onClick={() =>
 							signIn("github", {
-								callbackUrl: hasGuestCvDraft() ? "/cv/0" : "/",
+								callbackUrl: oauthCallbackUrl(),
 							})
 						}
 						outlined
