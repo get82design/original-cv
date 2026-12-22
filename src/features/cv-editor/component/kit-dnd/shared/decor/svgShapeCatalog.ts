@@ -26,6 +26,11 @@ export type SvgShapeDef = {
 	/** Largeur (px) quand le décor ne précise pas `size`. */
 	defaultWidth: number;
 	paths: readonly { d: string; slot: ShapeSlot }[];
+	/**
+	 * Bande horizontale du dessin (en unités du viewBox) qui peut s'étirer sans déformer la forme :
+	 * au-dessus et en dessous, les « chapeaux » gardent leurs proportions. Requis pour `fitContent`.
+	 */
+	stretchY?: { from: number; to: number };
 };
 
 export const SVG_SHAPE_CATALOG: Record<DecorShapeKey, SvgShapeDef> = {
@@ -82,5 +87,7 @@ export const SVG_SHAPE_CATALOG: Record<DecorShapeKey, SvgShapeDef> = {
 		paths: [
 			{ d: "M0 0 H258 C302.2 0 338 35.8 338 80 V620 C338 664.2 302.2 700 258 700 H0 Z", slot: 1 },
 		],
+		// entre les deux arrondis, la forme est un rectangle : on peut l'étirer (`fitContent`)
+		stretchY: { from: 80, to: 620 },
 	},
 };

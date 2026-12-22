@@ -16,6 +16,9 @@ export const amsterdam = defineTemplate({
 		columns: 2,
 		lockPhotoSide: true,
 		headerPlacement: "split",
+		// marges et espaces serrés : tout le contenu tient sur la page
+		marge: "sm",
+		space: "sm",
 		withPhoto: true,
 		stylePhoto: "circle",
 		sidebarTheme: { bgColor: "primaryColor", shadeBgColor: "-100", fg: "black" },

@@ -3,6 +3,7 @@ import { useFormContext } from "react-hook-form";
 import {
 	type DecorZone,
 	decorOccupiesBottom,
+	decorPadTopReserve,
 	decorReservePx,
 	decorsForZone,
 	effectiveDecor,
@@ -22,10 +23,16 @@ export function useCvDecor() {
 
 	return useMemo(() => {
 		const all = effectiveDecor({ decor, sidebarFooter });
+		const sidebarPad = decorPadTopReserve(all, "sidebar");
+		const mainPad = decorPadTopReserve(all, "main");
 		return {
 			occupiesBottom: decorOccupiesBottom(all),
-			sidebarReservePx: decorReservePx(all, "sidebar"),
-			mainReservePx: decorReservePx(all, "main"),
+			// réserve de chaque page : bas de colonne (pied creusé) + espace en haut (`padTop`)
+			sidebarReservePx: decorReservePx(all, "sidebar") + sidebarPad.everyPage,
+			mainReservePx: decorReservePx(all, "main") + mainPad.everyPage,
+			// `padTop` des décors de première page seulement : à ajouter à la hauteur du header
+			sidebarFirstPagePadPx: sidebarPad.firstPageExtra,
+			mainFirstPagePadPx: mainPad.firstPageExtra,
 			forPage: (pageIndex: number, pageCount: number, zone: DecorZone) =>
 				decorsForZone(resolveDecorsForPage(all, pageIndex, pageCount), zone),
 		};

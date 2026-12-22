@@ -20,6 +20,8 @@ interface CvDecorLayerProps {
 	columnBg?: string | undefined;
 	/** Couche devant le contenu (bandeau de pied) au lieu de derrière. */
 	front?: boolean;
+	/** Position de la couche (sinon toute la zone) : ex. autour du contenu pour `fitContent`. */
+	style?: CSSProperties;
 }
 
 const CornerTriangle = ({
@@ -134,6 +136,70 @@ const SvgShape = ({
 		</svg>
 	);
 };
+/**
+ * Forme étirable (`fitContent`) : remplit toute sa couche (largeur de la colonne, hauteur du contenu).
+ * Découpée en trois tranches du même dessin : les chapeaux haut et bas gardent leurs proportions,
+ * seule la bande `stretchY` (un rectangle) s'étire, sans déformer les arrondis.
+ */
+const FittedSvgShape = ({
+	item,
+	primaryColor,
+}: {
+	item: DecorItem;
+	primaryColor: string | null | undefined;
+}) => {
+	const def = item.shape ? SVG_SHAPE_CATALOG[item.shape] : undefined;
+	const stretch = def?.stretchY;
+	if (!def || !stretch) return null;
+	const flip = shapeFlip(def.native, item.anchor);
+	if (!flip) return null;
+
+	const { width: w, height: h } = def.viewBox;
+	const base = decorColorVar(item, primaryColor);
+	const paths = def.paths.map((path) => (
+		<path
+			key={`${path.slot}-${path.d}`}
+			d={path.d}
+			style={{ fill: shapeSlotColor(path.slot, base) }}
+		/>
+	));
+	// chaque chapeau garde le rapport de sa tranche : sa hauteur suit la largeur de la colonne
+	const cap = (y: number, height: number) => (
+		<svg
+			className="block w-full shrink-0"
+			style={{ aspectRatio: `${w} / ${height}` }}
+			viewBox={`0 ${y} ${w} ${height}`}
+			preserveAspectRatio="none"
+			aria-hidden="true"
+		>
+			{paths}
+		</svg>
+	);
+
+	return (
+		<div
+			className="absolute inset-0 flex flex-col"
+			style={{
+				opacity: item.opacity,
+				...(flip.flipX || flip.flipY
+					? { transform: `scale(${flip.flipX ? -1 : 1}, ${flip.flipY ? -1 : 1})` }
+					: {}),
+			}}
+		>
+			{cap(0, stretch.from)}
+			<svg
+				className="block min-h-0 w-full flex-1"
+				viewBox={`0 ${stretch.from} ${w} ${stretch.to - stretch.from}`}
+				preserveAspectRatio="none"
+				aria-hidden="true"
+			>
+				{paths}
+			</svg>
+			{cap(stretch.to, h - stretch.to)}
+		</div>
+	);
+};
+
 /** Bandeau de couleur sur toute la largeur de la zone, collé en bas. */
 const FooterBand = ({
 	item,
@@ -164,6 +230,7 @@ export const CvDecorLayer = ({
 	primaryColor,
 	columnBg,
 	front = false,
+	style,
 }: CvDecorLayerProps) => {
 	if (decor.length === 0) return null;
 
@@ -172,7 +239,7 @@ export const CvDecorLayer = ({
 			aria-hidden="true"
 			data-cv-decor={front ? "front" : "back"}
 			className="pointer-events-none absolute inset-0"
-			style={{ zIndex: front ? 1 : -1 }}
+			style={{ zIndex: front ? 1 : -1, ...style }}
 		>
 			{decor.map((item, index) => {
 				const key = `${item.kind}-${item.zone}-${item.anchor}-${index}`;
@@ -183,7 +250,11 @@ export const CvDecorLayer = ({
 					return <ColumnRule key={key} item={item} primaryColor={primaryColor} />;
 				}
 				if (item.kind === "svgShape") {
-					return <SvgShape key={key} item={item} primaryColor={primaryColor} />;
+					return item.fitContent ? (
+						<FittedSvgShape key={key} item={item} primaryColor={primaryColor} />
+					) : (
+						<SvgShape key={key} item={item} primaryColor={primaryColor} />
+					);
 				}
 				if (item.kind === "footerBand") {
 					return <FooterBand key={key} item={item} primaryColor={primaryColor} />;

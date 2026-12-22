@@ -86,6 +86,27 @@ export function decorReservePx(decor: readonly DecorItem[], zone: "sidebar" | "m
 	);
 }
 
+/** Espace en haut de colonne (px) demandé par des décors déjà filtrés pour une page et une zone. */
+export function decorPadTopPx(decor: readonly Pick<DecorItem, "padTop">[]): number {
+	return decor.reduce((max, d) => Math.max(max, d.padTop ?? 0), 0);
+}
+
+/**
+ * Espace en haut de colonne à retirer de la pagination d'une zone, réparti comme `packSectionsIntoPages`
+ * l'attend : `everyPage` (décors `all` / `last`, la pagination ne sait pas où tombera la dernière page)
+ * est retiré de la hauteur de chaque page ; `firstPageExtra` complète sur la première page seulement
+ * (décors `first` plus hauts), à ajouter à la hauteur du header.
+ */
+export function decorPadTopReserve(
+	decor: readonly DecorItem[],
+	zone: "sidebar" | "main",
+): { everyPage: number; firstPageExtra: number } {
+	const inZone = decor.filter((d) => d.zone === zone);
+	const everyPage = decorPadTopPx(inZone.filter((d) => d.pages !== "first"));
+	const firstPage = decorPadTopPx(inZone.filter((d) => d.pages !== "last"));
+	return { everyPage, firstPageExtra: Math.max(0, firstPage - everyPage) };
+}
+
 /** Taille par défaut (px) quand `size` est absent : côté d'un triangle, épaisseur d'un trait. */
 const DEFAULT_SIZE_PX: Partial<Record<DecorKind, number>> = {
 	cornerTriangle: 190,

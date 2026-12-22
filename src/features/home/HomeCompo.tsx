@@ -1,16 +1,16 @@
-import { Button } from "primereact/button";
-import { useMediaQuery } from "../../../utils/useWindowWidth";
-import Link from "next/link";
-import { useSession } from "next-auth/react";
-import { AppCard } from "../../components/card/AppCard";
-import { TitleAppTwo } from "../../components/title/TitleAppTwo";
 import { trpc } from "@utils/trpc";
-import { DataView as PrimeDataView } from "primereact/dataview";
 import type { TemplateCv } from "@utils/trpc.types";
 import Image from "next/image";
-import { SiteBrandLogo } from "@/components/brand/SiteBrandLogo";
-import { TemplateCatalogBadges } from "@/components/badge/TemplateCatalogBadges";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { Button } from "primereact/button";
+import { DataView as PrimeDataView } from "primereact/dataview";
 import { useMemo } from "react";
+import { TemplateCatalogBadges } from "@/components/badge/TemplateCatalogBadges";
+import { SiteBrandLogo } from "@/components/brand/SiteBrandLogo";
+import { useMediaQuery } from "../../../utils/useWindowWidth";
+import { AppCard } from "../../components/card/AppCard";
+import { TitleAppTwo } from "../../components/title/TitleAppTwo";
 
 function getTemplateColumns(template: TemplateCv): number {
 	const layout = template.structure as { layout?: { columns?: number } } | null;
@@ -37,35 +37,36 @@ export const HomeComponent = () => {
 
 	const gridItem = (template: TemplateCv) => {
 		return (
-			<div className="p-4 bg-gray-100 dark:bg-zinc-800 rounded-lg" key={template.id}>
-				<div className="relative overflow-hidden rounded-lg shadow-md aspect-[1/1.414] group">
-					<Image
-						src={`/assets/img/${template.name}.png`}
-						alt={templateImageAlt(template)}
-						fill
-						sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-						className="object-cover object-top"
+			<div
+				className="relative overflow-hidden rounded-lg shadow-lg shadow-black/15 ring-1 ring-black/5 aspect-[1/1.414] group"
+				key={template.id}
+			>
+				<Image
+					src={`/assets/img/${template.name}.png`}
+					alt={templateImageAlt(template)}
+					fill
+					sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+					className="object-cover object-top"
+				/>
+				<div className="absolute top-2 right-2 z-30">
+					<TemplateCatalogBadges
+						isFeatured={template.isFeatured}
+						isPremium={template.isPremium}
+						size="md"
 					/>
-					<div className="absolute top-2 right-2 z-30">
-						<TemplateCatalogBadges
-							isFeatured={template.isFeatured}
-							isPremium={template.isPremium}
-							size="md"
+				</div>
+				<p className="absolute bottom-0 inset-x-0 text-center text-sm font-semibold px-2 py-1 bg-black/40 text-white">
+					{template.name}
+				</p>
+				<div className="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 bg-black/40 transition">
+					<Link href={`/cv/0?template=${encodeURIComponent(template.name)}`}>
+						<Button
+							type="button"
+							label="Utiliser ce modèle"
+							className="bg-transparent hover:bg-gray-100/40 text-white font-bold"
+							outlined
 						/>
-					</div>
-					<p className="absolute bottom-0 inset-x-0 text-center text-sm font-semibold px-2 py-1 bg-black/40 text-white">
-						{template.name}
-					</p>
-					<div className="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 bg-black/40 transition">
-						<Link href={`/cv/0?template=${encodeURIComponent(template.name)}`}>
-							<Button
-								type="button"
-								label="Utiliser ce modèle"
-								className="bg-transparent hover:bg-gray-100/40 text-white font-bold"
-								outlined
-							/>
-						</Link>
-					</div>
+					</Link>
 				</div>
 			</div>
 		);
@@ -133,9 +134,17 @@ export const HomeComponent = () => {
 
 			<div className="w-full">
 				<AppCard className="min-h-full flex flex-col gap-4 items-center py-8 px-3 sm:px-8 md:px-16">
-					<TitleAppTwo as="h2" firstPart="Créez votre" secondPart="CV" size="text-3xl sm:text-4xl" withSpace />
+					<TitleAppTwo
+						as="h2"
+						firstPart="Créez votre"
+						secondPart="CV"
+						size="text-3xl sm:text-4xl"
+						withSpace
+					/>
 					<div className="flex flex-col gap-0 text-center">
-						<p className="text-lg sm:text-2xl">Choisissez l'un de nos nombreux templates pour votre CV.</p>
+						<p className="text-lg sm:text-2xl">
+							Choisissez l'un de nos nombreux templates pour votre CV.
+						</p>
 						<p className="text-lg sm:text-2xl">Vous pouvez toujours le modifier plus tard.</p>
 					</div>
 					<PrimeDataView

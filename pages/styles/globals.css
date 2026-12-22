@@ -5,7 +5,7 @@
 
 html,
 body {
-  @apply bg-zinc-100 text-zinc-900;
+  @apply bg-zinc-200 text-zinc-900;
 }
 html.dark,
 html.dark body {
@@ -2180,6 +2180,20 @@ html.dark .p-datepicker.p-component.admin-calendar-panel .p-datepicker-buttonbar
 	box-shadow: none !important;
 	margin-left: auto;
 	margin-right: auto;
+	/* Une page CV = un bloc : sinon Chrome redécoupe son contenu et en perd des lignes. */
+	overflow: hidden;
+	break-inside: avoid;
+}
+
+/* Pages jointives : le libellé « Page x / y » et les écarts de l'éditeur décaleraient
+   chaque page du PDF (1 page CV = 1 feuille de 1300 px). */
+.cv-print-root [data-cv-page-label] {
+	display: none !important;
+}
+
+.cv-print-root .cv-root :has(> .cv-page-document),
+.cv-print-root .cv-root div:has(> div > .cv-page-document) {
+	gap: 0 !important;
 }
 
 .cv-print-root input,

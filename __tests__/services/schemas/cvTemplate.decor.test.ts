@@ -93,6 +93,34 @@ describe("decorItemSchema — offset", () => {
 	});
 });
 
+describe("decorItemSchema — padTop", () => {
+	it("padTop est optionnel et borné à [0, 96] px", () => {
+		expect(decorItemSchema.parse({ kind: "svgShape", shape: "rounded-panel" })).not.toHaveProperty(
+			"padTop",
+		);
+		expect(decorItemSchema.parse({ kind: "columnRule", padTop: 24 }).padTop).toBe(24);
+		expect(decorItemSchema.safeParse({ kind: "columnRule", padTop: -1 }).success).toBe(false);
+		expect(decorItemSchema.safeParse({ kind: "columnRule", padTop: 97 }).success).toBe(false);
+	});
+});
+
+describe("templateLayoutSchema — fitContent", () => {
+	const withDecor = (decor: Record<string, unknown>) =>
+		templateLayoutSchema.safeParse({ ...legacyLayout(), decor: [decor] });
+	const panel = { kind: "svgShape", shape: "rounded-panel", zone: "sidebar", fitContent: true };
+
+	it("accepté sur une forme svgShape de la sidebar", () => {
+		expect(withDecor(panel).success).toBe(true);
+	});
+
+	it("refusé hors sidebar ou sur un autre type de décor", () => {
+		expect(withDecor({ ...panel, zone: "main" }).success).toBe(false);
+		expect(withDecor({ kind: "columnRule", zone: "sidebar", fitContent: true }).success).toBe(
+			false,
+		);
+	});
+});
+
 describe("decorItemSchema — size et growWithMargin", () => {
 	it("size est optionnel : sans valeur, le type de décor applique la sienne", () => {
 		expect(decorItemSchema.parse({ kind: "cornerTriangle" })).not.toHaveProperty("size");

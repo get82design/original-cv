@@ -14,7 +14,11 @@ import {
 import {
 	COL_CLASS,
 	clampItemColumns,
-	ITEM_OPTIONS,
+	clampSkillGroupColumns,
+	clampTagGroupColumns,
+	columnWidthOf,
+	competenceGroupColumns,
+	SKILL_OPTIONS,
 } from "../../../src/features/cv-editor/utils/utilsCv/cols";
 import { useChangeTextFormat } from "../../../src/features/cv-editor/utils/utilsCv/font";
 import {
@@ -73,56 +77,50 @@ describe("cols", () => {
 		});
 	});
 
-	it("ITEM_OPTIONS : colonnes d'items autorisées par colonnes de groupe", () => {
-		expect(ITEM_OPTIONS[1]).toEqual([2, 3, 4]);
-		expect(ITEM_OPTIONS[2]).toEqual([1, 2]);
-		expect(ITEM_OPTIONS[3]).toEqual([1]);
+	it("columnWidthOf : largeur selon la mise en page et la colonne", () => {
+		expect(columnWidthOf("OneColumnModel", 0)).toBe("full");
+		expect(columnWidthOf(undefined, 0)).toBe("full");
+		expect(columnWidthOf("TwoColumnSideBar", 0)).toBe("narrow");
+		expect(columnWidthOf("TwoColumnSideBar", 1)).toBe("main");
+		expect(columnWidthOf("TwoColumnCenter", 0)).toBe("half");
+		expect(columnWidthOf("TwoColumnCenter", 1)).toBe("half");
 	});
 
-	describe("clampItemColumns", () => {
-		it.each([
-			[1, 2, 2],
-			[1, 3, 3],
-			[1, 4, 4],
-			[2, 1, 1],
-			[2, 2, 2],
-			[3, 1, 1],
-		] as const)("groupe %i, items %i → %i (valeur autorisée conservée)", (g, i, expected) => {
-			expect(clampItemColumns(g, i)).toBe(expected);
-		});
+	it("ne propose jamais 4 skills par ligne", () => {
+		for (const options of Object.values(SKILL_OPTIONS)) {
+			expect(Object.values(options).flat()).not.toContain(4);
+		}
+	});
 
-		it.each([
-			[1, 1, 4],
-			[1, 5, 4],
-			[1, 0, 4],
-			[2, 3, 2],
-			[2, 4, 2],
-			[3, 2, 1],
-			[3, 4, 1],
-		] as const)(
-			"groupe %i, items %i interdit → %i (dernière option autorisée)",
-			(g, i, expected) => {
-				expect(clampItemColumns(g, i)).toBe(expected);
-			},
-		);
+	it.each([
+		["full", 1, 4, 3],
+		["full", 2, 2, 1],
+		["main", 1, 3, 2],
+		["main", 1, 1, 1],
+		["half", 1, 3, 1],
+		["half", 3, 2, 1],
+	] as const)("clampItemColumns %s : groupe %i, items %i → %i", (width, g, i, expected) => {
+		expect(clampItemColumns(width, g, i)).toBe(expected);
+	});
 
-		it("valeur absente ou non numérique : dernière option autorisée", () => {
-			expect(clampItemColumns(1, undefined)).toBe(4);
-			expect(clampItemColumns(2, undefined)).toBe(2);
-			expect(clampItemColumns(3, undefined)).toBe(1);
-			expect(clampItemColumns(2, Number.NaN)).toBe(2);
-		});
+	it("clampItemColumns : valeur absente → 2 au plus", () => {
+		expect(clampItemColumns("full", 1, undefined)).toBe(2);
+		expect(clampItemColumns("half", 1, undefined)).toBe(1);
+	});
 
-		it("accepte une valeur numérique issue d'un formulaire (chaîne)", () => {
-			expect(clampItemColumns(2, "1" as unknown as number)).toBe(1);
-			expect(clampItemColumns(1, "3" as unknown as number)).toBe(3);
-		});
+	it("clampSkillGroupColumns : jamais au-dessus de ce que la largeur permet", () => {
+		expect(clampSkillGroupColumns("full", 3)).toBe(3);
+		expect(clampSkillGroupColumns("main", 3)).toBe(2);
+		expect(clampSkillGroupColumns("half", 2)).toBe(1);
+		expect(clampSkillGroupColumns("full", undefined)).toBe(1);
+	});
 
-		it("un groupe à 3 colonnes force toujours 1 colonne d'items", () => {
-			for (const v of [undefined, 0, 1, 2, 3, 4]) {
-				expect(clampItemColumns(3, v)).toBe(1);
-			}
-		});
+	it("tags et compétences : 1 colonne de groupes quand c'est étroit", () => {
+		expect(clampTagGroupColumns("main", 2)).toBe(2);
+		expect(clampTagGroupColumns("half", 2)).toBe(1);
+		expect(clampTagGroupColumns("narrow", 2)).toBe(1);
+		expect(competenceGroupColumns("full")).toBe(2);
+		expect(competenceGroupColumns("half")).toBe(1);
 	});
 });
 

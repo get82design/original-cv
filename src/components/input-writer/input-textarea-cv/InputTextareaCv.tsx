@@ -67,8 +67,10 @@ export const TextareaCv = ({
 	const fontWeight = getWeight();
 
 	useLayoutEffect(() => {
-		const el = ref.current;
 		const wrapper = wrapperRef.current;
+		// Pas `ref` : PrimeReact ne le renseigne qu'après cet effet. Sans ajustement immédiat,
+		// la pagination mesure une seule ligne à chaque remontage et oscille entre deux pages.
+		const el = wrapper?.querySelector("textarea");
 		if (!el || !wrapper) return;
 
 		el.style.setProperty("--placeholder-color", `var(--${color})`);

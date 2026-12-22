@@ -128,6 +128,8 @@ Couche de formes **derrière le contenu**, définie par le template (seed) et co
 | `growWithMargin` | Triangle : `size` vaut pour la marge « sm » et on ajoute l'écart de la marge réelle (`--page-pad` − 2rem) : la photo garde la même place sur le triangle |
 | `offset` | px, −48 à 48 : décalage horizontal (négatif = gauche). Un trait peut déborder dans l'écart de 24 px entre les colonnes |
 | `offsetY` | px, −48 à 48 : décalage vertical (négatif = vers le haut). Sert à descendre ou remonter une forme (ex. le panneau `rounded-panel` sous un header) |
+| `padTop` | px, 0 à 96 : espace ajouté en haut de la colonne (zone `sidebar` ou `main`), au-dessus du contenu, sur les pages du décor. La pagination le retire de la hauteur utile (ex. Nairobi : 24 px pour que le contenu ne colle pas au haut du panneau) |
+| `fitContent` | `svgShape` de la sidebar seulement, forme avec `stretchY` au catalogue : le panneau prend la largeur de la colonne et la hauteur de son contenu (plus `padTop` en haut et en bas), donc suit la marge de page et la longueur de la sidebar. La forme est rendue en trois tranches (chapeaux fixes, bande `stretchY` étirée) pour ne pas déformer les arrondis (ex. Nairobi) |
 | `opacity` | 0 à 1 |
 
 Règles de fonctionnement :
@@ -145,7 +147,7 @@ Règles de fonctionnement :
 - **Catalogue** : `kit-dnd/shared/decor/svgShapeCatalog.ts` (une forme = `viewBox`, coin « natif », tracés `d` rangés par emplacement de couleur) ; les clés autorisées sont dans `services/schemas/decorShapes.ts` (un test vérifie que les deux listes concordent).
 - **Emplacements de couleur** : `1` = couleur du décor (couleur du CV + `shade`), `2` = mélange à 55 % avec du blanc, `3` = mélange à 25 %, `"white"` = blanc. Les tracés se dessinent dans l'ordre (le dernier au-dessus). Choisir la nuance du décor (ex. `-100`) règle la clarté de l'ensemble.
 - **Coin** : une forme est dessinée pour un coin (par convention le haut-droit) ; ancrée dans un autre coin, elle est retournée automatiquement. Ancrage « bord » (top, left…) : rien n'est dessiné. Un décor `svgShape` ancré en bas occupe le bas de page (la signature passe en « Sobre »).
-- **Formes actuelles = provisoires** (`wave-duo`, `wave-band`, `blob-corner`, `arch-panel`, `rounded-panel`, dessinées à la main ; `rounded-panel` = panneau flottant de sidebar (338 × 700, coins droits arrondis, ne va pas au bas de la page ; Nairobi) ; `arch-panel` = panneau de sidebar 338 x 1300 px à poser dans la zone `sidebar`, il remplace le fond de colonne) : à remplacer par les SVG finaux **en gardant la clé** (les templates ne changent pas).
+- **Formes actuelles = provisoires** (`wave-duo`, `wave-band`, `blob-corner`, `arch-panel`, `rounded-panel`, dessinées à la main ; `rounded-panel` = panneau flottant de sidebar (338 × 700, coins droits arrondis, étirable entre les arrondis avec `fitContent` ; Nairobi) ; `arch-panel` = panneau de sidebar 338 x 1300 px à poser dans la zone `sidebar`, il remplace le fond de colonne) : à remplacer par les SVG finaux **en gardant la clé** (les templates ne changent pas).
 - **Ajouter ou remplacer une forme depuis Illustrator** :
   1. Dessiner la forme pour un coin, en **aplats** : pas de dégradé, de filtre, de masque, de texte ni de contour (convertir les contours en formes), pas d'image intégrée.
   2. Un ton = un calque de couleur : principal (1), clair (2), très clair (3), blanc. Noter la correspondance couleur → emplacement.

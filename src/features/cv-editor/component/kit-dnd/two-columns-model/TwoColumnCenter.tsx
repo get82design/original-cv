@@ -152,10 +152,17 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 			packSectionsIntoPages({
 				sectionIds: sidebarIds,
 				heights: heightsForPack,
-				headerHeight: headerHeights.sidebar,
+				headerHeight: headerHeights.sidebar + cvDecor.sidebarFirstPagePadPx,
 				contentHeight: columnBodyHeight - cvDecor.sidebarReservePx,
 			}),
-		[sidebarIds, heightsForPack, headerHeights.sidebar, columnBodyHeight, cvDecor.sidebarReservePx],
+		[
+			sidebarIds,
+			heightsForPack,
+			headerHeights.sidebar,
+			columnBodyHeight,
+			cvDecor.sidebarReservePx,
+			cvDecor.sidebarFirstPagePadPx,
+		],
 	);
 
 	const mainPages = useMemo(
@@ -163,10 +170,17 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 			packSectionsIntoPages({
 				sectionIds: mainIds,
 				heights: heightsForPack,
-				headerHeight: headerHeights.main,
+				headerHeight: headerHeights.main + cvDecor.mainFirstPagePadPx,
 				contentHeight: columnBodyHeight - cvDecor.mainReservePx,
 			}),
-		[mainIds, heightsForPack, headerHeights.main, columnBodyHeight, cvDecor.mainReservePx],
+		[
+			mainIds,
+			heightsForPack,
+			headerHeights.main,
+			columnBodyHeight,
+			cvDecor.mainReservePx,
+			cvDecor.mainFirstPagePadPx,
+		],
 	);
 
 	const pages = useMemo(
@@ -201,7 +215,7 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 		<div
 			key={item.id}
 			ref={setMeasureRef(item.id)}
-			className={className}
+			className={`flow-root ${className}`}
 			onClick={() => selectSection(item.id)}
 		>
 			<SectionSortableContext

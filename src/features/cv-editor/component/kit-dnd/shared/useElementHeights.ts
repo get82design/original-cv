@@ -8,6 +8,20 @@ export function nextStableHeight(current: number | undefined, raw: number): numb
 	return rounded;
 }
 
+/** Applique un lot de mesures ; rend la même Map si rien ne change. */
+export function mergeHeights(
+	prev: Map<string, number>,
+	batch: ReadonlyMap<string, number>,
+): Map<string, number> {
+	let next: Map<string, number> | null = null;
+	for (const [id, height] of batch) {
+		if (prev.get(id) === height) continue;
+		next ??= new Map(prev);
+		next.set(id, height);
+	}
+	return next ?? prev;
+}
+
 /**
  * Observe la hauteur d’éléments DOM (header + sections) via ResizeObserver.
  * Renvoie une Map id → height et un callback ref factory stable par id.
@@ -33,15 +47,10 @@ export function useElementHeights(ids: string[]) {
 		if (pending.current.size === 0) return;
 		const batch = pending.current;
 		pending.current = new Map();
-		setHeights((prev) => {
-			let next: Map<string, number> | null = null;
-			for (const [id, rounded] of batch) {
-				if (prev.get(id) === rounded) continue;
-				if (!next) next = new Map(prev);
-				next.set(id, rounded);
-			}
-			return next ?? prev;
-		});
+		// Mis à jour tout de suite : une mesure arrivant avant le prochain rendu serait sinon comparée
+		// à l'ancienne hauteur, jugée « inchangée » et perdue.
+		heightsRef.current = mergeHeights(heightsRef.current, batch);
+		setHeights((prev) => mergeHeights(prev, batch));
 	}, []);
 
 	const applyHeight = useCallback(

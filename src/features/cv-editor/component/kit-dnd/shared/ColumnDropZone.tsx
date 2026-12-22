@@ -1,5 +1,6 @@
 import { useDroppable } from "@dnd-kit/core";
 import type { CSSProperties, ReactNode } from "react";
+import { decorPadTopPx } from "@/features/cv-editor/utils/cvDecor";
 import type { DecorItem } from "@/services/schemas/cvTemplate.schema";
 import { type ColumnFg, ColumnFgProvider } from "./ColumnFgContext";
 import { CvDecorLayer } from "./decor/CvDecorLayer";
@@ -37,6 +38,16 @@ export const ColumnDropZone = ({
 		id: `column-${column}-p${pageIndex}`,
 		data: { type: "column", column },
 	});
+	const padTop = decorPadTopPx(decor);
+	const fittedDecor = decor.filter((d) => d.fitContent);
+	const freeDecor = decor.filter((d) => !d.fitContent);
+	const content = (
+		<>
+			{/* espace demandé par un décor (`padTop`) : s'ajoute au padding de la colonne sans le remplacer */}
+			{padTop > 0 && <div aria-hidden="true" style={{ height: padTop }} />}
+			<ColumnFgProvider fg={fg}>{children}</ColumnFgProvider>
+		</>
+	);
 
 	return (
 		<div
@@ -51,8 +62,26 @@ export const ColumnDropZone = ({
 			// minHeight (pas height fixe) : laisse le contenu définir la taille pour la mesure / pagination
 			style={{ minHeight: "100%", ...style }}
 		>
-			<CvDecorLayer decor={decor} primaryColor={primaryColor} columnBg={columnBg} />
-			<ColumnFgProvider fg={fg}>{children}</ColumnFgProvider>
+			<CvDecorLayer decor={freeDecor} primaryColor={primaryColor} columnBg={columnBg} />
+			{fittedDecor.length > 0 ? (
+				// couche à la taille du contenu : toute la largeur de la colonne (son padding = `--page-pad`),
+				// du haut de la colonne jusqu'à `padTop` sous la dernière section
+				<div className="relative">
+					<CvDecorLayer
+						decor={fittedDecor}
+						primaryColor={primaryColor}
+						style={{
+							top: 0,
+							bottom: -padTop,
+							left: "calc(-1 * var(--page-pad))",
+							right: "calc(-1 * var(--page-pad))",
+						}}
+					/>
+					{content}
+				</div>
+			) : (
+				content
+			)}
 		</div>
 	);
 };

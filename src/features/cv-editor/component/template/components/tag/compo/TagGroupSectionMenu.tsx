@@ -3,8 +3,9 @@ import { useRef } from "react";
 import { useFormContext } from "react-hook-form";
 import { RadioRhf } from "@/components/input/radio/RadioRhf";
 import { ToolbarOptionsButton } from "@/features/cv-editor/component/template/components/common-compo/section/ToolbarOptionsButton";
+import { useModuleColumnWidth } from "@/features/cv-editor/hooks/useModuleColumnWidth";
 import { moduleField } from "@/features/cv-editor/utils/fields/moduleField";
-import { isModuleInSidebar, PAGE_LAYOUT_FIELD } from "@/features/cv-editor/utils/isModuleInSidebar";
+import { TAG_GROUP_OPTIONS } from "@/features/cv-editor/utils/utilsCv/cols";
 
 /** Options de la section tag : groupes de tags sur 1 ou 2 colonnes (hors sidebar). */
 export const TagGroupSectionMenu = () => {
@@ -13,8 +14,8 @@ export const TagGroupSectionMenu = () => {
 	const modules = watch("modules");
 	const pathDesign = moduleField(modules, "tag", "settings", "content");
 
-	const tagMod = modules?.find((m: { type: string }) => m.type === "tag");
-	const inSidebar = isModuleInSidebar(watch(PAGE_LAYOUT_FIELD), tagMod?.column);
+	const width = useModuleColumnWidth("tag");
+	const groupOptions = TAG_GROUP_OPTIONS[width];
 
 	// → modules.{i}.settings.content
 	const columnsPath = `${pathDesign}.groupColumns`;
@@ -29,8 +30,19 @@ export const TagGroupSectionMenu = () => {
 							<p>Groupes sur colonnes</p>
 							<div className="grid grid-cols-2 gap-6">
 								<RadioRhf name={columnsPath} label="1" value={1} checked={watchColumns === 1} />
-								<RadioRhf name={columnsPath} label="2" value={2} checked={watchColumns === 2} />
+								<RadioRhf
+									name={columnsPath}
+									label="2"
+									value={2}
+									checked={watchColumns === 2}
+									disabled={!groupOptions.includes(2)}
+								/>
 							</div>
+							{!groupOptions.includes(2) && (
+								<small className="text-muted-color">
+									Choix grisé : trop large pour cette mise en page.
+								</small>
+							)}
 						</div>
 					),
 				},
@@ -38,7 +50,7 @@ export const TagGroupSectionMenu = () => {
 		},
 	];
 
-	if (inSidebar) return null;
+	if (width === "narrow") return null;
 
 	return (
 		<>

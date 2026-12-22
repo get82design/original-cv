@@ -4,6 +4,7 @@ import { Button } from "primereact/button";
 import { useFormContext } from "react-hook-form";
 import { v4 as uuid } from "uuid";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useModuleColumnWidth } from "@/features/cv-editor/hooks/useModuleColumnWidth";
 import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
 import { moduleField } from "@/features/cv-editor/utils/fields/moduleField";
 import { COL_CLASS, clampItemColumns } from "@/features/cv-editor/utils/utilsCv/cols";
@@ -40,11 +41,12 @@ export const SkillDnd = ({
 	const { watch } = useFormContext();
 	const modules = watch("modules");
 	const modulePath = moduleField(modules, "skill", "settings", "content");
-	const groupCols = Number(watch(`${modulePath}.groupColumns`) ?? 1) as 1 | 2 | 3;
-	const raw = Number(
-		watch(`datas.skillGroup.content.${groupIndex}.content.settings.itemColumns`) ?? 2,
+	const width = useModuleColumnWidth("skill");
+	const itemCols = clampItemColumns(
+		width,
+		watch(`${modulePath}.groupColumns`),
+		watch(`datas.skillGroup.content.${groupIndex}.content.settings.itemColumns`),
 	);
-	const itemCols = clampItemColumns(groupCols, raw);
 
 	const isThisGroupActive =
 		itemSelected === clientKeyGroup || skills.some((s) => s.clientKey === itemSelected);

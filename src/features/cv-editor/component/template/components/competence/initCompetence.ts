@@ -1,7 +1,7 @@
-import type { CompetenceGroupItemContentInput } from "@/services/schemas/cvSave.schema";
-import type { CompetenceContentSettings } from "@/services/schemas/cvTemplate.schema";
 import type { ListItem } from "@utils/type";
 import { v4 as uuid } from "uuid";
+import type { CompetenceGroupItemContentInput } from "@/services/schemas/cvSave.schema";
+import type { CompetenceContentSettings } from "@/services/schemas/cvTemplate.schema";
 
 const defaultSettings: CompetenceContentSettings = {
 	groupTitle: {
@@ -34,7 +34,7 @@ export function createInitCompetence(opts?: {
 		clientKey: `competenceGroup-${uuid()}`,
 		order: opts?.order ?? 1,
 		content: {
-			title: `competence group ${uuid()}`,
+			title: "",
 			competences: [
 				{
 					clientKey: `competence-${uuid()}`,

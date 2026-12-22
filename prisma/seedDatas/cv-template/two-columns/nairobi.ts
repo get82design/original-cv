@@ -5,7 +5,7 @@ import { sharedLayout } from "../_shared/layouts";
 /**
  * Nairobi (premium) : HeaderTopTwo — carte arrondie de la couleur du CV (nom en capitales, intitulé,
  * trois coordonnées sans icône) que la photo ronde à contour blanc chevauche ; sidebar à gauche posée sur un panneau gris
- * flottant (décor `svgShape` « rounded-panel », coins droits arrondis, qui s'arrête avant le bas de la page).
+ * flottant (décor `svgShape` « rounded-panel », coins droits arrondis, à la hauteur du contenu de la sidebar).
  * Compétences en barres de progression. Inspiré du modèle 8.
  * Écart avec le modèle : « Profil » est en tête de la grande colonne (la sidebar n'accepte pas les
  * sections de texte libre).
@@ -31,15 +31,20 @@ export const nairobi = defineTemplate({
 		space: "sm",
 		decor: [
 			{
-				// panneau gris clair flottant derrière la sidebar, sur la première page
+				// panneau gris clair flottant derrière la sidebar, sur la première page.
+				// `-200` et non `-100` : le thème PrimeReact redéfinit `--gray-100` en #f5f5f5, invisible sur blanc.
 				kind: "svgShape",
 				shape: "rounded-panel",
 				zone: "sidebar",
 				pages: "first",
 				anchor: "top-left",
 				color: "gray",
-				shade: "-100",
+				shade: "-200",
 				size: 338,
+				// le contenu de la sidebar ne colle pas au bord haut du panneau
+				padTop: 24,
+				// le panneau suit la marge de page et la longueur de la sidebar (sinon le contenu déborde)
+				fitContent: true,
 				opacity: 1,
 			},
 		],

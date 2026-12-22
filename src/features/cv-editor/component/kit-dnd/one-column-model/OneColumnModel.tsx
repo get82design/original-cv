@@ -111,7 +111,7 @@ export const OneColumnModel = ({ deleteSection }: OneColumnModelProps) => {
 		<div
 			key={item.id}
 			ref={setMeasureRef(item.id)}
-			className="sections-container w-full"
+			className="sections-container w-full flow-root"
 			onClick={() => selectSection(item.id)}
 		>
 			<SectionSortableContext

@@ -1,11 +1,11 @@
-import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
 import type { ListItem } from "@utils/type";
-import { useFormContext } from "react-hook-form";
-import { SectionItemShell } from "../../common-compo/section/SectionItemShell";
-import { InputTextCv } from "@/components/input-writer/input-text-cv/InputTextCv";
-import { RatingCvInput } from "../../input-cv/rating-cv/RatingCvInput";
 import type { JSX } from "react";
+import { useFormContext } from "react-hook-form";
+import { TextareaCv } from "@/components/input-writer/input-textarea-cv/InputTextareaCv";
+import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
 import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
+import { SectionItemShell } from "../../common-compo/section/SectionItemShell";
+import { RatingCvInput } from "../../input-cv/rating-cv/RatingCvInput";
 
 export type CardSkillOneProps = {
 	index: number;
@@ -68,13 +68,14 @@ export const CardSkillOne = ({
 		>
 			<ContentSkillContainer
 				skillCompo={
-					<InputTextCv
+					<TextareaCv
 						placeholder="Skill"
 						onClick={() => {
 							setSelectModifInput(`datas.skillGroup.content.${groupIndex}.content.settings.skills`);
 							setSelectInputForm("");
 						}}
-						forceWidthFull
+						className="block"
+						textAlign="left"
 						name={`${pathContent}.name`}
 						textColor={watchModelSkill?.colorSelect}
 						dataInput={{
@@ -96,9 +97,10 @@ interface ContentSkillContainerProps {
 
 export const ContentSkillContainer = ({ skillCompo, levelCompo }: ContentSkillContainerProps) => {
 	return (
-		<div className="w-1/4 flex justify-between items-center gap-2 px-2 relative mr-2 mt-1">
-			<div className="min-w-[90px]">{skillCompo}</div>
-			{levelCompo}
+		<div className="w-full flex items-center gap-2 px-2 relative mt-1">
+			{/* le nom passe à la ligne ; max-w garde le niveau près du nom */}
+			<div className="flex-1 min-w-0 max-w-44">{skillCompo}</div>
+			<div className="shrink-0">{levelCompo}</div>
 		</div>
 	);
 };

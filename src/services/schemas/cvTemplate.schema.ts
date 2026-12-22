@@ -575,6 +575,17 @@ export const decorItemSchema = z.object({
 	offset: z.number().min(-48).max(48).optional(),
 	/** Décalage vertical en px (négatif = vers le haut) : une forme peut remonter sous un header. */
 	offsetY: z.number().min(-48).max(48).optional(),
+	/**
+	 * Espace (px) ajouté en haut de la colonne (zone `sidebar` ou `main`), au-dessus du contenu, sur
+	 * les pages du décor : le contenu ne colle pas au bord haut d'un panneau. La pagination en tient compte.
+	 */
+	padTop: z.number().min(0).max(96).optional(),
+	/**
+	 * `svgShape` de la sidebar dont la forme est étirable (`stretchY` au catalogue) : le panneau prend la
+	 * largeur de la colonne et la hauteur de son contenu (plus `padTop` en haut et en bas), au lieu d'une
+	 * taille fixe. Il suit ainsi la marge de page et la longueur de la sidebar.
+	 */
+	fitContent: z.boolean().optional(),
 	/** `svgShape` : clé de la forme du catalogue (obligatoire pour ce type). `size` = largeur en px. */
 	shape: z.enum(DECOR_SHAPE_KEYS).optional(),
 });
@@ -599,9 +610,13 @@ export const templateLayoutSchema = z.object({
 	/** Décors de page ; `[]` par défaut (les CV déjà enregistrés restent valides). */
 	decor: z
 		.array(
-			decorItemSchema.refine((d) => d.kind !== "svgShape" || d.shape !== undefined, {
-				message: "Un décor svgShape demande une forme (`shape`)",
-			}),
+			decorItemSchema
+				.refine((d) => d.kind !== "svgShape" || d.shape !== undefined, {
+					message: "Un décor svgShape demande une forme (`shape`)",
+				})
+				.refine((d) => !d.fitContent || (d.kind === "svgShape" && d.zone === "sidebar"), {
+					message: "fitContent ne s'applique qu'à une forme svgShape de la sidebar",
+				}),
 		)
 		.max(DECOR_MAX_ITEMS)
 		.default([]),

@@ -64,7 +64,7 @@ export const ghent = defineTemplate({
 			order: 3,
 			column: 0,
 			groupColumns: 1,
-			itemColumns: 2,
+			itemColumns: 1,
 		},
 		socialMedia: {
 			title: "Réseaux",

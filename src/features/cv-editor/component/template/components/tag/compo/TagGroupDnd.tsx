@@ -6,10 +6,11 @@ import { MdAdd } from "react-icons/md";
 import { RadioRhf } from "@/components/input/radio/RadioRhf";
 import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherCacher";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useModuleColumnWidth } from "@/features/cv-editor/hooks/useModuleColumnWidth";
 import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
 import { FieldNameTag } from "@/features/cv-editor/utils/fields/fieldNameTag";
 import { moduleField } from "@/features/cv-editor/utils/fields/moduleField";
-import { COL_CLASS } from "@/features/cv-editor/utils/utilsCv/cols";
+import { COL_CLASS, clampTagGroupColumns } from "@/features/cv-editor/utils/utilsCv/cols";
 import type { TagGroupItemContentInput } from "@/services/schemas/cvSave.schema";
 import type { TagContentSettings } from "@/services/schemas/cvTemplate.schema";
 import type { GroupTagCardProps } from "../../../register/tag/GroupTagCardRegister";
@@ -45,7 +46,8 @@ export const TagGroupDnd = ({
 
 	const modules = watch("modules");
 	const groupColsPath = `${moduleField(modules, "tag", "settings", "content")}.groupColumns`;
-	const groupCols = (Number(watch(groupColsPath) ?? 1) === 2 ? 2 : 1) as 1 | 2;
+	const width = useModuleColumnWidth("tag");
+	const groupCols = clampTagGroupColumns(width, watch(groupColsPath));
 
 	const applyDesign = (idx: number, design: TagDesign) => {
 		const settingsBase = `datas.tagGroup.content.${idx}.content.settings`;

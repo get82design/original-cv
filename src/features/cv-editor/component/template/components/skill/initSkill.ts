@@ -1,7 +1,7 @@
-import type { SkillContentSettings } from "@/services/schemas/cvTemplate.schema";
 import type { ListItem } from "@utils/type";
-import type { SkillGroupItemContentInput } from "@/services/schemas/cvSave.schema";
 import { v4 as uuid } from "uuid";
+import type { SkillGroupItemContentInput } from "@/services/schemas/cvSave.schema";
+import type { SkillContentSettings } from "@/services/schemas/cvTemplate.schema";
 
 const defaultSettings: SkillContentSettings = {
 	groupTitle: {
@@ -37,7 +37,7 @@ export function createInitSkill(opts?: {
 		clientKey: `skillGroup-${uuid()}`,
 		order: opts?.order ?? 1,
 		content: {
-			title: `skill group ${uuid()}`,
+			title: "",
 			skills: [
 				{
 					clientKey: `skill-${uuid()}`,

@@ -27,7 +27,10 @@ export function RadioRhf({ name, label, ...props }: FormRadioProps) {
 						checked={field.value === props.value}
 					/>
 					{label && (
-						<label htmlFor={name} className="text-xs cursor-pointer">
+						<label
+							htmlFor={name}
+							className={`text-xs ${props.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}`}
+						>
 							{label}
 						</label>
 					)}

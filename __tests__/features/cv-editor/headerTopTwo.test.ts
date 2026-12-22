@@ -79,6 +79,11 @@ describe("HeaderTopTwo", () => {
 		expect(html).toContain("z-10");
 	});
 
+	it("le nom démarre 32 px après le bord de la photo, quelle que soit la largeur de page", () => {
+		// la carte part du centre de la photo + 45 px : 75 (rayon) - 45 + 32 = 62 px
+		expect(HEADER_TOP_TWO_CARD_TEXT_START).toBe("62px");
+	});
+
 	it("sans photo : pas de photo, la carte reste", () => {
 		const html = render(false);
 		expect(html).not.toContain("PHOTO");
@@ -107,6 +112,12 @@ describe("seed Nairobi", () => {
 		expect(nairobi.structure.layout.decor?.[0]).toMatchObject({
 			shape: "rounded-panel",
 			zone: "sidebar",
+			color: "gray",
+			// `-100` vaut #f5f5f5 avec le thème PrimeReact : le panneau ne se voyait pas sur fond blanc
+			shade: "-200",
+			padTop: 24,
+			// le panneau suit la marge et la longueur de la sidebar
+			fitContent: true,
 		});
 	});
 });

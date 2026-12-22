@@ -1,17 +1,22 @@
-import type { SkillGroupItemContentInput } from "@/services/schemas/cvSave.schema";
-import { useFormContext } from "react-hook-form";
-import { FieldNameSkill } from "@/features/cv-editor/utils/fields/fieldNameSkill";
-import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherCacher";
-import { RadioRhf } from "@/components/input/radio/RadioRhf";
-import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { MdAdd } from "react-icons/md";
-import { Button } from "primereact/button";
 import type { ListItem } from "@utils/type";
-import type { GroupSkillCardProps } from "../../../register/skill/GroupSkillCardRegister";
-import { moduleField } from "@/features/cv-editor/utils/fields/moduleField";
-import { COL_CLASS, ITEM_OPTIONS } from "@/features/cv-editor/utils/utilsCv/cols";
+import { Button } from "primereact/button";
+import { useFormContext } from "react-hook-form";
+import { MdAdd } from "react-icons/md";
+import { RadioRhf } from "@/components/input/radio/RadioRhf";
+import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherCacher";
+import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useModuleColumnWidth } from "@/features/cv-editor/hooks/useModuleColumnWidth";
 import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
+import { FieldNameSkill } from "@/features/cv-editor/utils/fields/fieldNameSkill";
+import { moduleField } from "@/features/cv-editor/utils/fields/moduleField";
+import {
+	COL_CLASS,
+	clampSkillGroupColumns,
+	skillItemOptions,
+} from "@/features/cv-editor/utils/utilsCv/cols";
+import type { SkillGroupItemContentInput } from "@/services/schemas/cvSave.schema";
+import type { GroupSkillCardProps } from "../../../register/skill/GroupSkillCardRegister";
 
 interface SkillGroupDndProps {
 	watchSkills: ListItem<SkillGroupItemContentInput>[];
@@ -38,8 +43,9 @@ export const SkillGroupDnd = ({
 
 	const modules = watch("modules");
 	const path = moduleField(modules, "skill", "settings", "content");
-	const groupCols = (Number(watch(`${path}.groupColumns`) ?? 1) || 1) as 1 | 2 | 3;
-	const itemOptions = ITEM_OPTIONS[groupCols];
+	const width = useModuleColumnWidth("skill");
+	const groupCols = clampSkillGroupColumns(width, watch(`${path}.groupColumns`));
+	const itemOptions = skillItemOptions(width, groupCols);
 
 	const itemsMenu = (idx: number) => {
 		const watchDesignTag = watch(`datas.skillGroup.content.${idx}.content.settings.design`);
@@ -87,28 +93,30 @@ export const SkillGroupDnd = ({
 							</div>
 						),
 					},
-					...(itemOptions.length > 1
-						? [
-								{
-									template: (
-										<div className="flex flex-col py-1 px-4 gap-2">
-											<p>Colonnes dans le groupe</p>
-											<div className="grid grid-cols-3 gap-2">
-												{itemOptions.map((n) => (
-													<RadioRhf
-														key={n}
-														name={itemColumnsPath}
-														label={String(n)}
-														value={n}
-														checked={Number(watchItemCols) === n}
-													/>
-												))}
-											</div>
-										</div>
-									),
-								},
-							]
-						: []),
+					{
+						template: (
+							<div className="flex flex-col py-1 px-4 gap-2">
+								<p>Colonnes dans le groupe</p>
+								<div className="grid grid-cols-3 gap-2">
+									{([1, 2, 3] as const).map((n) => (
+										<RadioRhf
+											key={n}
+											name={itemColumnsPath}
+											label={String(n)}
+											value={n}
+											checked={Number(watchItemCols) === n}
+											disabled={!itemOptions.includes(n)}
+										/>
+									))}
+								</div>
+								{itemOptions.length < 3 && (
+									<small className="text-muted-color">
+										Choix grisés : trop larges pour cette mise en page.
+									</small>
+								)}
+							</div>
+						),
+					},
 				],
 			},
 		];

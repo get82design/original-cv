@@ -1,22 +1,22 @@
+import type { ListItem } from "@utils/type";
+import { Menu } from "primereact/menu";
+import { type JSX, useRef } from "react";
+import { useFormContext } from "react-hook-form";
+import { InputTextCv } from "@/components/input-writer/input-text-cv/InputTextCv";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { ToolbarOptionsButton } from "@/features/cv-editor/component/template/components/common-compo/section/ToolbarOptionsButton";
+import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
 import { FieldNameLayoutGeneral } from "@/features/cv-editor/utils/fields/fieldNameLayoutGeneral";
 import { FieldNameSkill } from "@/features/cv-editor/utils/fields/fieldNameSkill";
 import { dataFieldContent } from "@/features/cv-editor/utils/fields/moduleField";
 import type { SkillGroupItemContentInput } from "@/services/schemas/cvSave.schema";
-import type { ListItem } from "@utils/type";
-import { Menu } from "primereact/menu";
-import { useRef, type JSX } from "react";
-import { useFormContext } from "react-hook-form";
-import { SkillCardRegister } from "../../../register/skill/SkillCardRegister";
-import { CardSkillOne } from "./CardSkillOne";
-import { SectionItemShell } from "../../common-compo/section/SectionItemShell";
-import { CommonListLigne } from "../../common-compo/list/CommonListLigne";
-import { InputTextCv } from "@/components/input-writer/input-text-cv/InputTextCv";
-import { SkillDnd } from "./SkillDnd";
-import { CommonPointList } from "../../common-compo/list/CommonPointList";
 import type { TemplateLayout } from "@/services/schemas/cvTemplate.schema";
-import { ToolbarOptionsButton } from "@/features/cv-editor/component/template/components/common-compo/section/ToolbarOptionsButton";
-import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
+import { SkillCardRegister } from "../../../register/skill/SkillCardRegister";
+import { CommonListLigne } from "../../common-compo/list/CommonListLigne";
+import { CommonPointList } from "../../common-compo/list/CommonPointList";
+import { SectionItemShell } from "../../common-compo/section/SectionItemShell";
+import { CardSkillOne } from "./CardSkillOne";
+import { SkillDnd } from "./SkillDnd";
 
 export type CardGroupSkillOneProps = {
 	index: number;
@@ -114,7 +114,7 @@ export const CardGroupSkillOne = ({
 				item={item}
 				titleGroupCompo={
 					<InputTextCv
-						placeholder="Nom du group de skill"
+						placeholder="Nom du groupe de skills"
 						onClick={() => {
 							setSelectModifInput(`${pathContent}.settings.groupTitle`);
 							setSelectInputForm(`${pathContent}.settings.withGroupTitle`);

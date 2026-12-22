@@ -1,12 +1,17 @@
+import { DndContext } from "@dnd-kit/core";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { ColumnDropZone } from "@/features/cv-editor/component/kit-dnd/shared/ColumnDropZone";
 import { CvDecorLayer } from "@/features/cv-editor/component/kit-dnd/shared/decor/CvDecorLayer";
+import { SVG_SHAPE_CATALOG } from "@/features/cv-editor/component/kit-dnd/shared/decor/svgShapeCatalog";
 import { SIDEBAR_FOOTER_HEIGHT_PX } from "@/features/cv-editor/component/kit-dnd/shared/SidebarFooterShape";
 import {
 	cornerTrianglePoints,
 	decorColorVar,
 	decorOccupiesBottom,
+	decorPadTopPx,
+	decorPadTopReserve,
 	decorReservePx,
 	decorSizeCss,
 	decorSizePx,
@@ -116,6 +121,116 @@ describe("decorReservePx", () => {
 
 	it("aucun décor : 0", () => {
 		expect(decorReservePx([], "sidebar")).toBe(0);
+	});
+});
+
+describe("decorPadTopPx", () => {
+	it("prend le plus grand padTop, 0 sans décor ni padTop", () => {
+		expect(decorPadTopPx([item({ padTop: 12 }), item({ padTop: 24 }), item({})])).toBe(24);
+		expect(decorPadTopPx([item({})])).toBe(0);
+		expect(decorPadTopPx([])).toBe(0);
+	});
+});
+
+describe("decorPadTopReserve", () => {
+	it("décor de première page : tout va sur la première page, rien sur les autres", () => {
+		const decor = [item({ zone: "sidebar", pages: "first", padTop: 24 })];
+		expect(decorPadTopReserve(decor, "sidebar")).toEqual({ everyPage: 0, firstPageExtra: 24 });
+		expect(decorPadTopReserve(decor, "main")).toEqual({ everyPage: 0, firstPageExtra: 0 });
+	});
+
+	it("décor all / last : réservé sur chaque page, sans double compte en première page", () => {
+		const all = [item({ zone: "main", pages: "all", padTop: 16 })];
+		expect(decorPadTopReserve(all, "main")).toEqual({ everyPage: 16, firstPageExtra: 0 });
+		const last = [item({ zone: "main", pages: "last", padTop: 16 })];
+		expect(decorPadTopReserve(last, "main")).toEqual({ everyPage: 16, firstPageExtra: 0 });
+	});
+
+	it("première page plus haute que les autres : seul l'écart s'ajoute au header", () => {
+		const decor = [
+			item({ zone: "sidebar", pages: "all", padTop: 10 }),
+			item({ zone: "sidebar", pages: "first", padTop: 30 }),
+		];
+		expect(decorPadTopReserve(decor, "sidebar")).toEqual({ everyPage: 10, firstPageExtra: 20 });
+	});
+});
+
+describe("ColumnDropZone — padTop", () => {
+	const render = (decor: ReturnType<typeof item>[]) =>
+		renderToStaticMarkup(
+			createElement(
+				DndContext,
+				null,
+				// biome-ignore lint/correctness/noChildrenProp: `children` est requis par le type des props
+				createElement(ColumnDropZone, { column: 0, decor, children: "contenu" }),
+			),
+		);
+
+	it("pose un espace de la hauteur demandée avant le contenu", () => {
+		const html = render([item({ kind: "svgShape", shape: "rounded-panel", padTop: 24 })]);
+		expect(html).toMatch(/<div aria-hidden="true" style="height:24px"><\/div>contenu/);
+	});
+
+	it("fitContent : la forme est rendue dans une couche autour du contenu, à toute la largeur de la colonne", () => {
+		const html = render([
+			item({
+				kind: "svgShape",
+				shape: "rounded-panel",
+				zone: "sidebar",
+				padTop: 24,
+				fitContent: true,
+			}),
+		]);
+		expect(html).toContain('<div class="relative">');
+		expect(html).toContain("bottom:-24px");
+		expect(html).toContain("left:calc(-1 * var(--page-pad))");
+		// couche puis espace puis contenu, dans le même conteneur
+		expect(html.indexOf("data-cv-decor")).toBeLessThan(html.indexOf("contenu"));
+	});
+
+	it("sans padTop : aucun espace ajouté", () => {
+		expect(render([item({})])).not.toContain('<div aria-hidden="true" style="height:');
+		expect(render([])).not.toContain('<div aria-hidden="true" style="height:');
+	});
+});
+
+describe("CvDecorLayer — forme ajustée (fitContent)", () => {
+	const renderShape = (partial: Record<string, unknown>) =>
+		renderToStaticMarkup(
+			createElement(CvDecorLayer, {
+				decor: [
+					item({
+						kind: "svgShape",
+						shape: "rounded-panel",
+						zone: "sidebar",
+						fitContent: true,
+						...partial,
+					}),
+				],
+				primaryColor: "orange-500",
+			}),
+		);
+
+	it("découpe la forme en trois tranches : chapeau haut, bande étirée, chapeau bas", () => {
+		const html = renderShape({});
+		expect(html).toContain('viewBox="0 0 338 80"');
+		expect(html).toContain('viewBox="0 80 338 540"');
+		expect(html).toContain('viewBox="0 620 338 80"');
+		// les chapeaux gardent leurs proportions, seule la bande du milieu s'étire
+		expect(html).toContain("aspect-ratio:338 / 80");
+		expect(html.match(/flex-1/g)).toHaveLength(1);
+	});
+
+	it("ancrée à droite : symétrie horizontale", () => {
+		expect(renderShape({ anchor: "top-right" })).toContain("transform:scale(-1, 1)");
+	});
+
+	it("forme sans bande étirable : rien n'est rendu", () => {
+		expect(renderShape({ shape: "wave-duo" })).not.toContain("<svg");
+	});
+
+	it("le panneau rounded-panel est étirable entre ses deux arrondis", () => {
+		expect(SVG_SHAPE_CATALOG["rounded-panel"].stretchY).toEqual({ from: 80, to: 620 });
 	});
 });
 

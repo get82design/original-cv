@@ -271,7 +271,7 @@ function GalleryCard({
 	onSelectionLimit: () => void;
 }) {
 	return (
-		<div className="group relative w-full min-w-0 aspect-940/1300 overflow-hidden rounded-lg">
+		<div className="group relative w-full min-w-0 aspect-940/1300 overflow-hidden rounded-lg shadow-lg shadow-black/15 ring-1 ring-black/5">
 			<button
 				type="button"
 				aria-label={
@@ -883,7 +883,10 @@ export default function ModelList() {
 							onClick={() => applyAccessFilter(chipAccessFilter === opt.value ? "all" : opt.value)}
 						/>
 					))}
-					<span className="mx-1 hidden sm:block h-5 w-px bg-gray-300 dark:bg-gray-600" aria-hidden />
+					<span
+						className="mx-1 hidden sm:block h-5 w-px bg-gray-300 dark:bg-gray-600"
+						aria-hidden
+					/>
 					{chipSelectionMode ? (
 						<>
 							<Button
@@ -905,11 +908,17 @@ export default function ModelList() {
 								}
 								outlined
 								disabled={selectedCount === 0}
-									className="hidden sm:inline-flex"
+								className="hidden sm:inline-flex"
 								onClick={applySelection}
 							/>
 							{selectedCount > 0 && (
-								<Button size="small" text className="hidden sm:inline-flex" label="Tout décocher" onClick={clearSelection} />
+								<Button
+									size="small"
+									text
+									className="hidden sm:inline-flex"
+									label="Tout décocher"
+									onClick={clearSelection}
+								/>
 							)}
 						</>
 					)}

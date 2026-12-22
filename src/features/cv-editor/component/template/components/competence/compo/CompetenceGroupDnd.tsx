@@ -1,14 +1,16 @@
-import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherCacher";
-import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
-import { FieldNameCompetence } from "@/features/cv-editor/utils/fields/fieldNameCompetence";
-import type { CompetenceGroupItemContentInput } from "@/services/schemas/cvSave.schema";
 import { horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import type { ListItem } from "@utils/type";
 import { Button } from "primereact/button";
 import { useFormContext } from "react-hook-form";
 import { MdAdd } from "react-icons/md";
-import type { GroupCompetenceCardProps } from "../../../register/competence/GroupCompetenceCardRegister";
+import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherCacher";
+import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useModuleColumnWidth } from "@/features/cv-editor/hooks/useModuleColumnWidth";
 import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
+import { FieldNameCompetence } from "@/features/cv-editor/utils/fields/fieldNameCompetence";
+import { COL_CLASS, competenceGroupColumns } from "@/features/cv-editor/utils/utilsCv/cols";
+import type { CompetenceGroupItemContentInput } from "@/services/schemas/cvSave.schema";
+import type { GroupCompetenceCardProps } from "../../../register/competence/GroupCompetenceCardRegister";
 
 interface CompetenceGroupDndProps {
 	watchCompetences: ListItem<CompetenceGroupItemContentInput>[];
@@ -30,6 +32,7 @@ export const CompetenceGroupDnd = ({
 }: CompetenceGroupDndProps) => {
 	const { sectionSelected, setSectionSelected } = useCreateCvContext();
 	const { setValue } = useFormContext();
+	const groupCols = competenceGroupColumns(useModuleColumnWidth("competence"));
 
 	const itemsMenu = (idx: number) => {
 		return [
@@ -58,7 +61,7 @@ export const CompetenceGroupDnd = ({
 			items={watchCompetences.map((s) => s.clientKey)}
 			strategy={horizontalListSortingStrategy}
 		>
-			<div className="competences-grid grid grid-cols-2 gap-2">
+			<div className={`competences-grid grid ${COL_CLASS[groupCols]} gap-2`}>
 				{watchCompetences.map((competence, index) => (
 					// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
 					// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item

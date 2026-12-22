@@ -56,6 +56,7 @@ import { DialogCvOnboarding } from "./component/dialog/DialogCvOnboarding";
 import { DialogCvTips } from "./component/dialog/DialogCvTips";
 import { DialogDataFromProfile } from "./component/dialog/dataFromProfile/DialogDataFromProfile";
 import { useCvFormHistory } from "./component/form/CvFormHistoryContext";
+import { SectionColumnsSync } from "./component/form/SectionColumnsSync";
 import { OneColumnModel } from "./component/kit-dnd/one-column-model/OneColumnModel";
 import { PageLayoutRegister } from "./component/kit-dnd/register/PageLayoutRegister";
 import { applyCvRewriteToForm } from "./utils/applyCvRewriteToForm";
@@ -1275,6 +1276,7 @@ export const CvEditor = () => {
 									}}
 									className="cv-root ml-0 lg:ml-4 xl:ml-0 flex flex-col gap-4 [overflow-anchor:none]"
 								>
+									<SectionColumnsSync />
 									<PageLayout deleteSection={deleteSection} />
 								</div>
 							</CvMobileScaler>

@@ -13,8 +13,16 @@ export const HEADER_TOP_TWO_GAP = 24;
 export const HEADER_TOP_TWO_CARD_REACH = -45;
 /** La carte remonte sous la photo : (largeur de la sidebar / 2) + écart + REACH. */
 export const HEADER_TOP_TWO_CARD_PULL = `calc(-1 * ((37.5% - 15px) / 2 + ${HEADER_TOP_TWO_GAP}px + (${HEADER_TOP_TWO_CARD_REACH}px)))`;
-/** Le texte démarre là où commence la grande colonne (après la zone photo), plus un retrait de 32 px. */
-export const HEADER_TOP_TWO_CARD_TEXT_START = `calc((37.5% - 15px) / 2 + ${HEADER_TOP_TWO_GAP}px + (${HEADER_TOP_TWO_CARD_REACH}px) + 32px)`;
+/** Espace (px) entre le bord droit de la photo et le début du nom / de l'intitulé. */
+export const HEADER_TOP_TWO_TEXT_AFTER_PHOTO = 32;
+/**
+ * Le nom et l'intitulé démarrent juste après la photo (et non au début de la grande colonne) : la carte
+ * commence au centre de la photo moins REACH, d'où rayon + REACH + écart. Les coordonnées, poussées à
+ * droite de la carte, ne bougent pas.
+ */
+export const HEADER_TOP_TWO_CARD_TEXT_START = `${
+	HEADER_TOP_TWO_PHOTO_SIZE / 2 + HEADER_TOP_TWO_CARD_REACH + HEADER_TOP_TWO_TEXT_AFTER_PHOTO
+}px`;
 /** Nuance de la carte : plus claire que la couleur du CV pour que le texte noir reste lisible. */
 export const HEADER_TOP_TWO_CARD_SHADE = "-300";
 

@@ -66,6 +66,7 @@ Mesure & shell :
 - 1 colonne : `kit-dnd/one-column-model/OneColumnModel`
 - 2 colonnes étroit/large : `TwoColumnSideBar` — colonnes `0` sidebar / `1` main (**3/8 + 5/8**)
 - 2 colonnes égales : `TwoColumnCenter` — mêmes colonnes `0` / `1` (**4/8 + 4/8**, 50 % / 50 %)
+- Colonnes internes (skill, tag, compétence) : limitées par la largeur de la colonne de page (`utils/utilsCv/cols.ts`), valeurs enregistrées corrigées par `SectionColumnsSync`
 - Placement header (`layout.headerPlacement`) : `top` | `sidebar` | `split` — détail et effets : [`cv-layout-config.md`](./cv-layout-config.md)
 - `headerPlacement` est **figé par le template** (seed `defineTemplate`) : pas d’input utilisateur
 - Choix layout : `kit-dnd/register/PageLayoutRegister`

@@ -11,7 +11,7 @@ export const NavBar = () => {
 	const refPanelDashboard = useRef<HTMLDivElement>(null);
 	const breakpoint = useMediaQuery("(min-width: 1024px)");
 	return (
-		<div className={"navbar h-screen lg:w-16 xl:w-20 py-4 fixed bg-white dark:bg-black z-30"}>
+		<div className={"navbar h-screen w-16 xl:w-20 py-4 fixed bg-white dark:bg-black z-30"}>
 			<nav
 				className="flex flex-col items-center justify-between h-full"
 				onMouseEnter={() => setVisible(true)}

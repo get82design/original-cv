@@ -1,7 +1,7 @@
-import type { TagGroupItemContentInput } from "@/services/schemas/cvSave.schema";
-import type { TagContentSettings } from "@/services/schemas/cvTemplate.schema";
 import type { ListItem } from "@utils/type";
 import { v4 as uuid } from "uuid";
+import type { TagGroupItemContentInput } from "@/services/schemas/cvSave.schema";
+import type { TagContentSettings } from "@/services/schemas/cvTemplate.schema";
 
 const defaultSettings: TagContentSettings = {
 	groupTitle: {
@@ -35,7 +35,7 @@ export function createInitTag(opts?: {
 		clientKey: `tagGroup-${uuid()}`,
 		order: opts?.order ?? 1,
 		content: {
-			title: `tag group ${uuid()}`,
+			title: "",
 			tags: [
 				{
 					clientKey: `tag-${uuid()}`,

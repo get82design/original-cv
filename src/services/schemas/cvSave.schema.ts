@@ -1,36 +1,36 @@
 // src/services/schemas/cvSave.schema.ts
 import { z } from "zod";
-import { createExperienceSchema, createMissionExperienceSchema } from "./experience.schema";
+import { createAchievementSchema } from "./achievement.schema";
+import { createCertificationSchema } from "./certification.schema";
+import { competenceInCvFormSchema } from "./competence.schema";
+import { createCompetenceGroupSchema } from "./competenceGroup.schema";
 import { createCvHeaderSchema } from "./cvHeader.schema";
 import { createCvModuleSchema } from "./cvModule.schema";
-import { createDescriptionSchema } from "./description.schema";
-import { createMissionProjectSchema, createProjectSchema } from "./project.schema";
-import { createMissionVolunteeringSchema, createVolunteeringSchema } from "./volunteering.schema";
-import { createFormationSchema } from "./formation.schema";
-import { createCertificationSchema } from "./certification.schema";
-import { createPrizeSchema } from "./prize.schema";
-import { createExpertiseSchema } from "./expertise.schema";
-import { createPhilosophySchema } from "./philosophy.schema";
-import { createSocialMediaSchema } from "./socialMedia.schema";
-import { createPassionInputSchema } from "./passion.schema";
-import { createLanguageSchema } from "./language.schema";
-import { createPublicationSchema } from "./publication.schema";
-import { createStrengthSchema } from "./strength.schema";
-import { createStatSchema } from "./stat.schema";
-import { createAchievementSchema } from "./achievement.schema";
-import { createEducationSchema } from "./education.schema";
-import { createSkillGroupSchema } from "./skillGroup.schema";
-import { skillInCvFormSchema } from "./skill.schema";
-import { createCompetenceGroupSchema } from "./competenceGroup.schema";
-import { competenceInCvFormSchema } from "./competence.schema";
 import {
 	baseSettingsSchema,
 	philosophyContentSchema,
 	templateDefaultStylesSchema,
 	templateLayoutSchema,
 } from "./cvTemplate.schema";
+import { createDescriptionSchema } from "./description.schema";
+import { createEducationSchema } from "./education.schema";
+import { createExperienceSchema, createMissionExperienceSchema } from "./experience.schema";
+import { createExpertiseSchema } from "./expertise.schema";
+import { createFormationSchema } from "./formation.schema";
+import { createLanguageSchema } from "./language.schema";
+import { createPassionInputSchema } from "./passion.schema";
+import { createPhilosophySchema } from "./philosophy.schema";
+import { createPrizeSchema } from "./prize.schema";
+import { createMissionProjectSchema, createProjectSchema } from "./project.schema";
+import { createPublicationSchema } from "./publication.schema";
+import { skillInCvFormSchema } from "./skill.schema";
+import { createSkillGroupSchema } from "./skillGroup.schema";
+import { createSocialMediaSchema } from "./socialMedia.schema";
+import { createStatSchema } from "./stat.schema";
+import { createStrengthSchema } from "./strength.schema";
 import { tagInCvFormSchema } from "./tag.schema";
 import { createTagGroupSchema } from "./tagGroup.schema";
+import { createMissionVolunteeringSchema, createVolunteeringSchema } from "./volunteering.schema";
 
 /** Id local front (ex: "experience-1") */
 const clientKeySchema = z.string().min(1);
@@ -297,6 +297,8 @@ const skillInGroupSchema = listItemSchema(skillInCvFormSchema);
 const skillGroupItemContentSchema = createSkillGroupSchema
 	.omit({ order: true, skills: true })
 	.extend({
+		// titre de groupe facultatif (colonne nullable en base)
+		title: z.string(),
 		skills: z.array(skillInGroupSchema).default([]),
 	});
 
@@ -315,6 +317,8 @@ const competenceInGroupSchema = listItemSchema(competenceInCvFormSchema);
 const competenceGroupItemContentSchema = createCompetenceGroupSchema
 	.omit({ order: true, competences: true })
 	.extend({
+		// titre de groupe facultatif (colonne nullable en base)
+		title: z.string(),
 		competences: z.array(competenceInGroupSchema).default([]),
 	});
 
@@ -331,6 +335,8 @@ const competenceGroupSectionSchema = z.object({
 const tagInGroupSchema = listItemSchema(tagInCvFormSchema);
 
 const tagGroupItemContentSchema = createTagGroupSchema.omit({ order: true, tags: true }).extend({
+	// titre de groupe facultatif (colonne nullable en base)
+	title: z.string(),
 	tags: z.array(tagInGroupSchema).default([]),
 });
 
