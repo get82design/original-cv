@@ -1,23 +1,23 @@
+import type { ListItem } from "@utils/type";
+import { Menu } from "primereact/menu";
+import { type JSX, useCallback, useRef } from "react";
+import { useFormContext } from "react-hook-form";
+import { PeriodeCv } from "@/components/input-writer/calendar/periode-cv";
+import { InputTextCv } from "@/components/input-writer/input-text-cv/InputTextCv";
+import { TextareaCv } from "@/components/input-writer/input-textarea-cv/InputTextareaCv";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { ToolbarOptionsButton } from "@/features/cv-editor/component/template/components/common-compo/section/ToolbarOptionsButton";
+import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
 import { FieldNameExperience } from "@/features/cv-editor/utils/fields/fieldNameExperience";
 import { FieldNameLayoutGeneral } from "@/features/cv-editor/utils/fields/fieldNameLayoutGeneral";
 import { dataFieldContent } from "@/features/cv-editor/utils/fields/moduleField";
 import type { ExperienceItemContentInput } from "@/services/schemas/cvSave.schema";
-import type { ListItem } from "@utils/type";
-import { Menu } from "primereact/menu";
-import { useCallback, useRef, type JSX } from "react";
-import { useFormContext } from "react-hook-form";
-import { ElementList } from "../../input-cv/section/ElementList";
-import { SectionItemShell } from "../../common-compo/section/SectionItemShell";
-import { CommonListLigne } from "../../common-compo/list/CommonListLigne";
-import { TextareaCv } from "@/components/input-writer/input-textarea-cv/InputTextareaCv";
-import { InputTextCv } from "@/components/input-writer/input-text-cv/InputTextCv";
-import { PeriodeCv } from "@/components/input-writer/calendar/periode-cv";
-import { ListInSection } from "../../input-cv/section/ListInSection";
 import type { TemplateLayout } from "@/services/schemas/cvTemplate.schema";
+import { CommonListLigne } from "../../common-compo/list/CommonListLigne";
 import { CommonPointList } from "../../common-compo/list/CommonPointList";
-import { ToolbarOptionsButton } from "@/features/cv-editor/component/template/components/common-compo/section/ToolbarOptionsButton";
-import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
+import { SectionItemShell } from "../../common-compo/section/SectionItemShell";
+import { ElementList } from "../../input-cv/section/ElementList";
+import { ListInSection } from "../../input-cv/section/ListInSection";
 
 export interface CardExperienceOneProps {
 	index: number;
@@ -155,7 +155,9 @@ export const CardExperienceOne = ({
 					/>
 				}
 				companyCompo={
-					<InputTextCv
+					<TextareaCv
+						singleLine
+						textAlign="left"
 						placeholder="Entreprise"
 						onClick={() => {
 							setSelectModifInput(`${pathContent}.settings.company`);

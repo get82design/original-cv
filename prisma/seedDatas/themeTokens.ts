@@ -328,9 +328,15 @@ export const singaporeTokens = defineTokens(
 	mergeTokenOverrides(headerSidebarOneTokenDefaults, denseBody),
 );
 
+/**
+ * Nom posé sur une sidebar sombre : dans la couleur du CV, il est illisible (contraste de 1,1 à 1,5).
+ * `black` suit le texte de la colonne (`useInputCvColor`) : blanc sur fond sombre, noir sans fond.
+ */
+const darkSidebarName: ThemeTokenOverrides = { headerTitle: { colorSelect: "black" } };
+
 /** Toronto — HeaderSidebarOne + corps dense. */
 export const torontoTokens = defineTokens(
-	mergeTokenOverrides(headerSidebarOneTokenDefaults, denseBody),
+	mergeTokenOverrides(headerSidebarOneTokenDefaults, denseBody, darkSidebarName),
 );
 
 /** Berlin — HeaderSplitOne + corps dense. */
@@ -394,7 +400,7 @@ export const genoaTokens = defineTokens(
 
 /** Naples — HeaderSidebarOne Center, sidebar sombre type Hamburg. */
 export const naplesTokens = defineTokens(
-	mergeTokenOverrides(headerSidebarOneTokenDefaults, denseBody),
+	mergeTokenOverrides(headerSidebarOneTokenDefaults, denseBody, darkSidebarName),
 );
 
 /** Lyon — HeaderSplitOne Center, sans sidebarTheme. */
@@ -447,7 +453,7 @@ export const copenhagenTokens = defineTokens(
 
 /** Glasgow — HeaderSidebarTwo, sidebar sombre type Hamburg. */
 export const glasgowTokens = defineTokens(
-	mergeTokenOverrides(headerSidebarTwoTokenDefaults, denseBody),
+	mergeTokenOverrides(headerSidebarTwoTokenDefaults, denseBody, darkSidebarName),
 );
 
 /** Bruges — HeaderSidebarTwo Center, sidebar claire. */
@@ -462,7 +468,7 @@ export const portoTokens = defineTokens(
 
 /** Bilbao — HeaderSidebarTwo Center, sidebar sombre type Hamburg. */
 export const bilbaoTokens = defineTokens(
-	mergeTokenOverrides(headerSidebarTwoTokenDefaults, denseBody),
+	mergeTokenOverrides(headerSidebarTwoTokenDefaults, denseBody, darkSidebarName),
 );
 
 /** Seville — HeaderSidebarThree (bandeau couleur en sidebar) + corps dense. */

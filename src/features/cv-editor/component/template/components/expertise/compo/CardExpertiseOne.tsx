@@ -1,14 +1,14 @@
+import type { ListItem } from "@utils/type";
+import type { JSX } from "react";
+import { useFormContext } from "react-hook-form";
+import { TextareaCv } from "@/components/input-writer/input-textarea-cv/InputTextareaCv";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
 import { FieldNameExpertise } from "@/features/cv-editor/utils/fields/fieldNameExpertise";
 import { moduleField } from "@/features/cv-editor/utils/fields/moduleField";
 import type { ExpertiseItemContentInput } from "@/services/schemas/cvSave.schema";
-import type { ListItem } from "@utils/type";
-import { useFormContext } from "react-hook-form";
 import { SectionItemShell } from "../../common-compo/section/SectionItemShell";
-import { InputTextCv } from "@/components/input-writer/input-text-cv/InputTextCv";
 import { RatingCvInput } from "../../input-cv/rating-cv/RatingCvInput";
-import type { JSX } from "react";
-import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
 
 export interface CardExpertiseOneProps {
 	index: number;
@@ -64,13 +64,14 @@ export const CardExpertiseOne = ({
 		>
 			<ContentExpertiseContainer
 				expertiseCompo={
-					<InputTextCv
+					<TextareaCv
+						singleLine
+						textAlign="left"
 						placeholder="Expertise"
 						onClick={() => {
 							setSelectModifInput(`${pathContent}.settings.title`);
 							setSelectInputForm("");
 						}}
-						forceWidthFull
 						name={`${pathContent}.title`}
 						textColor={watchModelTitle?.colorSelect}
 						dataInput={{

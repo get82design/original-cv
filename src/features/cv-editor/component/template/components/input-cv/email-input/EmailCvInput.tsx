@@ -1,6 +1,7 @@
 import { useFormContext } from "react-hook-form";
 import { MdOutlineEmail } from "react-icons/md";
 import { InputTextCv } from "@/components/input-writer/input-text-cv/InputTextCv";
+import { TextareaCv } from "@/components/input-writer/input-textarea-cv/InputTextareaCv";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
 import { useCvPrintChrome } from "@/features/cv-editor/print/CvPrintChromeContext";
 import { isPrintEmpty } from "@/features/cv-editor/print/isPrintEmpty";
@@ -39,24 +40,43 @@ export const EmailInput = ({
 
 	return (
 		<div
-			className={`${inline ? "w-auto shrink-0" : "w-full"} flex ${GetAlignementHeader(textAlign)} gap-2 items-center`}
+			className={`${inline ? "w-auto shrink-0" : "w-full"} flex ${GetAlignementHeader(textAlign)} gap-2 items-center [&>svg]:shrink-0`}
 		>
 			{!iconAfter && icon}
-			<InputTextCv
-				placeholder="email"
-				name={FieldNameHeader.email}
-				onClick={() => {
-					setSelectModifInput(FieldNameHeader.settingsContent);
-					setSelectInputForm("");
-				}}
-				textColor={watchModelHeaderContent?.colorSelect}
-				textAlign={textAlign}
-				dataInput={{
-					changeSize: "1px",
-					model: watchModelHeaderContent,
-				}}
-				forceWidthFull={!inline}
-			/>
+			{inline ? (
+				<InputTextCv
+					placeholder="email"
+					name={FieldNameHeader.email}
+					onClick={() => {
+						setSelectModifInput(FieldNameHeader.settingsContent);
+						setSelectInputForm("");
+					}}
+					textColor={watchModelHeaderContent?.colorSelect}
+					textAlign={textAlign}
+					dataInput={{
+						changeSize: "1px",
+						model: watchModelHeaderContent,
+					}}
+				/>
+			) : (
+				// Un e-mail ou une ville longue passe à la ligne au lieu d’être coupé
+				<TextareaCv
+					singleLine
+					fitContent="text"
+					placeholder="email"
+					name={FieldNameHeader.email}
+					onClick={() => {
+						setSelectModifInput(FieldNameHeader.settingsContent);
+						setSelectInputForm("");
+					}}
+					textColor={watchModelHeaderContent?.colorSelect}
+					textAlign={textAlign}
+					dataInput={{
+						changeSize: "1px",
+						model: watchModelHeaderContent,
+					}}
+				/>
+			)}
 			{iconAfter && icon}
 		</div>
 	);

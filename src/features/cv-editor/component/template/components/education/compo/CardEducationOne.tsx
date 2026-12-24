@@ -1,20 +1,20 @@
+import type { ListItem } from "@utils/type";
+import { Menu } from "primereact/menu";
+import { type JSX, useRef } from "react";
+import { useFormContext } from "react-hook-form";
+import { InputTextCv } from "@/components/input-writer/input-text-cv/InputTextCv";
+import { TextareaCv } from "@/components/input-writer/input-textarea-cv/InputTextareaCv";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { ToolbarOptionsButton } from "@/features/cv-editor/component/template/components/common-compo/section/ToolbarOptionsButton";
+import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
 import { FieldNameEducation } from "@/features/cv-editor/utils/fields/fieldNameEducation";
 import { FieldNameLayoutGeneral } from "@/features/cv-editor/utils/fields/fieldNameLayoutGeneral";
 import { dataFieldContent } from "@/features/cv-editor/utils/fields/moduleField";
 import type { EducationItemContentInput } from "@/services/schemas/cvSave.schema";
-import type { ListItem } from "@utils/type";
-import { Menu } from "primereact/menu";
-import { useRef, type JSX } from "react";
-import { useFormContext } from "react-hook-form";
-import { SectionItemShell } from "../../common-compo/section/SectionItemShell";
-import { CommonListLigne } from "../../common-compo/list/CommonListLigne";
-import { TextareaCv } from "@/components/input-writer/input-textarea-cv/InputTextareaCv";
-import { InputTextCv } from "@/components/input-writer/input-text-cv/InputTextCv";
 import type { TemplateLayout } from "@/services/schemas/cvTemplate.schema";
+import { CommonListLigne } from "../../common-compo/list/CommonListLigne";
 import { CommonPointList } from "../../common-compo/list/CommonPointList";
-import { ToolbarOptionsButton } from "@/features/cv-editor/component/template/components/common-compo/section/ToolbarOptionsButton";
-import { commitCvFormHistory } from "@/features/cv-editor/utils/cvFormHistoryCommit";
+import { SectionItemShell } from "../../common-compo/section/SectionItemShell";
 
 export interface CardEducationOneProps {
 	index: number;
@@ -137,8 +137,11 @@ export const CardEducationOne = ({
 					/>
 				}
 				educationEtablissementCompo={
-					<InputTextCv
-						className="[&_input]:leading-[1.2]"
+					<TextareaCv
+						singleLine
+						fitContent="ch"
+						textAlign="left"
+						className="pt-1.5 [&_textarea]:p-0!"
 						placeholder="Etablissement"
 						onClick={() => {
 							setSelectModifInput(`${pathContent}.settings.etablissement`);
@@ -153,8 +156,11 @@ export const CardEducationOne = ({
 					/>
 				}
 				educationVilleCompo={
-					<InputTextCv
-						className="[&_input]:leading-[1.2]"
+					<TextareaCv
+						singleLine
+						fitContent="text"
+						textAlign="left"
+						className="[&_textarea]:p-0! shrink-0 max-w-1/2!"
 						placeholder="Ville"
 						onClick={() => {
 							setSelectModifInput(`${pathContent}.settings.ville`);

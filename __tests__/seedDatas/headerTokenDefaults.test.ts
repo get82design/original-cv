@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { seedTemplates } from "../../prisma/seedDatas/cv-template/index";
 import {
 	headerFourTokenDefaults,
 	headerOneTokenDefaults,
@@ -43,5 +44,20 @@ describe("headerTokenDefaults", () => {
 		expect(tokens.headerNom.textAlign).toBe("right");
 		expect(tokens.headerNom.sizeModel).toBe("28px");
 		expect(tokens.sectionTitle).toEqual(defaultTokens.sectionTitle);
+	});
+
+	it("un nom posé sur une sidebar sombre suit le texte de la colonne, pas la couleur du CV", () => {
+		const dark = seedTemplates.filter((t) => {
+			const { sidebarTheme, headerPlacement } = t.structure.layout;
+			return (
+				headerPlacement === "sidebar" &&
+				sidebarTheme?.fg === "white" &&
+				t.defaultStyles.components?.sectionHeader !== "HeaderSidebarThree"
+			);
+		});
+		expect(dark.map((t) => t.name).sort()).toEqual(["Bilbao", "Glasgow", "Naples", "Toronto"]);
+		for (const t of dark) {
+			expect(t.structure.header.settings.title.colorSelect, t.name).toBe("black");
+		}
 	});
 });

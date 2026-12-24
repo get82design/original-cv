@@ -9,6 +9,8 @@ import { isPrintEmpty } from "@/features/cv-editor/print/isPrintEmpty";
 import { useInputCvColor } from "@/features/cv-editor/utils/utilsCv/color";
 import { useChangeTextFormat } from "@/features/cv-editor/utils/utilsCv/font";
 import type { BaseTextSettings } from "@/services/schemas/cvTemplate.schema";
+import { cvInputTextWidth } from "../input-text-cv/cvInputTextWidth";
+import { toSingleLine } from "./toSingleLine";
 
 interface DataInputProps {
 	model: BaseTextSettings;
@@ -24,6 +26,17 @@ interface TextareaRhfProps extends InputTextareaProps {
 	textAlign: "left" | "right" | "center" | "justify" | undefined;
 	/** Autorise Entrée pour un vrai retour à la ligne (défaut : Shift+Entrée). */
 	allowNewline?: boolean;
+	/**
+	 * Champ d’une ligne (e-mail, entreprise…) : même hauteur qu’un InputTextCv, aucun saut de ligne
+	 * saisi, mais un texte trop long passe à la ligne au lieu d’être coupé.
+	 */
+	singleLine?: boolean;
+	/**
+	 * Largeur au contenu, dans la limite du parent (sinon toute la largeur) :
+	 * - `text` : largeur réelle du texte ;
+	 * - `ch` : largeur estimée au nombre de caractères, comme InputTextCv.
+	 */
+	fitContent?: "text" | "ch";
 }
 
 /** Event name to force a height recalc (e.g. after gallery scale is ready). */
@@ -49,6 +62,8 @@ export const TextareaCv = ({
 	textColor = "000000",
 	textAlign,
 	allowNewline = false,
+	singleLine = false,
+	fitContent,
 	onFocus,
 	onBlur,
 	...props
@@ -102,7 +117,10 @@ export const TextareaCv = ({
 	if (isPrint && isPrintEmpty(watchedValue)) return null;
 
 	return (
-		<span ref={wrapperRef} className={`w-full ${className}`}>
+		<span
+			ref={wrapperRef}
+			className={`${fitContent ? "max-w-full" : "w-full"} ${singleLine ? "block min-w-0 [&_textarea]:block" : ""} ${className}`}
+		>
 			{/* < md : le panneau est affiché sous le CV (CvMobileModifPanel) */}
 			{isMd && !isLg && (
 				<OverlayPanel style={{ minWidth: "450px" }} ref={op}>
@@ -117,13 +135,24 @@ export const TextareaCv = ({
 						<InputTextarea
 							{...field}
 							{...props}
+							onChange={
+								singleLine ? (e) => field.onChange(toSingleLine(e.target.value)) : field.onChange
+							}
 							id={name}
 							rows={1}
+							// Repli de largeur pour un navigateur sans `field-sizing` (ignoré par les autres)
+							cols={
+								fitContent === "text"
+									? Math.max(String(field.value ?? "").length, props.placeholder?.length ?? 0, 1) +
+										1
+									: undefined
+							}
 							placeholder={isPrint ? undefined : props.placeholder}
-							className={"w-full"}
+							className={fitContent ? "max-w-full" : "w-full"}
 							style={{
 								resize: "none",
-								padding: "0px",
+								// 1.2 + 2 × 0.15 = hauteur d’un InputTextCv (1.5), interligne serré si le texte passe à la ligne
+								padding: singleLine ? "0.15em 0" : "0px",
 								fontSize,
 								fontWeight,
 								lineHeight: 1.2,
@@ -134,9 +163,20 @@ export const TextareaCv = ({
 								color: `var(--${color})`,
 								fontFamily: "inherit",
 								overflow: "hidden",
+								...(singleLine ? { overflowWrap: "anywhere" } : {}),
+								...(fitContent === "text" ? { fieldSizing: "content" } : {}),
+								...(fitContent === "ch"
+									? {
+											width: cvInputTextWidth(
+												field.value,
+												isPrint ? undefined : props.placeholder,
+												false,
+											),
+										}
+									: {}),
 							}}
 							onKeyDown={(e) => {
-								if (!allowNewline && e.key === "Enter" && !e.shiftKey) {
+								if (e.key === "Enter" && (singleLine || (!allowNewline && !e.shiftKey))) {
 									if (e.preventDefault) e.preventDefault();
 									return false;
 								}
