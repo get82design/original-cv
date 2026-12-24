@@ -1,9 +1,4 @@
-import {
-	createIsomorphicCanvasFactory,
-	definePDFJSModule,
-	getDocumentProxy,
-	renderPageAsImage,
-} from "unpdf";
+import { definePDFJSModule, getDocumentProxy, renderPageAsImage } from "unpdf";
 import { ValidationError } from "../errors";
 
 export type PdfPageImage = {
@@ -21,7 +16,7 @@ export type PdfToImagesOptions = {
 	scale?: number;
 };
 
-let pdfjsReady: Promise<void> | null = null;
+let pdfjsReady = false;
 
 /**
  * pdfjs-dist ≥ 4 utilise Promise.withResolvers (Node 22+ / navigateurs récents).
@@ -41,15 +36,12 @@ function polyfillPromiseWithResolvers() {
 	};
 }
 
-async function ensurePdfjs() {
-	if (!pdfjsReady) {
-		polyfillPromiseWithResolvers();
-		// Legacy build : compatible Node (évite Uint8Array.toHex du build moderne)
-		pdfjsReady = definePDFJSModule(() => import("pdfjs-dist/legacy/build/pdf.mjs")).then(
-			() => undefined,
-		);
-	}
-	await pdfjsReady;
+function ensurePdfjs() {
+	if (pdfjsReady) return;
+	polyfillPromiseWithResolvers();
+	// Legacy build : compatible Node (évite Uint8Array.toHex du build moderne)
+	definePDFJSModule(() => import("pdfjs-dist/legacy/build/pdf.mjs"));
+	pdfjsReady = true;
 }
 
 /**
@@ -80,21 +72,20 @@ export async function pdfPagesToImages(
 		throw new ValidationError("PDF file is empty");
 	}
 
-	await ensurePdfjs();
+	ensurePdfjs();
 
 	const canvasImport = () => import("@napi-rs/canvas");
-	const CanvasFactory = await createIsomorphicCanvasFactory(canvasImport);
-	const pdf = await getDocumentProxy(bytes, { CanvasFactory });
+	const pdf = await getDocumentProxy(bytes);
 
 	const pageCount = Math.min(pdf.numPages, maxPages);
 	const pages: PdfPageImage[] = [];
 
 	for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
-		const dataUrl = (await renderPageAsImage(pdf, pageNumber, {
+		const dataUrl = await renderPageAsImage(pdf, pageNumber, {
 			canvasImport,
 			scale,
 			toDataURL: true,
-		})) as string;
+		});
 
 		const base64 = dataUrl.includes(",") ? dataUrl.slice(dataUrl.indexOf(",") + 1) : dataUrl;
 
