@@ -30,19 +30,19 @@ export type DemoPhotoSource = {
 };
 
 /**
- * Portraits générés avec l’application Gemini (Google), le 2026-10-25 (date indiquée par l’outil).
- * Justificatif : PDF datés des conditions de Google, capturés le 2026-10-26 (voir `proof`).
+ * Portraits générés avec Gemini (Google), reçus le 2026-12-23 ; ils remplacent ceux du 2026-10-25.
+ * Justificatifs : deux PDF des conditions de Google (voir `proof`).
  */
 const GEMINI = {
 	origin: "ia",
 	tool: "Gemini (Google), modèle d’image non précisé",
-	obtainedAt: "2026-10-25",
+	obtainedAt: "2026-12-23",
 	licence:
-		"Conditions d’utilisation de Google, version « à compter du 30 juillet 2026 » (consultées le 2026-10-26)",
+		"Conditions d’utilisation de Google, version « à compter du 30 juillet 2026 » (consultées le 2026-12-22)",
 	proof:
-		"Documents/OriginalCV-preuves/google-ia-generative/ (PDF + LISEZMOI.txt avec empreintes SHA-256)",
+		"Documents/OriginalCV-preuves/google-ia-generative/conditions-google-2026-12-23.pdf (PDF officiel de Google créé le 2026-07-16, fourni le 2026-12-23 ; SHA-256 : d7edf5669e61d3a3c59a3afa6d5c8fc62e1103aa07285082bc3aca49110d7755) + Documents/OriginalCV-preuves/google-ia-generative/conditions-google-page-2026-12-23.pdf (page https://policies.google.com/terms?hl=fr&gl=FR imprimée par Claude depuis le cloud, sans connexion au compte Google, le 2026-12-23 à 13:23 UTC ; SHA-256 : 0d9ba0b782152274137bc8cc6d2d49762a25feaf60c41e2a5e2044fabac7ed85)",
 	notes:
-		"Les conditions supplémentaires de l’IA générative (9 août 2023) ne s’appliquent plus depuis le 22 mai 2024 ; le Règlement sur les utilisations interdites de l’IA générative (17 décembre 2024) reste cité. Interdit : faire croire qu’un contenu d’IA générative a été créé par un humain, ou s’en servir pour entraîner un modèle. Aucune clause explicite trouvée sur la propriété / l’usage commercial des images générées : à faire confirmer avant la prod. Compte Google professionnel payé par l’entreprise (Workspace probable) : les conditions applicables peuvent être celles de l’accord Workspace de l’entreprise, pas les conditions grand public capturées ici. À confirmer (droits sur les sorties, usage pour un projet personnel) ou à régénérer avec un compte personnel.",
+		"Images générées avec un compte Google personnel (confirmé le 2026-12-23). Les conditions indiquent que Google ne revendique pas la propriété des contenus originaux générés ; cela ne garantit ni droit d’auteur ni exclusivité, à faire confirmer par un juriste avant la prod. Interdit : faire croire qu’un contenu d’IA générative a été créé par un humain, ou s’en servir pour entraîner un modèle. Les fichiers d’origine (1024×1024) contiennent la signature C2PA de Google (« Created by Google Generative AI ») : les conserver, car elle est perdue dans les versions 512×512.",
 } as const;
 
 export const DEMO_PHOTO_SOURCES: readonly DemoPhotoSource[] = [
