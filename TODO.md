@@ -253,6 +253,11 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 ### IA (optionnel V3)
 
 - [x] Persistance BDD des sorties IA (`AiResult`) : review / lettre / rewrite / matchs, par CV, plafond 50, export + purge RGPD
+- [x] **Import de CV en PDF cassé dans les tests** (constaté et corrigé le 2026-12-23) : 4 tests en échec (`cvImportService.test.ts` ×3, `pdfToImages.test.ts` ×1), message `this.canvasFactory.getNoAlphaContext is not a function`
+	- cause : `pdfjs-dist` 6.5.438 incompatible avec `unpdf` 1.9.1
+	- corrigé : `unpdf` 3.1.0 + `pdfjs-dist` 6.5.438 (`@napi-rs/canvas` 1.2.1 inchangé), `pdfToImages.ts` adapté ; les tests PDF passent et un CV fictif est bien converti en image
+- [ ] Essayer l’import d’un CV en PDF de bout en bout dans l’appli (appelle Gemini) : pas encore fait depuis la mise à jour du 2026-12-23
+- [ ] Test instable « update lastIaReset date » (`UserService.test.ts`) : écart de 2 ms, probablement entre l’horloge de la base et celle de Node (constaté le 2026-12-23)
 
 ### RGPD (V3)
 
@@ -288,12 +293,18 @@ Rien ne sort de cette version. Les `(?)` se tranchent au moment de la ligne, pas
 	- [x] Vignettes : `npm run thumbnails` (dev server lancé, Chrome via `playwright-core`, attend `data-pdf-ready`) — 61 PNG de 600 px ; à relancer après chaque changement de template, de profil ou de photo (`-- --only=nom`)
 	- [x] Coordonnées fictives : `@example.com` + plage `06 39 98 xx xx` `(?)` vérifier la plage sur le site de l’Arcep
 	- [x] Mention « photos générées par IA » sous la galerie `/modeles` + clause photo dans CGU et privacy (brouillons à faire relire)
-	- [ ] **Regénérer les 5 portraits avec mon compte Gmail perso** (pas le compte pro payé par l’entreprise : conditions Workspace / droits de l’employeur incertains)
-		- remplacer les 5 fichiers de `public/assets/demo-profiles/` (mêmes noms, 512×512)
-		- mettre à jour `photoSources.ts` : date, modèle d’image, type de compte « personnel »
-		- refaire la capture datée des conditions Google (dossier `Documents/OriginalCV-preuves/`), relancer `npm run demo-photos:check`, puis `npm run thumbnails`
-	- [ ] Droits des portraits IA : faire confirmer (juriste) la propriété et l’usage commercial des images générées — aucune clause explicite trouvée dans les conditions de Google (voir checklist légale)
-	- [ ] Tests : toute la suite à relancer une fois les portraits remplacés
+	- [x] **Regénérer les 5 portraits avec mon compte Gmail perso** (pas le compte pro payé par l’entreprise : conditions Workspace / droits de l’employeur incertains) — fait le 2026-12-23
+		- 5 fichiers de `public/assets/demo-profiles/` remplacés (mêmes noms, 512×512), générés avec Gemini
+		- `photoSources.ts` à jour : date, compte Google personnel, justificatifs ; modèle d’image Gemini exact **non connu**
+		- conditions de Google capturées (2 PDF), `npm run demo-photos:check` OK, `npm run thumbnails` relancé : 61 vignettes régénérées
+	- [x] Ranger les 2 PDF des conditions de Google dans `Documents/OriginalCV-preuves/google-ia-generative/`, sans les réenregistrer (empreintes SHA-256 dans `photoSources.ts`) : `conditions-google-2026-12-23.pdf` et `conditions-google-page-2026-12-23.pdf` — fait le 2026-12-23
+	- [x] Textes coupés sur certaines vignettes (42 modèles sur 61 : e-mail, entreprise, outils d’un projet, école / ville, expertises) — corrigé le 2026-12-23
+		- à la source, donc aussi dans l’éditeur et le PDF : `TextareaCv` a un mode `singleLine` (le texte trop long passe à la ligne au lieu d’être coupé) ; 61 vignettes régénérées et contrôlées, nombre de pages inchangé
+	- [x] Nom presque illisible sur la sidebar sombre de Bilbao, Naples, Glasgow et Toronto (contraste de 1,1 à 1,5) : le nom suit maintenant le texte de la colonne (blanc, 6,2) — corrigé dans les seeds le 2026-12-23
+		- [ ] lancer `npm run seed:templates` sur chaque base pour que la galerie et les nouveaux CV en profitent ; les CV déjà créés gardent leur couleur
+	- [ ] Autres champs sur une ligne (certifications, bénévolat, publications, langues, réseaux…) : un texte très long peut encore y être coupé ; rien de coupé avec les profils exemples
+	- [ ] Droits des portraits IA : faire confirmer (juriste) la propriété et l’usage commercial des images générées — les conditions de Google du 30 juillet 2026 disent que Google ne revendique pas la propriété des contenus originaux générés, mais cela ne garantit ni droit d’auteur ni exclusivité (voir checklist légale)
+	- [x] Tests : toute la suite relancée le 2026-12-23 après les portraits, l’import PDF, les textes coupés et les noms : 4789 / 4789 (390 fichiers)
 
 ### Différenciation templates premium (V3)
 
@@ -441,8 +452,9 @@ Contexte : **pas de prod publique avant fin V3**. Preprod sert à figer / faire 
 	- [ ] Procédure facture sur demande (ou client pro) : Stripe → Factures → nouvelle facture → « marquer comme payée »
 - [ ] CGV : rétractation sur service numérique + remboursement (faire valider avant ouverture prod)
 - [ ] Parcours suppression compte toujours OK
-- [ ] Portraits IA : regénérés avec un compte Gmail **personnel** (pas le compte pro de l’entreprise), puis conditions de Google re-capturées ; propriété / usage commercial des images générées confirmés par un juriste
-- [ ] Photos des profils exemples : provenance + licence + justificatif renseignés dans `photoSources.ts` (`npm run demo-photos:check` doit passer) — **avant ouverture prod**
+- [x] Portraits IA : regénérés avec un compte Gmail **personnel** (pas le compte pro de l’entreprise), puis conditions de Google re-capturées — 2026-12-23
+- [ ] Portraits IA : propriété / usage commercial des images générées confirmés par un juriste
+- [x] Photos des profils exemples : provenance + licence + justificatif renseignés dans `photoSources.ts` (`npm run demo-photos:check` passe) — 2026-12-23
 
 ---
 
