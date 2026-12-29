@@ -23,6 +23,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
 			"/",
 			"/modeles",
 			"/cgu",
+			"/cgv",
 			"/politique-de-confidentialite",
 			"/mentions-legales",
 		];

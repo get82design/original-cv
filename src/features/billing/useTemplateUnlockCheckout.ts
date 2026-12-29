@@ -1,5 +1,6 @@
 import { trpc } from "@utils/trpc";
 import { getClientErrorMessage } from "@/utils/clientError";
+import type { SalesConsent } from "@/utils/salesTerms";
 
 /**
  * Débloque un template premium en € : ouvre le Checkout Stripe puis redirige.
@@ -16,9 +17,15 @@ export function useTemplateUnlockCheckout(onError: (message: string) => void) {
 	});
 
 	return {
-		startCheckout: (templateId: string, returnPath?: string, code?: string) =>
+		startCheckout: (
+			templateId: string,
+			consent: SalesConsent,
+			returnPath?: string,
+			code?: string,
+		) =>
 			mutation.mutate({
 				templateId,
+				consent,
 				...(returnPath ? { returnPath } : {}),
 				...(code ? { code } : {}),
 			}),

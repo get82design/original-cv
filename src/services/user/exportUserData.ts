@@ -67,6 +67,8 @@ export async function exportUserData(userId: string) {
 				downloadCredits: true,
 				freeDownloads: true,
 				cvSlots: true,
+				termsVersion: true,
+				termsAcceptedAt: true,
 				refundedAmountCents: true,
 				refundedAt: true,
 				paidAt: true,

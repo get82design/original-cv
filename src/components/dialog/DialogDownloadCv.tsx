@@ -2,11 +2,13 @@ import Image from "next/image";
 import { Button } from "primereact/button";
 import { Dialog } from "primereact/dialog";
 import { useState } from "react";
+import { SalesConsentGate } from "@/features/billing/SalesConsentGate";
 import {
 	CV_SIGNATURE_VARIANTS,
 	type CvSignatureVariantId,
 } from "@/features/cv-editor/utils/cvSignatureVariants";
 import { formatCredits } from "@/utils/creditLabels";
+import type { SalesConsent } from "@/utils/salesTerms";
 
 export type DownloadCvMode = "free" | "paid";
 
@@ -62,7 +64,7 @@ export interface DialogDownloadCvProps {
 	dailyLimitReached?: boolean;
 	onUnlockWithCredits?: () => void;
 	/** Ouvre le Checkout Stripe pour débloquer le modèle en € */
-	onUnlockWithStripe?: () => void;
+	onUnlockWithStripe?: (consent: SalesConsent) => void;
 	/** Habillage de la signature (export avec logo) — sélecteur masqué si non fourni */
 	signatureVariant?: CvSignatureVariantId;
 	onSignatureVariantChange?: (variant: CvSignatureVariantId) => void;
@@ -78,7 +80,7 @@ export interface DialogDownloadCvProps {
 	guestPriceCents?: number | null;
 	/** Achat invité ouvert (Price Stripe configuré) */
 	guestAvailable?: boolean;
-	onGuestPay?: () => void;
+	onGuestPay?: (consent: SalesConsent) => void;
 }
 
 function formatEuros(cents: number) {
@@ -286,18 +288,29 @@ export const DialogDownloadCv = ({
 										: "Tarif indisponible."}{" "}
 									Un email vous est demandé lors du paiement pour vous envoyer le lien.
 								</p>
-								<Button
-									type="button"
-									label={
-										guestAvailable && guestPriceCents
-											? `Payer ${formatEuros(guestPriceCents)}`
-											: "Indisponible pour ce modèle"
-									}
-									className="mt-3 w-full bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"
-									disabled={loading || !guestAvailable}
-									loading={loading}
-									onClick={onGuestPay}
-								/>
+								{guestAvailable && guestPriceCents ? (
+									<SalesConsentGate variant="GUEST_PDF" disabled={loading} className="mt-3">
+										{(consent) => (
+											<Button
+												type="button"
+												label={`Payer ${formatEuros(guestPriceCents)}`}
+												className="w-full bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"
+												disabled={loading || !consent}
+												loading={loading}
+												onClick={() => {
+													if (consent) onGuestPay?.(consent);
+												}}
+											/>
+										)}
+									</SalesConsentGate>
+								) : (
+									<Button
+										type="button"
+										label="Indisponible pour ce modèle"
+										className="mt-3 w-full"
+										disabled
+									/>
+								)}
 							</div>
 							<p className="m-0 text-xs text-zinc-500 dark:text-zinc-400">
 								Avec un compte gratuit : enregistrement de vos CV et Minis offerts pour exporter
@@ -354,14 +367,20 @@ export const DialogDownloadCv = ({
 									<p className="m-0 mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
 										{formatEuros(unlockPriceCents!)} — paiement sécurisé par Stripe.
 									</p>
-									<Button
-										type="button"
-										label={`Payer ${formatEuros(unlockPriceCents!)}`}
-										outlined
-										className="mt-3 w-full"
-										disabled={loading}
-										onClick={onUnlockWithStripe}
-									/>
+									<SalesConsentGate variant="ACCOUNT" disabled={loading} className="mt-3">
+										{(consent) => (
+											<Button
+												type="button"
+												label={`Payer ${formatEuros(unlockPriceCents!)}`}
+												outlined
+												className="w-full"
+												disabled={loading || !consent}
+												onClick={() => {
+													if (consent) onUnlockWithStripe?.(consent);
+												}}
+											/>
+										)}
+									</SalesConsentGate>
 								</div>
 							) : null}
 

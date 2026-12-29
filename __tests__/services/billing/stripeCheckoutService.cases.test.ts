@@ -8,6 +8,7 @@ import {
 import { NotFoundError, ValidationError } from "../../../src/services/errors";
 import { createTestTemplate } from "../../utils/create-test-template";
 import { createTestUser } from "../../utils/create-test-user";
+import { SALES_CONSENT } from "../../utils/sales-consent";
 
 type Create = ReturnType<typeof vi.fn>;
 
@@ -102,37 +103,39 @@ describe("stripeCheckoutService — cas limites", () => {
 		it("pack : utilisateur inconnu", async () => {
 			const pack = await createPack();
 
-			await expect(service.createCreditPackCheckout("inconnu", pack.id)).rejects.toBeInstanceOf(
-				NotFoundError,
-			);
+			await expect(
+				service.createCreditPackCheckout("inconnu", pack.id, SALES_CONSENT),
+			).rejects.toBeInstanceOf(NotFoundError);
 			expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
 		});
 
 		it("pack : pack inexistant", async () => {
 			const user = await createTestUser();
 
-			await expect(service.createCreditPackCheckout(user.id, "nope")).rejects.toThrow(
-				"Ce pack n'est pas disponible à l'achat",
-			);
+			await expect(
+				service.createCreditPackCheckout(user.id, "nope", SALES_CONSENT),
+			).rejects.toThrow("Ce pack n'est pas disponible à l'achat");
 		});
 
 		it("template : utilisateur inconnu", async () => {
 			const tpl = await createPremium();
 
-			await expect(service.createTemplateUnlockCheckout("inconnu", tpl.id)).rejects.toBeInstanceOf(
-				NotFoundError,
-			);
+			await expect(
+				service.createTemplateUnlockCheckout("inconnu", tpl.id, SALES_CONSENT),
+			).rejects.toBeInstanceOf(NotFoundError);
 		});
 
 		it("emplacement : utilisateur inconnu", async () => {
-			await expect(service.createCvSlotCheckout("inconnu")).rejects.toBeInstanceOf(NotFoundError);
+			await expect(service.createCvSlotCheckout("inconnu", SALES_CONSENT)).rejects.toBeInstanceOf(
+				NotFoundError,
+			);
 		});
 
 		it("template : cadeaux absents → commande sans cadeau", async () => {
 			const user = await createTestUser();
 			const tpl = await createPremium(null);
 
-			await service.createTemplateUnlockCheckout(user.id, tpl.id);
+			await service.createTemplateUnlockCheckout(user.id, tpl.id, SALES_CONSENT);
 
 			const order = await prismaTest.order.findFirst({ where: { userId: user.id } });
 			expect(order).toMatchObject({ downloadCredits: 0, freeDownloads: 0 });
@@ -148,9 +151,9 @@ describe("stripeCheckoutService — cas limites", () => {
 				const user = await createTestUser();
 				const pack = await createPack();
 
-				await expect(service.createCreditPackCheckout(user.id, pack.id)).rejects.toThrow(
-					"Impossible d'ouvrir le paiement",
-				);
+				await expect(
+					service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT),
+				).rejects.toThrow("Impossible d'ouvrir le paiement");
 				expect(await prismaTest.order.count()).toBe(0);
 			});
 
@@ -158,16 +161,16 @@ describe("stripeCheckoutService — cas limites", () => {
 				const user = await createTestUser();
 				const tpl = await createPremium();
 
-				await expect(service.createTemplateUnlockCheckout(user.id, tpl.id)).rejects.toThrow(
-					"Impossible d'ouvrir le paiement",
-				);
+				await expect(
+					service.createTemplateUnlockCheckout(user.id, tpl.id, SALES_CONSENT),
+				).rejects.toThrow("Impossible d'ouvrir le paiement");
 				expect(await prismaTest.order.count()).toBe(0);
 			});
 
 			it("emplacement : erreur et aucune commande", async () => {
 				const user = await createTestUser();
 
-				await expect(service.createCvSlotCheckout(user.id)).rejects.toThrow(
+				await expect(service.createCvSlotCheckout(user.id, SALES_CONSENT)).rejects.toThrow(
 					"Impossible d'ouvrir le paiement",
 				);
 				expect(await prismaTest.order.count()).toBe(0);
@@ -182,9 +185,9 @@ describe("stripeCheckoutService — cas limites", () => {
 			const user = await createTestUser();
 			const pack = await createPack();
 
-			await expect(service.createCreditPackCheckout(user.id, pack.id)).rejects.toBeInstanceOf(
-				ValidationError,
-			);
+			await expect(
+				service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT),
+			).rejects.toBeInstanceOf(ValidationError);
 		});
 	});
 

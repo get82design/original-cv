@@ -8,6 +8,7 @@ import {
 import { getCvSlotOffer } from "../../../src/services/commons/cvSlots";
 import { ValidationError } from "../../../src/services/errors";
 import { createTestUser } from "../../utils/create-test-user";
+import { SALES_CONSENT } from "../../utils/sales-consent";
 
 const NO_CREDITS = { costPaidCredits: null, costFreeCredits: null } as const;
 
@@ -122,7 +123,7 @@ describe("adminCvSlotOfferService", () => {
 		const service = new StripeCheckoutService(() => stripe);
 		const user = await createTestUser();
 
-		await service.createCvSlotCheckout(user.id);
+		await service.createCvSlotCheckout(user.id, SALES_CONSENT);
 
 		expect(create).toHaveBeenCalledWith(
 			expect.objectContaining({ line_items: [{ price: "price_admin2", quantity: 1 }] }),

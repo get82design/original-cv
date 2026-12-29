@@ -4,6 +4,7 @@ import { Dialog } from "primereact/dialog";
 import { useState } from "react";
 import { PromoCodeField } from "@/features/billing/PromoCodeField";
 import { PromoPrice } from "@/features/billing/PromoPrice";
+import { SalesConsentGate } from "@/features/billing/SalesConsentGate";
 import { getClientErrorMessage } from "@/utils/clientError";
 import { formatCredits } from "@/utils/creditLabels";
 
@@ -67,57 +68,63 @@ export const DialogBuyCredits = ({ visible, onHide }: DialogBuyCreditsProps) => 
 				) : (packsQuery.data?.length ?? 0) === 0 ? (
 					<p className="m-0 text-sm text-zinc-500">Aucun pack en vente pour le moment.</p>
 				) : (
-					<ul className="m-0 flex list-none flex-col gap-2 p-0">
-						{packsQuery.data?.map((pack) => {
-							const quote = quotes.find((q) => q.packId === pack.id);
-							const packCodeError = !allCodesRejected ? (quote?.codeError ?? null) : null;
-							const pending =
-								checkoutMutation.isPending && checkoutMutation.variables?.packId === pack.id;
-							return (
-								<li
-									key={pack.id}
-									className="flex items-center justify-between gap-3 rounded-md border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-950"
-								>
-									<div>
-										<p className="m-0 text-sm font-semibold">
-											{pack.name}
-											<PromoPrice
-												className="ml-2 font-normal text-zinc-500"
-												listPriceCents={quote?.listPriceCents ?? pack.priceCents}
-												finalPriceCents={quote?.finalPriceCents ?? pack.priceCents}
-												promotionName={quote?.promotionName ?? null}
+					<SalesConsentGate variant="ACCOUNT" disabled={checkoutMutation.isPending}>
+						{(consent) => (
+							<ul className="m-0 flex list-none flex-col gap-2 p-0">
+								{packsQuery.data?.map((pack) => {
+									const quote = quotes.find((q) => q.packId === pack.id);
+									const packCodeError = !allCodesRejected ? (quote?.codeError ?? null) : null;
+									const pending =
+										checkoutMutation.isPending && checkoutMutation.variables?.packId === pack.id;
+									return (
+										<li
+											key={pack.id}
+											className="flex items-center justify-between gap-3 rounded-md border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-950"
+										>
+											<div>
+												<p className="m-0 text-sm font-semibold">
+													{pack.name}
+													<PromoPrice
+														className="ml-2 font-normal text-zinc-500"
+														listPriceCents={quote?.listPriceCents ?? pack.priceCents}
+														finalPriceCents={quote?.finalPriceCents ?? pack.priceCents}
+														promotionName={quote?.promotionName ?? null}
+													/>
+												</p>
+												{packCodeError ? (
+													<p className="m-0 mt-0.5 text-xs text-red-600 dark:text-red-400">
+														{packCodeError}
+													</p>
+												) : null}
+												<p className="m-0 mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+													{formatCredits("paid", pack.downloadCredits)} (sans logo)
+													{pack.freeDownloads > 0
+														? ` · ${formatCredits("free", pack.freeDownloads)} (avec logo)`
+														: ""}
+												</p>
+											</div>
+											<Button
+												type="button"
+												label="Acheter"
+												size="small"
+												loading={pending}
+												disabled={checkoutMutation.isPending || !consent}
+												onClick={() => {
+													if (!consent) return;
+													setError(null);
+													checkoutMutation.mutate({
+														packId: pack.id,
+														consent,
+														...(appliedCode && !packCodeError ? { code: appliedCode } : {}),
+													});
+												}}
 											/>
-										</p>
-										{packCodeError ? (
-											<p className="m-0 mt-0.5 text-xs text-red-600 dark:text-red-400">
-												{packCodeError}
-											</p>
-										) : null}
-										<p className="m-0 mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-											{formatCredits("paid", pack.downloadCredits)} (sans logo)
-											{pack.freeDownloads > 0
-												? ` · ${formatCredits("free", pack.freeDownloads)} (avec logo)`
-												: ""}
-										</p>
-									</div>
-									<Button
-										type="button"
-										label="Acheter"
-										size="small"
-										loading={pending}
-										disabled={checkoutMutation.isPending}
-										onClick={() => {
-											setError(null);
-											checkoutMutation.mutate({
-												packId: pack.id,
-												...(appliedCode && !packCodeError ? { code: appliedCode } : {}),
-											});
-										}}
-									/>
-								</li>
-							);
-						})}
-					</ul>
+										</li>
+									);
+								})}
+							</ul>
+						)}
+					</SalesConsentGate>
 				)}
 			</div>
 		</Dialog>

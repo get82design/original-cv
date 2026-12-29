@@ -7,6 +7,7 @@ import {
 import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
 import { createTestTemplate } from "../../utils/create-test-template";
 import { createTestUser } from "../../utils/create-test-user";
+import { SALES_CONSENT } from "../../utils/sales-consent";
 
 function mockStripe(): StripeBillingClient {
 	let sessionCount = 0;
@@ -65,19 +66,23 @@ describe("stripeCheckoutService", () => {
 		const user = await createTestUser();
 		const pack = await createPack({ name: "Inactif", isActive: false });
 
-		await expect(service.createCreditPackCheckout(user.id, pack.id)).rejects.toMatchObject({
+		await expect(
+			service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT),
+		).rejects.toMatchObject({
 			message: "Ce pack n'est pas disponible à l'achat",
 		});
-		await expect(service.createCreditPackCheckout(user.id, pack.id)).rejects.toBeInstanceOf(
-			ValidationError,
-		);
+		await expect(
+			service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT),
+		).rejects.toBeInstanceOf(ValidationError);
 	});
 
 	it("createCreditPackCheckout refuse un pack sans stripePriceId", async () => {
 		const user = await createTestUser();
 		const pack = await createPack({ name: "Sans prix", stripePriceId: null });
 
-		await expect(service.createCreditPackCheckout(user.id, pack.id)).rejects.toMatchObject({
+		await expect(
+			service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT),
+		).rejects.toMatchObject({
 			message: "Ce pack n'est pas encore en vente",
 		});
 	});
@@ -86,14 +91,14 @@ describe("stripeCheckoutService", () => {
 		const user = await createTestUser();
 		const pack = await createPack({ name: "Pack", stripePriceId: "price_abc" });
 
-		const first = await service.createCreditPackCheckout(user.id, pack.id);
+		const first = await service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT);
 		expect(first.url).toBe("https://checkout.stripe.test/cs_test");
 		expect(stripe.customers.create).toHaveBeenCalledTimes(1);
 
 		const stored = await prismaTest.user.findUnique({ where: { id: user.id } });
 		expect(stored?.customerId).toBe("cus_test");
 
-		await service.createCreditPackCheckout(user.id, pack.id);
+		await service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT);
 		expect(stripe.customers.create).toHaveBeenCalledTimes(1);
 
 		const createSession = stripe.checkout.sessions.create as ReturnType<typeof vi.fn>;
@@ -235,7 +240,7 @@ describe("stripeCheckoutService", () => {
 			downloadCredits: 3,
 			freeDownloads: 1,
 		});
-		await service.createCreditPackCheckout(user.id, pack.id);
+		await service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT);
 
 		const result = await service.fulfillPaidPackSession({
 			stripeSessionId: "cs_test_1",
@@ -263,7 +268,7 @@ describe("stripeCheckoutService", () => {
 	it("expireUnpaidSession n'accorde aucun crédit", async () => {
 		const user = await createTestUser();
 		const pack = await createPack({ name: "Pack", stripePriceId: "price_ok" });
-		await service.createCreditPackCheckout(user.id, pack.id);
+		await service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT);
 
 		await service.expireUnpaidSession("cs_test_1");
 		await service.expireUnpaidSession("cs_test_1");
@@ -410,7 +415,7 @@ describe("stripeCheckoutService", () => {
 			downloadCredits: 3,
 			freeDownloads: 1,
 		});
-		await service.createCreditPackCheckout(user.id, pack.id);
+		await service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT);
 
 		const constructEvent = stripe.webhooks.constructEvent as ReturnType<typeof vi.fn>;
 		const retrieve = stripe.checkout.sessions.retrieve as ReturnType<typeof vi.fn>;
@@ -505,7 +510,11 @@ describe("stripeCheckoutService", () => {
 			const user = await createTestUser();
 			const template = await createPremiumTemplate();
 
-			const { url } = await service.createTemplateUnlockCheckout(user.id, template.id);
+			const { url } = await service.createTemplateUnlockCheckout(
+				user.id,
+				template.id,
+				SALES_CONSENT,
+			);
 			expect(url).toBe("https://checkout.stripe.test/cs_test");
 
 			const createSession = stripe.checkout.sessions.create as ReturnType<typeof vi.fn>;
@@ -536,7 +545,7 @@ describe("stripeCheckoutService", () => {
 			const user = await createTestUser();
 			const template = await createPremiumTemplate();
 
-			await service.createTemplateUnlockCheckout(user.id, template.id, "/cv/abc123");
+			await service.createTemplateUnlockCheckout(user.id, template.id, SALES_CONSENT, "/cv/abc123");
 			const createSession = stripe.checkout.sessions.create as ReturnType<typeof vi.fn>;
 			const params = createSession.mock.calls[0]?.[0];
 			expect(params.success_url).toMatch(/\/cv\/abc123\?checkout=success$/);
@@ -544,7 +553,7 @@ describe("stripeCheckoutService", () => {
 
 			for (const bad of ["//evil.com", "https://evil.com", "/ok?x=1", "cv/abc"]) {
 				await expect(
-					service.createTemplateUnlockCheckout(user.id, template.id, bad),
+					service.createTemplateUnlockCheckout(user.id, template.id, SALES_CONSENT, bad),
 				).rejects.toBeInstanceOf(ValidationError);
 			}
 			expect(createSession).toHaveBeenCalledTimes(1);
@@ -558,12 +567,16 @@ describe("stripeCheckoutService", () => {
 			const noCents = await createPremiumTemplate({ priceCents: null });
 
 			for (const t of [free, inactive]) {
-				await expect(service.createTemplateUnlockCheckout(user.id, t.id)).rejects.toMatchObject({
+				await expect(
+					service.createTemplateUnlockCheckout(user.id, t.id, SALES_CONSENT),
+				).rejects.toMatchObject({
 					message: "Ce modèle n'est pas disponible à l'achat",
 				});
 			}
 			for (const t of [noPrice, noCents]) {
-				await expect(service.createTemplateUnlockCheckout(user.id, t.id)).rejects.toMatchObject({
+				await expect(
+					service.createTemplateUnlockCheckout(user.id, t.id, SALES_CONSENT),
+				).rejects.toMatchObject({
 					message: "Ce modèle n'est pas encore en vente",
 				});
 			}
@@ -578,7 +591,7 @@ describe("stripeCheckoutService", () => {
 			});
 
 			await expect(
-				service.createTemplateUnlockCheckout(user.id, template.id),
+				service.createTemplateUnlockCheckout(user.id, template.id, SALES_CONSENT),
 			).rejects.toBeInstanceOf(ConflictError);
 			expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
 		});
@@ -586,7 +599,7 @@ describe("stripeCheckoutService", () => {
 		it("fulfillPaidTemplateSession débloque, offre les cadeaux et passe la commande PAID", async () => {
 			const user = await createTestUser();
 			const template = await createPremiumTemplate();
-			await service.createTemplateUnlockCheckout(user.id, template.id);
+			await service.createTemplateUnlockCheckout(user.id, template.id, SALES_CONSENT);
 
 			const result = await service.fulfillPaidTemplateSession({
 				stripeSessionId: "cs_test_1",
@@ -748,7 +761,7 @@ describe("stripeCheckoutService", () => {
 			process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
 			const user = await createTestUser();
 			const template = await createPremiumTemplate();
-			await service.createTemplateUnlockCheckout(user.id, template.id);
+			await service.createTemplateUnlockCheckout(user.id, template.id, SALES_CONSENT);
 
 			(stripe.checkout.sessions.retrieve as ReturnType<typeof vi.fn>).mockResolvedValue({
 				id: "cs_test_1",
@@ -794,10 +807,10 @@ describe("stripeCheckoutService — plafond de solde (50)", () => {
 		await prismaTest.user.update({ where: { id: user.id }, data: { downloadCredits: 48 } });
 		const pack = await createPack({ name: "Pack 5", downloadCredits: 5, freeDownloads: 0 });
 
-		await expect(service.createCreditPackCheckout(user.id, pack.id)).rejects.toBeInstanceOf(
-			ValidationError,
-		);
-		await expect(service.createCreditPackCheckout(user.id, pack.id)).rejects.toThrow(
+		await expect(
+			service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT),
+		).rejects.toBeInstanceOf(ValidationError);
+		await expect(service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT)).rejects.toThrow(
 			/Plafond de 50 Originals atteint/,
 		);
 		expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
@@ -809,7 +822,7 @@ describe("stripeCheckoutService — plafond de solde (50)", () => {
 		await prismaTest.user.update({ where: { id: user.id }, data: { freeDownloadsRemaining: 50 } });
 		const pack = await createPack({ name: "Pack bonus", downloadCredits: 3, freeDownloads: 1 });
 
-		await expect(service.createCreditPackCheckout(user.id, pack.id)).rejects.toThrow(
+		await expect(service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT)).rejects.toThrow(
 			/avec logo atteint/,
 		);
 		expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
@@ -820,7 +833,9 @@ describe("stripeCheckoutService — plafond de solde (50)", () => {
 		await prismaTest.user.update({ where: { id: user.id }, data: { downloadCredits: 47 } });
 		const pack = await createPack({ name: "Pack 3", downloadCredits: 3, freeDownloads: 0 });
 
-		await expect(service.createCreditPackCheckout(user.id, pack.id)).resolves.toMatchObject({
+		await expect(
+			service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT),
+		).resolves.toMatchObject({
 			url: "https://checkout.stripe.test/cs_test",
 		});
 	});
@@ -828,7 +843,7 @@ describe("stripeCheckoutService — plafond de solde (50)", () => {
 	it("fulfillPaidPackSession ne tronque jamais un pack déjà payé", async () => {
 		const user = await createTestUser();
 		const pack = await createPack({ name: "Pack payé", downloadCredits: 5, freeDownloads: 0 });
-		await service.createCreditPackCheckout(user.id, pack.id);
+		await service.createCreditPackCheckout(user.id, pack.id, SALES_CONSENT);
 		// Solde monté entre l'ouverture du Checkout et le webhook.
 		await prismaTest.user.update({ where: { id: user.id }, data: { downloadCredits: 48 } });
 
@@ -859,7 +874,7 @@ describe("stripeCheckoutService — plafond de solde (50)", () => {
 				unlockGifts: { downloadCredits: 2, freeDownloads: 1 },
 			},
 		});
-		await service.createTemplateUnlockCheckout(user.id, template.id);
+		await service.createTemplateUnlockCheckout(user.id, template.id, SALES_CONSENT);
 
 		await service.fulfillPaidTemplateSession({
 			stripeSessionId: "cs_test_1",

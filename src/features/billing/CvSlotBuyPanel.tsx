@@ -1,5 +1,7 @@
 import { Button } from "primereact/button";
 import { formatCredits } from "@/utils/creditLabels";
+import type { SalesConsent } from "@/utils/salesTerms";
+import { SalesConsentGate } from "./SalesConsentGate";
 
 export type CvSlotBuyOptions = {
 	/** Prix payé (promo déduite) */
@@ -14,7 +16,7 @@ export type CvSlotBuyOptions = {
 	canPayPaid: boolean;
 	canPayFree: boolean;
 	pending: boolean;
-	onBuyEuros: () => void;
+	onBuyEuros: (consent: SalesConsent) => void;
 	onBuyCredits: (choice: "free" | "paid") => void;
 };
 
@@ -36,8 +38,8 @@ export const CvSlotBuyPanel = ({ slot, disabled = false }: CvSlotBuyPanelProps) 
 	if (slot === null) {
 		return <p className="m-0 text-sm text-zinc-500">Chargement de l’offre…</p>;
 	}
-	return (
-		<div className="flex flex-wrap gap-2">
+	const euroButton = (consent: SalesConsent | null) => (
+		<div>
 			<Button
 				type="button"
 				label={
@@ -46,34 +48,56 @@ export const CvSlotBuyPanel = ({ slot, disabled = false }: CvSlotBuyPanelProps) 
 						: `Payer ${formatPrice(slot.priceCents)}`
 				}
 				outlined
-				onClick={slot.onBuyEuros}
-				disabled={disabled || slot.pending || !slot.available}
+				onClick={() => {
+					if (consent) slot.onBuyEuros(consent);
+				}}
+				disabled={disabled || slot.pending || !slot.available || !consent}
 				className={BUTTON_CLASS}
 			/>
-			{slot.costPaidCredits !== null && (
-				<Button
-					type="button"
-					label={formatCredits("paid", slot.costPaidCredits)}
-					outlined
-					onClick={() => slot.onBuyCredits("paid")}
-					disabled={disabled || slot.pending || !slot.canPayPaid}
-					tooltip={slot.canPayPaid ? undefined : "Originals insuffisants"}
-					tooltipOptions={{ showOnDisabled: true }}
-					className={BUTTON_CLASS}
-				/>
+		</div>
+	);
+	const hasCreditOption = slot.costPaidCredits !== null || slot.costFreeCredits !== null;
+
+	return (
+		<div className="flex flex-col gap-4">
+			{slot.available ? (
+				<SalesConsentGate variant="ACCOUNT" disabled={disabled || slot.pending}>
+					{euroButton}
+				</SalesConsentGate>
+			) : (
+				euroButton(null)
 			)}
-			{slot.costFreeCredits !== null && (
-				<Button
-					type="button"
-					label={formatCredits("free", slot.costFreeCredits)}
-					outlined
-					onClick={() => slot.onBuyCredits("free")}
-					disabled={disabled || slot.pending || !slot.canPayFree}
-					tooltip={slot.canPayFree ? undefined : "Minis insuffisants"}
-					tooltipOptions={{ showOnDisabled: true }}
-					className={BUTTON_CLASS}
-				/>
-			)}
+			{hasCreditOption ? (
+				<div className="flex flex-col gap-2">
+					<p className="m-0 text-xs text-zinc-500 dark:text-zinc-400">Ou avec vos crédits :</p>
+					<div className="flex flex-wrap gap-2">
+						{slot.costPaidCredits !== null && (
+							<Button
+								type="button"
+								label={formatCredits("paid", slot.costPaidCredits)}
+								outlined
+								onClick={() => slot.onBuyCredits("paid")}
+								disabled={disabled || slot.pending || !slot.canPayPaid}
+								tooltip={slot.canPayPaid ? undefined : "Originals insuffisants"}
+								tooltipOptions={{ showOnDisabled: true }}
+								className={BUTTON_CLASS}
+							/>
+						)}
+						{slot.costFreeCredits !== null && (
+							<Button
+								type="button"
+								label={formatCredits("free", slot.costFreeCredits)}
+								outlined
+								onClick={() => slot.onBuyCredits("free")}
+								disabled={disabled || slot.pending || !slot.canPayFree}
+								tooltip={slot.canPayFree ? undefined : "Minis insuffisants"}
+								tooltipOptions={{ showOnDisabled: true }}
+								className={BUTTON_CLASS}
+							/>
+						)}
+					</div>
+				</div>
+			) : null}
 		</div>
 	);
 };

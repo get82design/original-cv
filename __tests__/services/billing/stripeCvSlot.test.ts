@@ -9,6 +9,7 @@ import { ValidationError } from "../../../src/services/errors";
 import { userService } from "../../../src/services/user/userService";
 import { createTestTemplate } from "../../utils/create-test-template";
 import { createTestUser } from "../../utils/create-test-user";
+import { SALES_CONSENT } from "../../utils/sales-consent";
 
 function mockStripe(): StripeBillingClient {
 	return {
@@ -49,20 +50,24 @@ describe("emplacement CV (micro-achat)", () => {
 	it("createCvSlotCheckout refuse si le Price Stripe n'est pas configuré", async () => {
 		vi.stubEnv("STRIPE_CV_SLOT_PRICE_ID", "");
 		const user = await createTestUser();
-		await expect(service.createCvSlotCheckout(user.id)).rejects.toBeInstanceOf(ValidationError);
+		await expect(service.createCvSlotCheckout(user.id, SALES_CONSENT)).rejects.toBeInstanceOf(
+			ValidationError,
+		);
 		expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
 	});
 
 	it("createCvSlotCheckout refuse un chemin de retour externe", async () => {
 		const user = await createTestUser();
-		await expect(service.createCvSlotCheckout(user.id, "//evil.com")).rejects.toMatchObject({
+		await expect(
+			service.createCvSlotCheckout(user.id, SALES_CONSENT, "//evil.com"),
+		).rejects.toMatchObject({
 			message: "Chemin de retour invalide",
 		});
 	});
 
 	it("createCvSlotCheckout ouvre le Checkout et enregistre une commande PENDING à 3 €", async () => {
 		const user = await createTestUser();
-		const res = await service.createCvSlotCheckout(user.id, "/profile");
+		const res = await service.createCvSlotCheckout(user.id, SALES_CONSENT, "/profile");
 
 		expect(res.url).toBe("https://checkout.stripe.test/cs_slot_1");
 		expect(stripe.checkout.sessions.create).toHaveBeenCalledWith(
@@ -86,7 +91,7 @@ describe("emplacement CV (micro-achat)", () => {
 
 	it("fulfillPaidCvSlotSession ajoute 1 emplacement une seule fois", async () => {
 		const user = await createTestUser();
-		await service.createCvSlotCheckout(user.id);
+		await service.createCvSlotCheckout(user.id, SALES_CONSENT);
 		const input = {
 			stripeSessionId: "cs_slot_1",
 			userId: user.id,
@@ -230,7 +235,7 @@ describe("emplacement CV (micro-achat)", () => {
 	it("handleWebhook route un paiement emplacement vers l'ajout de slot", async () => {
 		vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_test");
 		const user = await createTestUser();
-		await service.createCvSlotCheckout(user.id);
+		await service.createCvSlotCheckout(user.id, SALES_CONSENT);
 
 		(stripe.checkout.sessions.retrieve as ReturnType<typeof vi.fn>).mockResolvedValue({
 			id: "cs_slot_1",

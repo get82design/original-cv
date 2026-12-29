@@ -13,6 +13,7 @@ import { NotFoundError, ValidationError } from "../../../src/services/errors";
 import * as mailService from "../../../src/services/mail/mailService";
 import type { PdfProvider } from "../../../src/services/pdf/pdfProvider";
 import { createTestTemplate } from "../../utils/create-test-template";
+import { SALES_CONSENT } from "../../utils/sales-consent";
 
 const put = vi.fn(async ({ key }: { key: string }) => ({ publicUrl: `/uploads/${key}` }));
 const storage = {
@@ -77,6 +78,7 @@ describe("guestPdfService — cas limites", () => {
 		const { downloadToken } = await service.createCheckout(
 			{ templateId: template.id, title: "Mon CV", photo: null, ...cv },
 			"ip",
+			SALES_CONSENT,
 		);
 		const purchase = await prismaTest.guestPdfPurchase.findUniqueOrThrow({
 			where: { downloadToken },
@@ -100,7 +102,7 @@ describe("guestPdfService — cas limites", () => {
 			const check = vi.spyOn(limiter, "check");
 			const template = await createTestTemplate();
 
-			await service.createCheckout({ templateId: template.id, title: "CV" }, "");
+			await service.createCheckout({ templateId: template.id, title: "CV" }, "", SALES_CONSENT);
 
 			expect(check).toHaveBeenCalledWith("unknown");
 		});
@@ -112,6 +114,7 @@ describe("guestPdfService — cas limites", () => {
 				service.createCheckout(
 					{ templateId: template.id, title: "x".repeat(GUEST_SNAPSHOT_MAX_BYTES + 1) },
 					"ip",
+					SALES_CONSENT,
 				),
 			).rejects.toThrow("Le CV est trop volumineux");
 			expect(await prismaTest.order.count()).toBe(0);
@@ -123,7 +126,7 @@ describe("guestPdfService — cas limites", () => {
 			const template = await createTestTemplate();
 
 			await expect(
-				service.createCheckout({ templateId: template.id, title: "CV" }, "ip"),
+				service.createCheckout({ templateId: template.id, title: "CV" }, "ip", SALES_CONSENT),
 			).rejects.toThrow("Impossible d'ouvrir le paiement");
 			expect(await prismaTest.order.count()).toBe(0);
 		});
@@ -437,6 +440,8 @@ describe("guestPdfService — cas limites", () => {
 	});
 
 	it("les erreurs métier du service sont des ValidationError", async () => {
-		await expect(service.createCheckout({}, "ip")).rejects.toBeInstanceOf(ValidationError);
+		await expect(service.createCheckout({}, "ip", SALES_CONSENT)).rejects.toBeInstanceOf(
+			ValidationError,
+		);
 	});
 });

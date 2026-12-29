@@ -1,6 +1,7 @@
 import { trpc } from "@utils/trpc";
 import type { CvFormValues } from "@/services/schemas/cvSave.schema";
 import { getClientErrorMessage } from "@/utils/clientError";
+import type { SalesConsent } from "@/utils/salesTerms";
 
 /**
  * Impression unique sans compte : envoie le CV au serveur (snapshot figé), ouvre Checkout
@@ -17,7 +18,7 @@ export function useGuestPdfCheckout(onError: (message: string) => void) {
 	});
 
 	return {
-		startCheckout: (cv: CvFormValues) => mutation.mutate({ cv }),
+		startCheckout: (cv: CvFormValues, consent: SalesConsent) => mutation.mutate({ cv, consent }),
 		isPending: mutation.isPending,
 	};
 }

@@ -3,6 +3,7 @@ import { cvSlotCreditService } from "../../src/services/billing/cvSlotCreditServ
 import { priceQuoteService } from "../../src/services/billing/priceQuoteService";
 import { stripeCheckoutService } from "../../src/services/billing/stripeCheckoutService";
 import { createTestUser } from "../utils/create-test-user";
+import { SALES_CONSENT } from "../utils/sales-consent";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
 
 // Les modules sont partagés entre fichiers (isolate: false) : on espionne les singletons
@@ -43,7 +44,9 @@ describe("billingRouter", () => {
 		await expect(caller.billing.listPurchasablePacks()).rejects.toMatchObject({
 			code: "UNAUTHORIZED",
 		});
-		await expect(caller.billing.createCreditPackCheckout({ packId: "p1" })).rejects.toMatchObject({
+		await expect(
+			caller.billing.createCreditPackCheckout({ consent: SALES_CONSENT, packId: "p1" }),
+		).rejects.toMatchObject({
 			code: "UNAUTHORIZED",
 		});
 		await expect(caller.billing.getCvSlotOffer()).rejects.toMatchObject({
@@ -52,11 +55,13 @@ describe("billingRouter", () => {
 		await expect(caller.billing.buyCvSlotWithCredits({ choice: "free" })).rejects.toMatchObject({
 			code: "UNAUTHORIZED",
 		});
-		await expect(caller.billing.createCvSlotCheckout({})).rejects.toMatchObject({
+		await expect(
+			caller.billing.createCvSlotCheckout({ consent: SALES_CONSENT }),
+		).rejects.toMatchObject({
 			code: "UNAUTHORIZED",
 		});
 		await expect(
-			caller.billing.createTemplateUnlockCheckout({ templateId: "t1" }),
+			caller.billing.createTemplateUnlockCheckout({ consent: SALES_CONSENT, templateId: "t1" }),
 		).rejects.toMatchObject({ code: "UNAUTHORIZED" });
 		expect(mocks.createCreditPackCheckout).not.toHaveBeenCalled();
 		expect(mocks.buyWithCredits).not.toHaveBeenCalled();
@@ -111,16 +116,26 @@ describe("billingRouter", () => {
 		mocks.createCreditPackCheckout.mockResolvedValue({ url: "https://stripe.test/c" } as never);
 		const caller = await createTestCaller(session);
 
-		const res = await caller.billing.createCreditPackCheckout({ packId: "pack-9" });
+		const res = await caller.billing.createCreditPackCheckout({
+			consent: SALES_CONSENT,
+			packId: "pack-9",
+		});
 
 		expect(res).toEqual({ url: "https://stripe.test/c" });
-		expect(mocks.createCreditPackCheckout).toHaveBeenCalledWith("user-1", "pack-9", undefined);
+		expect(mocks.createCreditPackCheckout).toHaveBeenCalledWith(
+			"user-1",
+			"pack-9",
+			SALES_CONSENT,
+			undefined,
+		);
 	});
 
 	it("createCreditPackCheckout rejette un packId vide (Zod)", async () => {
 		const caller = await createTestCaller(session);
 
-		await expect(caller.billing.createCreditPackCheckout({ packId: "" })).rejects.toMatchObject({
+		await expect(
+			caller.billing.createCreditPackCheckout({ consent: SALES_CONSENT, packId: "" }),
+		).rejects.toMatchObject({
 			code: "BAD_REQUEST",
 		});
 		expect(mocks.createCreditPackCheckout).not.toHaveBeenCalled();
@@ -164,19 +179,27 @@ describe("billingRouter", () => {
 		mocks.createCvSlotCheckout.mockResolvedValue({ url: "https://stripe.test/s" } as never);
 		const caller = await createTestCaller(session);
 
-		await caller.billing.createCvSlotCheckout({ returnPath: "/cv/abc" });
+		await caller.billing.createCvSlotCheckout({ consent: SALES_CONSENT, returnPath: "/cv/abc" });
 
-		expect(mocks.createCvSlotCheckout).toHaveBeenCalledWith("user-1", "/cv/abc", undefined);
+		expect(mocks.createCvSlotCheckout).toHaveBeenCalledWith(
+			"user-1",
+			SALES_CONSENT,
+			"/cv/abc",
+			undefined,
+		);
 	});
 
 	it("createCvSlotCheckout rejette un returnPath externe (open redirect)", async () => {
 		const caller = await createTestCaller(session);
 
 		await expect(
-			caller.billing.createCvSlotCheckout({ returnPath: "//evil.com" }),
+			caller.billing.createCvSlotCheckout({ consent: SALES_CONSENT, returnPath: "//evil.com" }),
 		).rejects.toMatchObject({ code: "BAD_REQUEST" });
 		await expect(
-			caller.billing.createCvSlotCheckout({ returnPath: "https://evil.com" }),
+			caller.billing.createCvSlotCheckout({
+				consent: SALES_CONSENT,
+				returnPath: "https://evil.com",
+			}),
 		).rejects.toMatchObject({ code: "BAD_REQUEST" });
 		expect(mocks.createCvSlotCheckout).not.toHaveBeenCalled();
 	});
@@ -186,6 +209,7 @@ describe("billingRouter", () => {
 		const caller = await createTestCaller(session);
 
 		await caller.billing.createTemplateUnlockCheckout({
+			consent: SALES_CONSENT,
 			templateId: "tpl-1",
 			returnPath: "/modeles/x",
 		});
@@ -193,6 +217,7 @@ describe("billingRouter", () => {
 		expect(mocks.createTemplateUnlockCheckout).toHaveBeenCalledWith(
 			"user-1",
 			"tpl-1",
+			SALES_CONSENT,
 			"/modeles/x",
 			undefined,
 		);
@@ -204,15 +229,34 @@ describe("billingRouter", () => {
 		mocks.createTemplateUnlockCheckout.mockResolvedValue({ url: "u" } as never);
 		const caller = await createTestCaller(session);
 
-		await caller.billing.createCreditPackCheckout({ packId: "pack-9", code: "WELCOME10" });
-		await caller.billing.createCvSlotCheckout({ code: "WELCOME10" });
-		await caller.billing.createTemplateUnlockCheckout({ templateId: "tpl-1", code: "WELCOME10" });
+		await caller.billing.createCreditPackCheckout({
+			consent: SALES_CONSENT,
+			packId: "pack-9",
+			code: "WELCOME10",
+		});
+		await caller.billing.createCvSlotCheckout({ consent: SALES_CONSENT, code: "WELCOME10" });
+		await caller.billing.createTemplateUnlockCheckout({
+			consent: SALES_CONSENT,
+			templateId: "tpl-1",
+			code: "WELCOME10",
+		});
 
-		expect(mocks.createCreditPackCheckout).toHaveBeenCalledWith("user-1", "pack-9", "WELCOME10");
-		expect(mocks.createCvSlotCheckout).toHaveBeenCalledWith("user-1", undefined, "WELCOME10");
+		expect(mocks.createCreditPackCheckout).toHaveBeenCalledWith(
+			"user-1",
+			"pack-9",
+			SALES_CONSENT,
+			"WELCOME10",
+		);
+		expect(mocks.createCvSlotCheckout).toHaveBeenCalledWith(
+			"user-1",
+			SALES_CONSENT,
+			undefined,
+			"WELCOME10",
+		);
 		expect(mocks.createTemplateUnlockCheckout).toHaveBeenCalledWith(
 			"user-1",
 			"tpl-1",
+			SALES_CONSENT,
 			undefined,
 			"WELCOME10",
 		);
@@ -222,7 +266,11 @@ describe("billingRouter", () => {
 		const caller = await createTestCaller(session);
 
 		await expect(
-			caller.billing.createTemplateUnlockCheckout({ templateId: "t1", returnPath: "//evil.com" }),
+			caller.billing.createTemplateUnlockCheckout({
+				consent: SALES_CONSENT,
+				templateId: "t1",
+				returnPath: "//evil.com",
+			}),
 		).rejects.toMatchObject({ code: "BAD_REQUEST" });
 		expect(mocks.createTemplateUnlockCheckout).not.toHaveBeenCalled();
 	});

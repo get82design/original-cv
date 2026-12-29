@@ -13,6 +13,7 @@ import {
 } from "@/components/dialog/DialogRecentDownloadWarn";
 import { TitleAppOne } from "@/components/title/TitleAppOne";
 import { getClientErrorMessage } from "@/utils/clientError";
+import type { SalesConsent } from "@/utils/salesTerms";
 import { useTemplateUnlockCheckout } from "../billing/useTemplateUnlockCheckout";
 import {
 	downloadVariantFromMode,
@@ -195,10 +196,10 @@ export const ProfilePage = () => {
 		}
 	};
 
-	const onUnlockWithStripe = () => {
+	const onUnlockWithStripe = (consent: SalesConsent) => {
 		const templateId = downloadCv?.templateId;
 		if (!templateId) return;
-		startUnlockCheckout(templateId, "/profile");
+		startUnlockCheckout(templateId, consent, "/profile");
 	};
 
 	return (

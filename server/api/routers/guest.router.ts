@@ -15,7 +15,7 @@ export const guestRouter = router({
 	createCheckout: publicProcedure
 		.input(createGuestPdfCheckoutSchema)
 		.mutation(({ ctx, input }) =>
-			guestPdfService.createCheckout(input.cv, ctx.clientIp ?? "unknown"),
+			guestPdfService.createCheckout(input.cv, ctx.clientIp ?? "unknown", input.consent),
 		),
 
 	status: publicProcedure

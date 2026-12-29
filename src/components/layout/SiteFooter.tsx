@@ -16,6 +16,9 @@ export const SiteFooter = () => {
 					<Link href="/cgu" className={linkClass}>
 						CGU
 					</Link>
+					<Link href="/cgv" className={linkClass}>
+						CGV
+					</Link>
 					<Link href="/politique-de-confidentialite" className={linkClass}>
 						Confidentialité
 					</Link>

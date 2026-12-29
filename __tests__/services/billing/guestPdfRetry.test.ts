@@ -9,6 +9,7 @@ import { RateLimiter } from "../../../src/services/commons/rateLimit";
 import { NotFoundError, ValidationError } from "../../../src/services/errors";
 import type { PdfProvider } from "../../../src/services/pdf/pdfProvider";
 import { createTestTemplate } from "../../utils/create-test-template";
+import { SALES_CONSENT } from "../../utils/sales-consent";
 
 const put = vi.fn(async ({ key }: { key: string }) => ({ publicUrl: `/uploads/${key}` }));
 const deleteIfManaged = vi.fn(async (_url: string | null | undefined) => {});
@@ -57,6 +58,7 @@ describe("guestPdfService — retry, remboursement, snapshot d'impression", () =
 		const { downloadToken } = await service.createCheckout(
 			{ templateId: template.id, title: "Mon CV", photo: null },
 			"ip",
+			SALES_CONSENT,
 		);
 		const purchase = await prismaTest.guestPdfPurchase.findUniqueOrThrow({
 			where: { downloadToken },

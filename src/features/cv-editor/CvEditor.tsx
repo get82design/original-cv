@@ -41,10 +41,10 @@ import type { RomeFicheDto } from "@/services/schemas/romeFiche.schema";
 import { formatRomeFicheForPrompt } from "@/services/schemas/romeFiche.schema";
 import { getClientErrorMessage, isTooManyRequestsError } from "@/utils/clientError";
 import { compactActiveOrders, nextActiveOrderInColumn } from "@/utils/moduleOrder";
+import type { SalesConsent } from "@/utils/salesTerms";
 import { useGuestPdfCheckout } from "../billing/useGuestPdfCheckout";
 import { useTemplateUnlockCheckout } from "../billing/useTemplateUnlockCheckout";
 import { CvMobileScaler } from "./component/CvMobileScaler";
-import { cvEditorViewMode } from "./utils/cvPage";
 import { type AiAdviceEntry, useAiAdvice } from "./component/context/AiAdviceContext";
 import { clearEditorSelection, useCreateCvContext } from "./component/context/CreateCvContext";
 import { useCvSignatureVariant } from "./component/context/CvSignatureVariantContext";
@@ -66,6 +66,7 @@ import {
 	waitForNextPaint,
 } from "./utils/captureCvPreview";
 import { commitCvFormHistory } from "./utils/cvFormHistoryCommit";
+import { cvEditorViewMode } from "./utils/cvPage";
 import type { CvSignatureVariantId } from "./utils/cvSignatureVariants";
 import { downloadVariantFromMode, waitForPdfJobAndDownload } from "./utils/downloadPdfFromJob";
 import {
@@ -623,15 +624,15 @@ export const CvEditor = () => {
 	};
 
 	/** Impression unique sans compte : le CV courant part au serveur, qui le fige avant Checkout. */
-	const onGuestPay = () => {
-		startGuestCheckout(getValues() as CvFormValues);
+	const onGuestPay = (consent: SalesConsent) => {
+		startGuestCheckout(getValues() as CvFormValues, consent);
 	};
 
-	const onUnlockWithStripe = () => {
+	const onUnlockWithStripe = (consent: SalesConsent) => {
 		const templateId = (getValues("templateId") as string | undefined)?.trim();
 		const cvId = (getValues("cvId") as string | undefined)?.trim();
 		if (!templateId) return;
-		startUnlockCheckout(templateId, cvId && cvId !== "0" ? `/cv/${cvId}` : undefined);
+		startUnlockCheckout(templateId, consent, cvId && cvId !== "0" ? `/cv/${cvId}` : undefined);
 	};
 
 	const runCvReview = async () => {

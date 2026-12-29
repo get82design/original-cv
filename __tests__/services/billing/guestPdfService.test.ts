@@ -11,6 +11,7 @@ import { RateLimiter } from "../../../src/services/commons/rateLimit";
 import { NotFoundError, ValidationError } from "../../../src/services/errors";
 import type { PdfProvider } from "../../../src/services/pdf/pdfProvider";
 import { createTestTemplate } from "../../utils/create-test-template";
+import { SALES_CONSENT } from "../../utils/sales-consent";
 
 const put = vi.fn(async ({ key }: { key: string }) => ({ publicUrl: `/uploads/${key}` }));
 const deleteIfManaged = vi.fn(async (_url: string | null | undefined) => {});
@@ -67,16 +68,20 @@ describe("guestPdfService", () => {
 	describe("createCheckout", () => {
 		it("refuse tant que le Price de base n'est pas configuré", async () => {
 			const template = await createTestTemplate();
-			await expect(service.createCheckout(cvFor(template.id), "ip")).rejects.toBeInstanceOf(
-				ValidationError,
-			);
+			await expect(
+				service.createCheckout(cvFor(template.id), "ip", SALES_CONSENT),
+			).rejects.toBeInstanceOf(ValidationError);
 		});
 
 		it("template gratuit : Price de base, commande sans compte et snapshot figé", async () => {
 			await setBaseOffer();
 			const template = await createTestTemplate();
 
-			const { url, downloadToken } = await service.createCheckout(cvFor(template.id), "ip");
+			const { url, downloadToken } = await service.createCheckout(
+				cvFor(template.id),
+				"ip",
+				SALES_CONSENT,
+			);
 			expect(url).toBe("https://checkout.stripe.test/guest");
 
 			const createSession = stripe.checkout.sessions.create as ReturnType<typeof vi.fn>;
@@ -112,7 +117,7 @@ describe("guestPdfService", () => {
 				data: { isPremium: true, priceCents: 700, stripePriceId: "price_premium" },
 			});
 
-			await service.createCheckout(cvFor(template.id), "ip");
+			await service.createCheckout(cvFor(template.id), "ip", SALES_CONSENT);
 
 			const createSession = stripe.checkout.sessions.create as ReturnType<typeof vi.fn>;
 			expect(createSession.mock.calls[0]?.[0].line_items).toEqual([
@@ -127,27 +132,33 @@ describe("guestPdfService", () => {
 			const template = await createTestTemplate("Premium");
 			await prismaTest.cVTemplate.update({ where: { id: template.id }, data: { isPremium: true } });
 
-			await expect(service.createCheckout(cvFor(template.id), "ip")).rejects.toBeInstanceOf(
-				ValidationError,
-			);
+			await expect(
+				service.createCheckout(cvFor(template.id), "ip", SALES_CONSENT),
+			).rejects.toBeInstanceOf(ValidationError);
 		});
 
 		it("refuse un CV invalide, un template inactif et une photo trop lourde", async () => {
 			await setBaseOffer();
 			const template = await createTestTemplate();
 
-			await expect(service.createCheckout({ title: "" }, "ip")).rejects.toMatchObject({
+			await expect(
+				service.createCheckout({ title: "" }, "ip", SALES_CONSENT),
+			).rejects.toMatchObject({
 				message: "Le CV envoyé est invalide",
 			});
 
 			await prismaTest.cVTemplate.update({ where: { id: template.id }, data: { isActive: false } });
-			await expect(service.createCheckout(cvFor(template.id), "ip")).rejects.toBeInstanceOf(
-				ValidationError,
-			);
+			await expect(
+				service.createCheckout(cvFor(template.id), "ip", SALES_CONSENT),
+			).rejects.toBeInstanceOf(ValidationError);
 
 			await prismaTest.cVTemplate.update({ where: { id: template.id }, data: { isActive: true } });
 			await expect(
-				service.createCheckout(cvFor(template.id, { photo: "x".repeat(400_001) }), "ip"),
+				service.createCheckout(
+					cvFor(template.id, { photo: "x".repeat(400_001) }),
+					"ip",
+					SALES_CONSENT,
+				),
 			).rejects.toMatchObject({ message: "La photo est trop volumineuse" });
 			expect(await prismaTest.order.count()).toBe(0);
 		});
@@ -161,11 +172,15 @@ describe("guestPdfService", () => {
 				new RateLimiter(1, 1000),
 			);
 
-			await limited.createCheckout(cvFor(template.id), "1.2.3.4");
-			await expect(limited.createCheckout(cvFor(template.id), "1.2.3.4")).rejects.toMatchObject({
+			await limited.createCheckout(cvFor(template.id), "1.2.3.4", SALES_CONSENT);
+			await expect(
+				limited.createCheckout(cvFor(template.id), "1.2.3.4", SALES_CONSENT),
+			).rejects.toMatchObject({
 				code: "TOO_MANY_REQUESTS",
 			});
-			await expect(limited.createCheckout(cvFor(template.id), "5.6.7.8")).resolves.toBeTruthy();
+			await expect(
+				limited.createCheckout(cvFor(template.id), "5.6.7.8", SALES_CONSENT),
+			).resolves.toBeTruthy();
 		});
 	});
 
@@ -173,7 +188,11 @@ describe("guestPdfService", () => {
 		async function openCheckout() {
 			await setBaseOffer();
 			const template = await createTestTemplate();
-			const { downloadToken } = await service.createCheckout(cvFor(template.id), "ip");
+			const { downloadToken } = await service.createCheckout(
+				cvFor(template.id),
+				"ip",
+				SALES_CONSENT,
+			);
 			const purchase = await prismaTest.guestPdfPurchase.findUniqueOrThrow({
 				where: { downloadToken },
 			});

@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import type { Prisma } from "../../../generated/prisma/client";
 import { prisma } from "../../../lib/prisma";
+import type { SalesConsent } from "../../utils/salesTerms";
 import { assertPackFitsCap, clampGifts } from "../commons/creditCap";
 import { cvLimit, requireCvSlotOffer } from "../commons/cvSlots";
 import { parseUnlockGifts } from "../commons/templateAccess";
@@ -8,6 +9,7 @@ import { unlockGrantReason } from "../commons/unlockedTemplateService";
 import { ConflictError, NotFoundError, ValidationError } from "../errors";
 import { guestPdfService } from "./guestPdfService";
 import { type PromotionQuote, promotionService } from "./promotionService";
+import { requireSalesConsent } from "./salesConsent";
 import { getStripe } from "./stripeClient";
 
 export type PurchasableCreditPack = {
@@ -166,8 +168,10 @@ export class StripeCheckoutService {
 	async createCreditPackCheckout(
 		userId: string,
 		packId: string,
+		consent: SalesConsent,
 		code?: string,
 	): Promise<{ url: string }> {
+		const acceptedTerms = requireSalesConsent(consent);
 		const pack = await prisma.creditPack.findUnique({ where: { id: packId } });
 		if (!pack?.isActive) {
 			throw new ValidationError("Ce pack n'est pas disponible à l'achat");
@@ -220,6 +224,7 @@ export class StripeCheckoutService {
 			stripePriceId: pack.stripePriceId,
 			downloadCredits: pack.downloadCredits,
 			freeDownloads: pack.freeDownloads,
+			...acceptedTerms,
 		});
 
 		return { url: session.url };
@@ -279,9 +284,11 @@ export class StripeCheckoutService {
 	async createTemplateUnlockCheckout(
 		userId: string,
 		templateId: string,
+		consent: SalesConsent,
 		returnPath?: string,
 		code?: string,
 	): Promise<{ url: string }> {
+		const acceptedTerms = requireSalesConsent(consent);
 		if (returnPath !== undefined && !SAFE_RETURN_PATH.test(returnPath)) {
 			throw new ValidationError("Chemin de retour invalide");
 		}
@@ -356,6 +363,7 @@ export class StripeCheckoutService {
 			stripePriceId: template.stripePriceId,
 			downloadCredits: gifts?.downloadCredits ?? 0,
 			freeDownloads: gifts?.freeDownloads ?? 0,
+			...acceptedTerms,
 		});
 
 		return { url: session.url };
@@ -364,9 +372,11 @@ export class StripeCheckoutService {
 	/** Ouvre un Checkout hébergé pour acheter 1 emplacement CV (prix = Price Stripe configuré). */
 	async createCvSlotCheckout(
 		userId: string,
+		consent: SalesConsent,
 		returnPath?: string,
 		code?: string,
 	): Promise<{ url: string }> {
+		const acceptedTerms = requireSalesConsent(consent);
 		if (returnPath !== undefined && !SAFE_RETURN_PATH.test(returnPath)) {
 			throw new ValidationError("Chemin de retour invalide");
 		}
@@ -412,6 +422,7 @@ export class StripeCheckoutService {
 			stripeSessionId: session.id,
 			stripePriceId: offer.stripePriceId,
 			cvSlots: 1,
+			...acceptedTerms,
 		});
 
 		return { url: session.url };

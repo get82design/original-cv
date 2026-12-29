@@ -50,7 +50,8 @@ export function useCvSlotCheckout(
 				canPayPaid: offer.canPayPaid,
 				canPayFree: offer.canPayFree,
 				pending,
-				onBuyEuros: () => mutation.mutate(returnPath ? { returnPath } : {}),
+				onBuyEuros: (consent) =>
+					mutation.mutate({ consent, ...(returnPath ? { returnPath } : {}) }),
 				onBuyCredits: (choice) => creditsMutation.mutate({ choice }),
 			}
 		: null;

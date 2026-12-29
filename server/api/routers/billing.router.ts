@@ -30,7 +30,12 @@ export const billingRouter = router({
 	createCreditPackCheckout: protectedProcedure
 		.input(createCreditPackCheckoutSchema)
 		.mutation(({ ctx, input }) =>
-			stripeCheckoutService.createCreditPackCheckout(ctx.session.user.id, input.packId, input.code),
+			stripeCheckoutService.createCreditPackCheckout(
+				ctx.session.user.id,
+				input.packId,
+				input.consent,
+				input.code,
+			),
 		),
 
 	/** Offre d'emplacement CV : prix d'affichage + achat ouvert (Price Stripe configuré). */
@@ -59,7 +64,12 @@ export const billingRouter = router({
 	createCvSlotCheckout: protectedProcedure
 		.input(createCvSlotCheckoutSchema)
 		.mutation(({ ctx, input }) =>
-			stripeCheckoutService.createCvSlotCheckout(ctx.session.user.id, input.returnPath, input.code),
+			stripeCheckoutService.createCvSlotCheckout(
+				ctx.session.user.id,
+				input.consent,
+				input.returnPath,
+				input.code,
+			),
 		),
 
 	createTemplateUnlockCheckout: protectedProcedure
@@ -68,6 +78,7 @@ export const billingRouter = router({
 			stripeCheckoutService.createTemplateUnlockCheckout(
 				ctx.session.user.id,
 				input.templateId,
+				input.consent,
 				input.returnPath,
 				input.code,
 			),

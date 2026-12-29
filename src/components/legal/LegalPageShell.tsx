@@ -5,12 +5,19 @@ import type { PropsWithChildren } from "react";
 type LegalPageShellProps = PropsWithChildren<{
 	title: string;
 	description: string;
+	/** Ligne de bas de page (défaut : version V1 indicative) */
+	versionNote?: string;
 }>;
 
 /**
  * Coquille commune des pages légales (CGU, privacy, mentions).
  */
-export const LegalPageShell = ({ title, description, children }: LegalPageShellProps) => {
+export const LegalPageShell = ({
+	title,
+	description,
+	versionNote = "Dernière mise à jour : septembre 2026 — version V1 indicative, à faire valider.",
+	children,
+}: LegalPageShellProps) => {
 	return (
 		<>
 			<Head>
@@ -28,9 +35,7 @@ export const LegalPageShell = ({ title, description, children }: LegalPageShellP
 				<article className="legal-prose flex flex-col gap-5 text-sm leading-relaxed text-zinc-800 dark:text-zinc-200 [&_h2]:m-0 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-zinc-900 [&_h2]:dark:text-zinc-50 [&_p]:m-0 [&_ul]:m-0 [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
 					{children}
 				</article>
-				<p className="mt-10 text-xs text-zinc-500 dark:text-zinc-400">
-					Dernière mise à jour : septembre 2026 — version V1 indicative, à faire valider.
-				</p>
+				<p className="mt-10 text-xs text-zinc-500 dark:text-zinc-400">{versionNote}</p>
 			</main>
 		</>
 	);

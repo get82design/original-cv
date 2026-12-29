@@ -8,6 +8,7 @@ import { useState } from "react";
 import { TemplateCatalogBadges } from "@/components/badge/TemplateCatalogBadges";
 import { PromoCodeField } from "@/features/billing/PromoCodeField";
 import { formatEuros, PromoPrice } from "@/features/billing/PromoPrice";
+import { SalesConsentGate } from "@/features/billing/SalesConsentGate";
 import { buildTemplateMarketingCopy } from "@/features/models-list/templateMarketingCopy";
 import type { PublicTemplateDetail } from "@/services/cv/cvTemplateService";
 import type { TemplateNavItem } from "@/services/cv/templateNeighbors";
@@ -123,6 +124,33 @@ export const TemplateDetailPage = ({ template, prev, next }: TemplateDetailPageP
 								}
 								disabled={isPending}
 							/>
+							<SalesConsentGate
+								key={template.id}
+								variant="ACCOUNT"
+								disabled={isPending}
+								className="mt-1"
+							>
+								{(consent) => (
+									<div>
+										<Button
+											type="button"
+											label={`Débloquer pour ${formatEuros(unlockPrice ?? template.priceCents ?? 0)}`}
+											outlined
+											loading={isPending}
+											disabled={isPending || !consent}
+											onClick={() => {
+												if (!consent) return;
+												startCheckout(
+													template.id,
+													consent,
+													undefined,
+													quote && appliedCode ? appliedCode : undefined,
+												);
+											}}
+										/>
+									</div>
+								)}
+							</SalesConsentGate>
 						</div>
 					) : null}
 
@@ -130,31 +158,14 @@ export const TemplateDetailPage = ({ template, prev, next }: TemplateDetailPageP
 						<Link href={useHref}>
 							<Button type="button" label="Utiliser ce modèle" />
 						</Link>
-						{template.isPurchasable && template.priceCents != null ? (
-							isAuthenticated ? (
+						{canBuy && !isAuthenticated ? (
+							<Link href="/login">
 								<Button
 									type="button"
-									label={`Débloquer pour ${formatEuros(unlockPrice ?? template.priceCents)}`}
+									label={`Débloquer pour ${formatEuros(template.priceCents ?? 0)} (connexion)`}
 									outlined
-									loading={isPending}
-									disabled={isPending}
-									onClick={() =>
-										startCheckout(
-											template.id,
-											undefined,
-											quote && appliedCode ? appliedCode : undefined,
-										)
-									}
 								/>
-							) : (
-								<Link href="/login">
-									<Button
-										type="button"
-										label={`Débloquer pour ${formatEuros(template.priceCents)} (connexion)`}
-										outlined
-									/>
-								</Link>
-							)
+							</Link>
 						) : null}
 						<Link href="/modeles">
 							<Button type="button" label="Voir le catalogue" outlined />

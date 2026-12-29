@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } fr
 import { prisma } from "../../lib/prisma";
 import { appRouter } from "../../server/api/root";
 import { guestPdfService } from "../../src/services/billing/guestPdfService";
+import { SALES_CONSENT } from "../utils/sales-consent";
 
 // Les modules sont partagés entre fichiers (isolate: false) : on espionne le singleton
 // puis on restaure après chaque test.
@@ -55,17 +56,17 @@ describe("guestRouter", () => {
 		mocks.createCheckout.mockResolvedValue({ url: "https://stripe.test/g" } as never);
 		const cv = { title: "mon cv" };
 
-		await publicCaller("203.0.113.7").guest.createCheckout({ cv });
+		await publicCaller("203.0.113.7").guest.createCheckout({ cv, consent: SALES_CONSENT });
 
-		expect(mocks.createCheckout).toHaveBeenCalledWith(cv, "203.0.113.7");
+		expect(mocks.createCheckout).toHaveBeenCalledWith(cv, "203.0.113.7", SALES_CONSENT);
 	});
 
 	it("createCheckout utilise « unknown » quand l'IP est inconnue", async () => {
 		mocks.createCheckout.mockResolvedValue({ url: "https://stripe.test/g" } as never);
 
-		await publicCaller().guest.createCheckout({ cv: {} });
+		await publicCaller().guest.createCheckout({ cv: {}, consent: SALES_CONSENT });
 
-		expect(mocks.createCheckout).toHaveBeenCalledWith({}, "unknown");
+		expect(mocks.createCheckout).toHaveBeenCalledWith({}, "unknown", SALES_CONSENT);
 	});
 
 	it("status transmet le jeton", async () => {

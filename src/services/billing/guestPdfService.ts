@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { Prisma } from "../../../generated/prisma/client";
 import { prisma } from "../../../lib/prisma";
+import type { SalesConsent } from "../../utils/salesTerms";
 import {
 	GUEST_PDF_RETENTION_DAYS,
 	GUEST_PHOTO_MAX_CHARS,
@@ -22,6 +23,7 @@ import {
 import { PDF_DEFAULT_TIMEOUT_MS, type PdfProvider } from "../pdf/pdfProvider";
 import { cvSaveSchema } from "../schemas/cvSave.schema";
 import { getPreviewStorage, type PreviewStorage } from "../storage/previewStorage";
+import { requireSalesConsent } from "./salesConsent";
 import type { StripeBillingClient } from "./stripeCheckoutService";
 import { getStripe } from "./stripeClient";
 
@@ -31,13 +33,7 @@ export type GuestPdfOfferView = {
 };
 
 export type GuestPdfStatusValue =
-	| "AWAITING_PAYMENT"
-	| "PENDING"
-	| "RUNNING"
-	| "READY"
-	| "FAILED"
-	| "EXPIRED"
-	| "REFUNDED";
+	"AWAITING_PAYMENT" | "PENDING" | "RUNNING" | "READY" | "FAILED" | "EXPIRED" | "REFUNDED";
 
 export type GuestPdfStatusResult = {
 	status: GuestPdfStatusValue;
@@ -101,8 +97,10 @@ export class GuestPdfService {
 	async createCheckout(
 		cv: unknown,
 		clientKey: string,
+		consent: SalesConsent,
 	): Promise<{ url: string; downloadToken: string }> {
 		this.limiter.check(clientKey || "unknown");
+		const acceptedTerms = requireSalesConsent(consent);
 
 		const parsed = cvSaveSchema.safeParse(cv);
 		if (!parsed.success) {
@@ -160,6 +158,7 @@ export class GuestPdfService {
 				currency: "eur",
 				stripeSessionId: session.id,
 				stripePriceId: offer.stripePriceId,
+				...acceptedTerms,
 				guestPurchase: {
 					create: {
 						templateId: template.id,
