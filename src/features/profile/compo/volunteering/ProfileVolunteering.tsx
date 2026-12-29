@@ -190,7 +190,7 @@ export const ProfileVolunteering = ({ cvs }: { cvs: CV[] }) => {
 								<div className="mt-1 max-md:mt-0">
 									<TextareaProfile
 										placeholder="Description"
-										name={`volunteering.${idx}.content.description`}
+										name={`volunteerings.${idx}.content.description`}
 										fontSize={"14px"}
 										weight={300}
 										textAlign="justify"

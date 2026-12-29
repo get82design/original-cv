@@ -35,7 +35,7 @@ Features (`AiFeature`) : `IMPORT_CV` \| `REVIEW_CV` \| `REWRITE_SECTION` \| `COV
 - Écrite **côté serveur dans la même transaction que le débit** (`consumeAndLog({ result })` → `aiResultService.createInTx`) : payé ⇒ conservé, jamais écrit par le client. `payload` validé par `aiResult.schema` (une ligne dont la forme a changé est ignorée à la lecture).
 - Rattachée à un **CV** (`cvId`, ownership vérifié **avant** l’appel Gemini). CV pas encore enregistré : `cvId` null, puis `ai.attachResults` au premier enregistrement.
 - Rétention : plafond **50 résultats par CV** (les plus anciens sont supprimés à l’écriture) + suppression unitaire / « Tout effacer ». Supprimés avec le CV et avec le compte (cascade), inclus dans l’export RGPD (`aiResults`).
-- Reformulation : conservée **à la génération** ; `appliedAt` posé à l’application au CV (aperçu rouvert en lecture seule une fois appliquée, sinon encore applicable). Affichage « Générée le … ».
+- Reformulation : conservée **à la génération** ; `appliedAt` posé à l’application au CV (information seulement : elle reste applicable depuis l’onglet IA, sans nouveau débit). Affichage « Générée le … ».
 - Distinct de `AiEvent` (journal de stats sans contenu, `userId` null après purge).
 
 ## Compteur IA user

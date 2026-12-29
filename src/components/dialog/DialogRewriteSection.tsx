@@ -13,8 +13,8 @@ interface DialogRewriteSectionProps {
 	loading?: boolean;
 	rewrite: CvRewriteSection | null;
 	selectedType: CvRewriteSectionType | null;
-	/** Aperçu d’une reformulation déjà appliquée : pas de bouton « Appliquer ». */
-	readOnly?: boolean;
+	/** Déjà appliquée une fois : reste applicable (CV quitté sans enregistrer, texte modifié depuis…). */
+	alreadyApplied?: boolean;
 	onHide: () => void;
 	onPickSection: (section: CvRewriteSectionOption) => void;
 	onApply: () => void;
@@ -30,7 +30,7 @@ export const DialogRewriteSection = ({
 	loading = false,
 	rewrite,
 	selectedType,
-	readOnly = false,
+	alreadyApplied = false,
 	onHide,
 	onPickSection,
 	onApply,
@@ -47,16 +47,7 @@ export const DialogRewriteSection = ({
 	};
 
 	const footer =
-		step === "preview" && readOnly ? (
-			<div className="flex flex-wrap justify-end gap-2">
-				<Button
-					type="button"
-					label="Fermer"
-					onClick={handleHide}
-					className="bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"
-				/>
-			</div>
-		) : step === "preview" ? (
+		step === "preview" ? (
 			<div className="flex flex-wrap justify-end gap-2">
 				<Button
 					type="button"
@@ -70,7 +61,7 @@ export const DialogRewriteSection = ({
 				/>
 				<Button
 					type="button"
-					label="Appliquer au CV"
+					label={alreadyApplied ? "Appliquer à nouveau" : "Appliquer au CV"}
 					icon="pi pi-check"
 					onClick={onApply}
 					className="bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PropsWithChildren } from "react";
+import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from "react";
 import { FormProvider, useForm, type FieldErrors, type Resolver } from "react-hook-form";
 import type { CvFormValues } from "../../../../services/schemas/cvSave.schema";
 import { formCvDefaultValue } from "./defaultValue";
@@ -22,6 +22,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { cvValidationSchema } from "./validationSchema";
 import { useCvSlotCheckout } from "@/features/billing/useCvSlotCheckout";
 import { DialogCvLimitReached } from "../dialog/DialogCvLimitReached";
+import { DialogUnsavedChanges } from "../dialog/DialogUnsavedChanges";
+import { useLeaveGuard } from "../../hooks/useLeaveGuard";
+import { createCvChangeTracker } from "../../utils/cvChangeTracker";
 import { DialogStartContent } from "./DialogStartContent";
 import { DialogImportReview } from "./DialogImportReview";
 import { fileToBase64 } from "../../utils/fileToBase64";
@@ -114,6 +117,46 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 
 	const watchAll = watch();
 
+	const [tracker] = useState(() => createCvChangeTracker(getValues));
+	/** Un brouillon écrit dans cette session continue d’être tenu à jour (même après annulation). */
+	const draftWritten = useRef(false);
+
+	/** Remplace le contenu par un CV chargé, vierge ou enregistré : rien à perdre à ce stade. */
+	const resetClean = useCallback(
+		(next: CvFormValues) => {
+			reset(next);
+			tracker.markClean();
+			draftWritten.current = false;
+		},
+		[reset, tracker],
+	);
+
+	// Avant que l’interaction ne modifie le formulaire (phase de capture).
+	useEffect(() => {
+		const events = ["pointerdown", "keydown", "click", "input"] as const;
+		for (const e of events) window.addEventListener(e, tracker.snapshot, true);
+		return () => {
+			for (const e of events) window.removeEventListener(e, tracker.snapshot, true);
+		};
+	}, [tracker]);
+
+	/** Fenêtre de démarrage ouverte : le CV affiché derrière n’est pas encore celui de l’utilisateur. */
+	const choosingStart = visibleSelectModel || visibleStartContent;
+
+	/** Invité : garde le brouillon, sans jamais l’écraser par un CV que l’utilisateur n’a pas modifié. */
+	const saveDraftIfChanged = () => {
+		if (status !== "unauthenticated" || idCv !== "0" || choosingStart) return;
+		if (!draftWritten.current && !tracker.hasChanges()) return;
+		saveGuestCvDraft(getValues());
+		draftWritten.current = true;
+	};
+
+	const { pendingUrl, stay, leave } = useLeaveGuard({
+		shouldBlock: () => status === "authenticated" && !choosingStart && tracker.hasChanges(),
+		onLeave: saveDraftIfChanged,
+	});
+	const [savingBeforeLeave, setSavingBeforeLeave] = useState(false);
+
 	const showSuccess = () => {
 		toast?.current?.show({
 			severity: "success",
@@ -145,21 +188,11 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 		},
 	);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: relancé à chaque changement du formulaire
 	useEffect(() => {
-		if (status !== "unauthenticated") return; // pas de save si connecté
-		if (idCv !== "0") return; // pas de save si CV existant
-		const timeout = setTimeout(() => {
-			saveGuestCvDraft(watchAll as CvFormValues);
-		}, 10000); // 10s après le dernier changement
+		const timeout = setTimeout(saveDraftIfChanged, 10000); // 10s après le dernier changement
 		return () => clearTimeout(timeout);
-	}, [watchAll, status, idCv]);
-
-	useEffect(() => {
-		if (status !== "unauthenticated" || idCv !== "0") return;
-		const handler = () => saveGuestCvDraft(getValues() as CvFormValues);
-		window.addEventListener("beforeunload", handler);
-		return () => window.removeEventListener("beforeunload", handler);
-	}, [status, idCv, getValues]);
+	}, [watchAll, status, idCv, choosingStart]);
 
 	useEffect(() => {
 		if (idCv !== "0" || template) return;
@@ -179,7 +212,9 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 			return;
 		}
 		appliedFromUrl.current = true;
-		clearGuestCvDraft();
+		// Brouillon conservé et proposé dans DialogStartContent
+		const oldDraft = loadGuestCvDraft();
+		setDraft(oldDraft?.templateId ? oldDraft : undefined);
 		clearTemplateCache();
 
 		const next = switchTemplate(formCvDefaultValue, model, {
@@ -192,21 +227,23 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 			}
 		}
 		// Profil / import : plus d’auto-apply — stub DialogStartContent à la place
-		reset(next);
+		resetClean(next);
 		clearCvFormHistory();
 		setVisibleStartContent(true);
-	}, [idCv, template, modeles, reset, color, colors]);
+	}, [idCv, template, modeles, resetClean, color, colors]);
 
 	useEffect(() => {
 		if (!dataCv) return;
 		if (needsTemplate && !dataTemplate) return; // attendre le template
 		const stamp = `${dataCv.id}:${new Date(dataCv.updatedAt).toISOString()}`;
 		if (loadedStampRef.current === stamp) return;
+		// Même CV rafraîchi en arrière-plan : ne pas écraser ce que l’utilisateur est en train d’écrire.
+		if (loadedStampRef.current?.startsWith(`${dataCv.id}:`) && tracker.hasChanges()) return;
 		loadedStampRef.current = stamp;
 		const base = mapCvToSaveInput(dataCv);
-		reset(needsTemplate && dataTemplate ? applyTemplateToForm(base, dataTemplate) : base);
+		resetClean(needsTemplate && dataTemplate ? applyTemplateToForm(base, dataTemplate) : base);
 		clearCvFormHistory();
-	}, [dataCv, dataTemplate, needsTemplate, reset]);
+	}, [dataCv, dataTemplate, needsTemplate, resetClean, tracker]);
 
 	const onSelectModel = (withProfile: boolean) => {
 		if (modelSelect) {
@@ -219,7 +256,7 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 		withProfile: boolean,
 		opts?: { closeSelectModel?: boolean },
 	) => {
-		clearGuestCvDraft();
+		// L’ancien brouillon reste stocké tant que ce nouveau CV n’est pas modifié.
 		clearTemplateCache();
 		setDraft(undefined);
 		const picked = getValues("layoutGeneral.defaultStyles.primaryColor");
@@ -232,7 +269,7 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 		if (profile && withProfile) {
 			applyProfileToNext(next, profile, model);
 		}
-		reset(next);
+		resetClean(next);
 		if (opts?.closeSelectModel !== false) {
 			setVisibleSelectModel(false);
 		}
@@ -240,8 +277,10 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 
 	const onResumeDraft = () => {
 		if (draft) {
-			reset(draft);
+			resetClean(draft);
+			clearCvFormHistory();
 			setVisibleSelectModel(false);
+			setVisibleStartContent(false);
 		}
 	};
 
@@ -254,7 +293,7 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 			if (model) {
 				const next = structuredClone(current);
 				applyProfileToNext(next, profile, model);
-				reset(next);
+				resetClean(next);
 			}
 		}
 		setVisibleStartContent(false);
@@ -351,7 +390,7 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 			// le save a déjà réussi — ne pas faire échouer la sauvegarde
 			console.error("[setPreview] failed after save", err);
 		}
-		reset(mapCvToSaveInput(saved));
+		resetClean(mapCvToSaveInput(saved));
 		loadedStampRef.current = `${saved.id}:${new Date(saved.updatedAt).toISOString()}`;
 		clearCvFormHistory();
 		utils.cv.byId.setData({ id: saved.id }, saved);
@@ -359,23 +398,27 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 			utils.cv.byId.invalidate({ id: saved.id }),
 			utils.cv.allByUser.invalidate(),
 		]);
-		clearGuestCvDraft();
+		// Enregistrer un CV existant ne concerne pas le brouillon d’un nouveau CV.
+		if (idCv === "0") clearGuestCvDraft();
 		clearTemplateCache();
 		if (idCv !== saved.id) await router.replace(`/cv/${saved.id}`);
 		showSuccess();
 	};
 
-	const onSubmit = async (cv: CvFormValues) => {
+	/** true si le CV est enregistré. */
+	const onSubmit = async (cv: CvFormValues): Promise<boolean> => {
 		try {
 			await persistCv(cv);
+			return true;
 		} catch (err) {
 			console.error(err);
 			if (isCvLimitError(err)) {
 				setVisibleLimitDialog(true);
-				return;
+				return false;
 			}
 			const message = err instanceof Error && err.message ? err.message : undefined;
 			showError(message);
+			return false;
 		}
 	};
 
@@ -443,7 +486,21 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 
 	/** Seul point d’entrée UI pour sauvegarder (bouton « Sauver votre CV »). */
 	const requestSave = () => {
-		void handleSubmit(onSubmit, showValidationErrors)();
+		void handleSubmit(async (cv) => {
+			await onSubmit(cv);
+		}, showValidationErrors)();
+	};
+
+	const onSaveAndLeave = async () => {
+		setSavingBeforeLeave(true);
+		let saved = false;
+		await handleSubmit(async (cv) => {
+			saved = await onSubmit(cv);
+		}, showValidationErrors)();
+		setSavingBeforeLeave(false);
+		// Échec : on reste, le message ou la fenêtre de limite explique pourquoi.
+		if (saved) await leave();
+		else stay();
 	};
 
 	return (
@@ -475,6 +532,8 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 							visible={visibleStartContent}
 							onHide={() => !importBusy && setVisibleStartContent(false)}
 							hasProfile={!!profile}
+							hasDraft={!!draft}
+							onResumeDraft={onResumeDraft}
 							importing={importBusy}
 							onChoose={onStartContentChoose}
 							onImportPdf={onImportPdf}
@@ -485,6 +544,13 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 							draft={importDraft}
 							onHide={onCancelImportReview}
 							onConfirm={onConfirmImportReview}
+						/>
+						<DialogUnsavedChanges
+							visible={!!pendingUrl}
+							saving={savingBeforeLeave}
+							onStay={stay}
+							onLeave={() => void leave()}
+							onSaveAndLeave={() => void onSaveAndLeave()}
 						/>
 						<DialogCvLimitReached
 							visible={visibleLimitDialog}

@@ -1134,6 +1134,22 @@ describe("ProfileSaveService.save", () => {
 		expect(updated!.achievements[0]?.year).toBe(2022);
 	});
 
+	it("retire le statut « terminé » d'une étude ou formation sans date de fin", async () => {
+		const user = await createTestUser();
+		const saved = await profileSaveService.save(
+			user.id,
+			identity({
+				educations: [
+					item("edu", 1, { title: "Master", school: "Fac", start, obtained: "COMPLETED" }),
+				],
+				formations: [item("form", 1, { title: "SEO", start, status: "COMPLETED" })],
+			}),
+		);
+
+		expect(saved?.educations[0]?.obtained).toBeNull();
+		expect(saved?.formations[0]?.status).toBeNull();
+	});
+
 	it("replaces educations: keeps listed ids and deletes others", async () => {
 		const user = await createTestUser();
 		const created = await profileSaveService.save(

@@ -4,7 +4,7 @@ import { createExperienceSchema, createMissionExperienceSchema } from "./experie
 import { CvTimelineStatusSchema, LevelSchema } from "./enums";
 import { createMissionProjectSchema, createProjectSchema } from "./project.schema";
 import { createPublicationSchema } from "./publication.schema";
-import { createAchievementSchema } from "./achievement.schema";
+import { createAchievementSchema, parseYearInput } from "./achievement.schema";
 import { createMissionVolunteeringSchema, createVolunteeringSchema } from "./volunteering.schema";
 import { createEducationSchema } from "./education.schema";
 import { createSkillGroupSchema } from "./skillGroup.schema";
@@ -83,7 +83,7 @@ const achievementContentSchema = createAchievementSchema
 	.extend({
 		description: z.string().nullish(),
 		technology: z.string().nullish(),
-		year: z.number().nullish(),
+		year: z.preprocess(parseYearInput, z.number().int().nullish()).nullish(),
 	});
 
 const volunteeringContentSchema = createVolunteeringSchema

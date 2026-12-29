@@ -25,6 +25,7 @@ import {
 } from "../../services/schemas/cvTemplate.schema";
 import type { JsonValueType } from "@/services/schemas/cvModule.schema";
 import { dateToStringMonthYear } from "../../utils/date";
+import { cvPersonName } from "./utils/cvPersonName";
 
 type RouterOutputs = inferRouterOutputs<AppRouter>;
 export type CvFull = RouterOutputs["cv"]["byId"];
@@ -84,7 +85,8 @@ function deriveCvTitle(cv: CvFormValues): string {
 	const prenom = cv.datas?.header?.prenom?.trim() ?? "";
 	const nom = cv.datas?.header?.nom?.trim() ?? "";
 	if (prenom && nom) return `CV - ${prenom} ${nom}`;
-	return withFallback(cv.title, "Mon CV");
+	const name = cvPersonName(cv.datas?.header);
+	return withFallback(cv.title, name ? `CV - ${name}` : "Mon CV");
 }
 
 export function mapFormToSaveInput(cv: CvFormValues): CvSaveInput {

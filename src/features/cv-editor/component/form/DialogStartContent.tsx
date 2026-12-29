@@ -9,6 +9,9 @@ interface DialogStartContentProps {
 	onHide: () => void;
 	/** true si un profil est dispo (affiche l’option) */
 	hasProfile: boolean;
+	/** Un brouillon existe déjà : proposé avant de commencer un autre CV. */
+	hasDraft?: boolean;
+	onResumeDraft?: () => void;
 	/** Import en cours (désactive les actions) */
 	importing?: boolean;
 	onChoose?: (choice: StartContentChoice) => void;
@@ -24,6 +27,8 @@ export const DialogStartContent = ({
 	visible,
 	onHide,
 	hasProfile,
+	hasDraft = false,
+	onResumeDraft,
 	importing = false,
 	onChoose,
 	onImportPdf,
@@ -50,6 +55,20 @@ export const DialogStartContent = ({
 				<p className="m-0 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
 					Le modèle est déjà sélectionné. Choisissez la source des données.
 				</p>
+				{hasDraft ? (
+					<>
+						<p className="m-0 text-sm leading-relaxed text-amber-700 dark:text-amber-400">
+							Vous avez déjà un CV en cours. Il sera remplacé dès que vous modifierez ce nouveau CV.
+						</p>
+						<Button
+							type="button"
+							label="Reprendre mon CV en cours"
+							disabled={importing}
+							onClick={onResumeDraft}
+							className="!justify-center bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"
+						/>
+					</>
+				) : null}
 				<input
 					ref={fileInputRef}
 					type="file"

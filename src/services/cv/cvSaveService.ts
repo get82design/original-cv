@@ -2,7 +2,7 @@
 import { prisma } from "../../../lib/prisma";
 import { templateAccessService } from "../commons/templateAccessService";
 import { compactActiveOrders } from "../../utils/moduleOrder";
-import { validateTimeline } from "../../utils/validateTimeline";
+import { normalizeTimelineStatus, validateTimeline } from "../../utils/validateTimeline";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import type { CvSaveInput } from "../schemas/cvSave.schema";
 import type { TemplateModule } from "../schemas/cvTemplate.schema";
@@ -251,7 +251,8 @@ export class CvSaveService {
 
 					let projectId = item.id;
 
-					validateTimeline(rest.start, rest.end, rest.status);
+					const status = normalizeTimelineStatus(rest.end, rest.status);
+					validateTimeline(rest.start, rest.end, status);
 
 					const projectData = {
 						title: rest.title,
@@ -261,7 +262,7 @@ export class CvSaveService {
 						result: rest.result ?? null,
 						location: rest.location ?? null,
 						technology: rest.technology ?? null,
-						status: rest.status ?? null,
+						status,
 						order,
 						settings: settings ?? {},
 					};
@@ -437,13 +438,14 @@ export class CvSaveService {
 
 					let formationId = item.id;
 
-					validateTimeline(rest.start, rest.end, rest.status);
+					const status = normalizeTimelineStatus(rest.end, rest.status);
+					validateTimeline(rest.start, rest.end, status);
 
 					const formationData = {
 						title: rest.title,
 						start: rest.start,
 						end: rest.end ?? null,
-						status: rest.status ?? null,
+						status,
 						organismeFormation: rest.organismeFormation ?? null,
 						order,
 						settings: settings ?? {},
@@ -969,7 +971,8 @@ export class CvSaveService {
 
 					let educationId = item.id;
 
-					validateTimeline(rest.start, rest.end, rest.obtained);
+					const obtained = normalizeTimelineStatus(rest.end, rest.obtained);
+					validateTimeline(rest.start, rest.end, obtained);
 
 					const educationData = {
 						title: rest.title,
@@ -978,7 +981,7 @@ export class CvSaveService {
 						city: rest.city ?? null,
 						start: rest.start,
 						end: rest.end ?? null,
-						obtained: rest.obtained ?? null,
+						obtained,
 						order,
 						settings: settings ?? {},
 					};

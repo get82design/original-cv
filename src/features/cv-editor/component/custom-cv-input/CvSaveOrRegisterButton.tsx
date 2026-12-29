@@ -1,7 +1,7 @@
 import { useRouter } from "next/router";
 import { Button } from "primereact/button";
 import { useCvFormSave } from "@/features/cv-editor/component/form/CvFormSaveContext";
-import { saveGuestCvDraft } from "@/features/cv-editor/utils/guestCvDraft";
+import { hasGuestCvDraft, saveGuestCvDraft } from "@/features/cv-editor/utils/guestCvDraft";
 import type { CvFormValues } from "@/services/schemas/cvSave.schema";
 
 interface CvSaveOrRegisterButtonProps {
@@ -38,7 +38,9 @@ export function CvSaveOrRegisterButton({
 			type="button"
 			className="flex justify-center font-semibold"
 			onClick={() => {
-				saveGuestCvDraft(getValues());
+				// Un CV modifié est gardé au changement de page (FormCv). Ici : seulement le modèle choisi,
+				// sans écraser un brouillon existant.
+				if (!hasGuestCvDraft()) saveGuestCvDraft(getValues());
 				router.push("/register");
 			}}
 		>

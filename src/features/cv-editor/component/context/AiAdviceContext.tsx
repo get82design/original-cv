@@ -22,11 +22,7 @@ import type {
 
 /** Kinds de conseils empilables dans l’onglet IA. */
 export type AiAdviceKind =
-	| "review-cv"
-	| "rewrite-section"
-	| "cover-letter"
-	| "match-job"
-	| "match-rome-fiche";
+	"review-cv" | "rewrite-section" | "cover-letter" | "match-job" | "match-rome-fiche";
 
 export type AiAdviceEntry = {
 	/** Id du résultat conservé en base (comptes connectés). */
@@ -46,7 +42,7 @@ export type AiAdviceEntry = {
 	/** Reformulation générée — pour rouvrir l’aperçu */
 	rewrite?: CvRewriteSection;
 	rewriteSectionType?: CvRewriteSectionType;
-	/** True une fois la reformulation appliquée au CV (aperçu alors en lecture seule). */
+	/** True une fois la reformulation appliquée au CV (reste applicable). */
 	rewriteApplied?: boolean;
 };
 

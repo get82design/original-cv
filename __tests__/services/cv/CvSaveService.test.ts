@@ -685,6 +685,25 @@ function buildSaveInput(
 }
 
 describe("CvSaveService.save", () => {
+	it("enregistre une étude, une formation et un projet « terminés » sans date de fin", async () => {
+		const user = await createTestUser();
+		const template = await createTestTemplate();
+		const input = buildSaveInput(template.id);
+		const education = input.datas.education?.content[0];
+		const formation = input.datas.formation?.content[0];
+		const project = input.datas.project?.content[0];
+		if (!education || !formation || !project) throw new Error("données de test incomplètes");
+		education.content = { ...education.content, end: null, obtained: "COMPLETED" };
+		formation.content = { ...formation.content, end: null, status: "COMPLETED" };
+		project.content = { ...project.content, end: null, status: "COMPLETED" };
+
+		const saved = await cvSaveService.save(user.id, input);
+
+		expect(saved.educations[0]).toMatchObject({ end: null, obtained: null });
+		expect(saved.formations[0]).toMatchObject({ end: null, status: null });
+		expect(saved.projects[0]).toMatchObject({ end: null, status: null });
+	});
+
 	it("creates a full CV without cvId", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();

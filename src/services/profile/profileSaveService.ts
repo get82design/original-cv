@@ -1,4 +1,5 @@
 import { prisma } from "../../../lib/prisma";
+import { normalizeTimelineStatus } from "../../utils/validateTimeline";
 import { NotFoundError } from "../errors";
 import type { ProfileSaveInput } from "../schemas/profileSave.schema";
 
@@ -206,7 +207,7 @@ export class ProfileSaveService {
 						description: rest.description ?? null,
 						result: rest.result ?? null,
 						technology: rest.technology ?? null,
-						status: rest.status ?? null,
+						status: normalizeTimelineStatus(rest.end, rest.status),
 						order,
 					};
 
@@ -379,7 +380,7 @@ export class ProfileSaveService {
 						start: rest.start,
 						end: rest.end ?? null,
 						city: rest.city ?? null,
-						obtained: rest.obtained ?? null,
+						obtained: normalizeTimelineStatus(rest.end, rest.obtained),
 						order,
 					};
 					if (item.id) {
@@ -490,7 +491,7 @@ export class ProfileSaveService {
 						organismeFormation: rest.organismeFormation ?? "",
 						start: rest.start,
 						end: rest.end ?? null,
-						status: rest.status ?? null,
+						status: normalizeTimelineStatus(rest.end, rest.status),
 						order,
 					};
 					if (item.id) {

@@ -797,6 +797,15 @@ describe("mapFormToSaveInput", () => {
 		expect(cvSaveSchema.safeParse(input).success).toBe(true);
 	});
 
+	it("nomme le CV d'après le champ unique « Votre nom »", () => {
+		const input = mapFormToSaveInput(
+			baseForm({ title: "", datas: { header: { title: " Ada Lovelace " } } }),
+		);
+
+		expect(input.title).toBe("CV - Ada Lovelace");
+		expect(cvSaveSchema.safeParse(input).success).toBe(true);
+	});
+
 	it("falls back to the form title when the name is incomplete", () => {
 		const input = mapFormToSaveInput(
 			baseForm({

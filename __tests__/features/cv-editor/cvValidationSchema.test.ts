@@ -40,6 +40,11 @@ describe("cvValidationSchema", () => {
 			expect(issues(cv({ title: "  ", datas: { header: { nom: "Lovelace" } } }))).toHaveLength(1);
 		});
 
+		it("accepte le champ unique « Votre nom » (Oslo et la plupart des modèles)", () => {
+			expect(issues(cv({ title: "", datas: { header: { title: "Ada Lovelace" } } }))).toEqual([]);
+			expect(issues(cv({ title: "", datas: { header: { title: "  " } } }))).toHaveLength(1);
+		});
+
 		it("accepte nom + prénom sans titre", () => {
 			expect(
 				issues(cv({ title: "", datas: { header: { prenom: "Ada", nom: "Lovelace" } } })),

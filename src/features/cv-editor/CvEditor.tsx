@@ -100,8 +100,8 @@ export const CvEditor = () => {
 	const [visibleRewrite, setVisibleRewrite] = useState(false);
 	const [rewriteResult, setRewriteResult] = useState<CvRewriteResult | null>(null);
 	const [rewriteSectionType, setRewriteSectionType] = useState<CvRewriteSectionType | null>(null);
-	/** Aperçu rouvert depuis l’onglet IA : pas de ré-application au CV. */
-	const [rewriteReadOnly, setRewriteReadOnly] = useState(false);
+	/** Reformulation rouverte depuis l’onglet IA et déjà appliquée une fois. */
+	const [rewriteAlreadyApplied, setRewriteAlreadyApplied] = useState(false);
 	/** Résultat conservé de la reformulation affichée (pour la marquer appliquée). */
 	const [rewriteResultId, setRewriteResultId] = useState<string | null>(null);
 	const [visibleCoverLetter, setVisibleCoverLetter] = useState(false);
@@ -738,7 +738,7 @@ export const CvEditor = () => {
 			setRewriteSectionType(pending.sectionType);
 			setRewriteResult(null);
 			setRewriteResultId(null);
-			setRewriteReadOnly(false);
+			setRewriteAlreadyApplied(false);
 			setVisibleRewrite(true);
 			const { rewrite, result } = await rewriteSectionMutation.mutateAsync({
 				sectionType: pending.sectionType,
@@ -800,11 +800,11 @@ export const CvEditor = () => {
 		setRewriteResult(null);
 		setRewriteSectionType(null);
 		setRewriteResultId(null);
-		setRewriteReadOnly(false);
+		setRewriteAlreadyApplied(false);
 	};
 
 	const openRewriteDialog = () => {
-		setRewriteReadOnly(false);
+		setRewriteAlreadyApplied(false);
 		setRewriteResultId(null);
 		setRewriteResult(null);
 		setRewriteSectionType(null);
@@ -904,8 +904,8 @@ export const CvEditor = () => {
 		setRewriteSectionType(entry.rewriteSectionType);
 		setRewriteResult(entry.rewrite);
 		setRewriteResultId(entry.id);
-		// Déjà appliquée : aperçu seul. Sinon on peut encore l’appliquer (l’utilisateur l’a payée).
-		setRewriteReadOnly(!!entry.rewriteApplied);
+		// Toujours applicable : l’utilisateur l’a payée, et a pu quitter sans enregistrer.
+		setRewriteAlreadyApplied(!!entry.rewriteApplied);
 		setVisibleRewrite(true);
 	};
 
@@ -1162,14 +1162,14 @@ export const CvEditor = () => {
 					loading={rewriteSectionMutation.isPending}
 					rewrite={rewriteResult}
 					selectedType={rewriteSectionType}
-					readOnly={rewriteReadOnly}
+					alreadyApplied={rewriteAlreadyApplied}
 					onHide={closeRewriteDialog}
 					onPickSection={(section) => {
 						void onPickRewriteSection(section);
 					}}
 					onApply={onApplyRewrite}
 					onBackToPick={() => {
-						setRewriteReadOnly(false);
+						setRewriteAlreadyApplied(false);
 						setRewriteResult(null);
 						setRewriteSectionType(null);
 					}}

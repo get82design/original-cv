@@ -49,6 +49,7 @@ import {
 	isBlankTagGroup,
 	isBlankVolunteering,
 } from "@/utils/isBankSection";
+import { cvPersonName } from "@/features/cv-editor/utils/cvPersonName";
 import type { ListItem } from "@utils/type";
 import z from "zod";
 
@@ -83,6 +84,7 @@ export const cvValidationSchema = z
 					.object({
 						prenom: z.string().optional(),
 						nom: z.string().optional(),
+						title: z.string().optional(),
 					})
 					.passthrough()
 					.optional(),
@@ -113,10 +115,8 @@ export const cvValidationSchema = z
 		layoutGeneral: z.any().optional(),
 	})
 	.superRefine((cv, ctx) => {
-		const prenom = cv.datas?.header?.prenom?.trim() ?? "";
-		const nom = cv.datas?.header?.nom?.trim() ?? "";
 		const title = cv.title?.trim() ?? "";
-		if (!title && !(prenom && nom)) {
+		if (!title && !cvPersonName(cv.datas?.header)) {
 			ctx.addIssue({
 				code: "custom",
 				path: ["title"],
