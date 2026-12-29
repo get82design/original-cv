@@ -24,7 +24,6 @@ function templateImageAlt(template: TemplateCv): string {
 }
 
 export const HomeComponent = () => {
-	const breakpoint = useMediaQuery("(min-width: 1024px)");
 	const isSm = useMediaQuery("(min-width: 640px)");
 	const { status } = useSession();
 	const { data: templates } = trpc.cvTemplate.findAll.useQuery();
@@ -53,6 +52,7 @@ export const HomeComponent = () => {
 						isFeatured={template.isFeatured}
 						isPremium={template.isPremium}
 						size="md"
+						className="opacity-100!"
 					/>
 				</div>
 				<p className="absolute bottom-0 inset-x-0 text-center text-sm font-semibold px-2 py-1 bg-black/40 text-white">
@@ -81,7 +81,7 @@ export const HomeComponent = () => {
 	};
 
 	return (
-		<div className={"w-full p-4 md:p-8 relative flex flex-col gap-8"}>
+		<div className={"w-full p-4 pt-8 md:p-8 relative flex flex-col gap-8"}>
 			<div className="w-full" style={{ height: "calc(100vh - 114px)" }}>
 				<AppCard className="min-h-full flex gap-2">
 					<div className="w-full xl:w-1/2 px-4 sm:px-6 lg:pr-0 lg:pl-8 xl:pl-40 min-h-full flex flex-col justify-center gap-3 sm:gap-6">
@@ -94,15 +94,13 @@ export const HomeComponent = () => {
 							<SiteBrandLogo className="h-20 sm:h-28 lg:h-32 w-auto self-start" />
 						</div>
 
-						{breakpoint && (
-							<Link href="/cv/0" className="mt-2 self-start">
-								<Button
-									label="Créer votre CV gratuitement"
-									className="bg-primary hover:bg-primary-dark dark:bg-primary-dark hover:dark:bg-primary text-white dark:text-black font-bold"
-									size={!isSm ? "small" : "large"}
-								/>
-							</Link>
-						)}
+						<Link href="/cv/0" className="mt-2 self-start">
+							<Button
+								label="Créer votre CV gratuitement"
+								className="bg-primary hover:bg-primary-dark dark:bg-primary-dark hover:dark:bg-primary text-white dark:text-black font-bold"
+								size={!isSm ? "small" : "large"}
+							/>
+						</Link>
 						{status !== "authenticated" && (
 							<Link
 								className="text-primary hover:text-primary-dark dark:text-primary-dark hover:dark:text-primary hover:underline self-start"
