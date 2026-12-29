@@ -18,6 +18,7 @@ Détails techniques et métier. L'agent (Claude Code) charge `CLAUDE.md` en perm
 | [frontend.md](./frontend.md) | PrimeReact, RHF, modales, admin, profil |
 | [testing.md](./testing.md) | Vitest, miroir, DB de test |
 | [coding-style.md](./coding-style.md) | Style TS / React, Biome, anti-patterns |
+| [recette.md](./recette.md) | Recette manuelle page par page : testé, à corriger |
 | [archive/](./archive/README.md) | Documents terminés (roadmap V1, plans), hors règles |
 
 Vision et pricing long format : [`readme.md`](../readme.md) · backlog par version : [`TODO.md`](../TODO.md).
