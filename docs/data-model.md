@@ -118,4 +118,4 @@ Résumé — détail quotas / monétisation : [`business-rules.md`](./business-r
 
 - Noms générés : `prisma.cV`, `prisma.cVTemplate`, `prisma.cVModule`… — **ne pas inventer** `prisma.cv`.
 - Ownership toujours via `userId` (CV) ou `profile.userId` — helpers `assertCvOwnership` / `assertProfileOwnership`.
-- Suppression compte : cascades Prisma sur Profile / CV / grants / unlocks ; events et `Order` en `SetNull` où prévu (la commande reste, sans user).
+- Suppression compte : cascades Prisma sur Profile / CV / grants / unlocks ; events, `Order` et `WithdrawalRequest` en `SetNull` où prévu (la commande et la demande de rétractation restent, sans user).

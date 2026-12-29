@@ -126,6 +126,7 @@ model User {
   adminCreditLogsAsTarget AdminCreditLog[] @relation("AdminCreditLogTarget")
   adminCreditLogsAsActor  AdminCreditLog[] @relation("AdminCreditLogActor")
   orders            Order[]
+  withdrawalRequests WithdrawalRequest[]
 
   @@index([deletedAt])
 }
@@ -340,11 +341,67 @@ model Order {
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
   guestPurchase         GuestPdfPurchase?
+  /// Version des CGV acceptée avant le paiement (null : commande antérieure aux CGV)
+  termsVersion          String?
+  /// Date serveur de l'accord (CGV + demande d'exécution immédiate)
+  termsAcceptedAt       DateTime?
+  withdrawalRequests    WithdrawalRequest[]
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([paidAt])
   @@index([promotionId, status])
+}
+
+/// Traitement d'une demande de rétractation (le remboursement se fait dans Stripe, jamais ici)
+enum WithdrawalStatus {
+  /// À traiter
+  PENDING
+  /// Traitée
+  PROCESSED
+  /// Refusée
+  REJECTED
+}
+
+/// Envoi de l'accusé de réception par email
+enum WithdrawalReceiptStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+/// Déclaration de rétractation en ligne (`/retractation`), avec ou sans compte.
+/// Toujours enregistrée, même si aucune commande n'est retrouvée (`orderId` null).
+model WithdrawalRequest {
+  id                  String                  @id @default(cuid())
+  /// Clé aléatoire du formulaire : un double envoi ne crée qu'une demande
+  idempotencyKey      String                  @unique
+  userId              String?
+  user                User?                   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  orderId             String?
+  order               Order?                  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  /// Déclaration (null = effacé après suppression du compte)
+  firstName           String?
+  lastName            String?
+  email               String?
+  productLabel        String?
+  /// Jour d'achat déclaré (AAAA-MM-JJ), non vérifié
+  purchaseDate        String?
+  /// Référence déclarée, non vérifiée
+  purchaseReference   String?
+  status              WithdrawalStatus        @default(PENDING)
+  processedAt         DateTime?
+  receiptStatus       WithdrawalReceiptStatus @default(PENDING)
+  receiptSentAt       DateTime?
+  /// Compte purgé alors que la demande était à traiter : coordonnées effacées à la clôture
+  eraseContactOnClose Boolean                 @default(false)
+  /// Date et heure serveur de réception
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([orderId])
+  @@index([status, createdAt])
 }
 
 enum PromotionScope {
