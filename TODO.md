@@ -381,7 +381,7 @@ Objectif : app **utilisable** sur mobile, sans prétendre à l’égalité avec 
 
 - [x] **Plafonds sur les 2 crédits** (`freeDownloadsRemaining` + `downloadCredits`) : **50** chacun — livré 2026-11-02 (`creditCap.ts`, refus avant Checkout, cadeaux tronqués, doc `business-rules.md`, tests) · reste éventuel : afficher le plafond dans l’UI (désactiver « Acheter » d’avance) et borner les packs admin
 	- règles figées : refus **avant Checkout** si un pack dépasse un des deux soldes (message FR) · cadeaux `unlockGifts` / grants **tronqués** · pack déjà payé jamais tronqué au webhook · `Order` / `DownloadGrant` stockent le montant réellement accordé (refund cohérent) · abo V4 = stock mensuel **distinct**, hors plafond
-- [ ] `(?)` Points ouverts du `readme` §9 — **reportés** : pack Pro vs Premium Plus 1 mois dépend d’un abonnement V4 pas encore défini, et la stratégie templates premium d’une offre pas encore définitive → à retrancher quand les abos (V4) et le catalogue premium seront figés. **CGV** (rétractation service numérique, remboursement) : à traiter avant ouverture prod (checklist légale)
+- [ ] `(?)` Points ouverts du `readme` §9 — **reportés** : pack Pro vs Premium Plus 1 mois dépend d’un abonnement V4 pas encore défini, et la stratégie templates premium d’une offre pas encore définitive → à retrancher quand les abos (V4) et le catalogue premium seront figés. **CGV** (rétractation service numérique, remboursement) : projet en place le 2026-12-24, à faire valider avant ouverture prod (checklist légale)
 - [ ] Checklist légal **ouverture prod** (mentions remplies, URSSAF, CGU / privacy à jour, Stripe pro, cookies si GA)
 
 ---
@@ -451,6 +451,14 @@ Contexte : **pas de prod publique avant fin V3**. Preprod sert à figer / faire 
 	- [ ] **Avant prod (option 2)** : `invoice_creation` sur le Checkout **au-dessus d'un seuil** (prix final, promos comprises), seuil réglable dans `/admin/billing` (`AppSetting`) ; modèle de facture Stripe avec SIRET + « TVA non applicable, art. 293 B du CGI » ; tester en pré-prod (factures générées en mode test) ; vérifier les frais Stripe Invoicing
 	- [ ] Procédure facture sur demande (ou client pro) : Stripe → Factures → nouvelle facture → « marquer comme payée »
 - [ ] CGV : rétractation sur service numérique + remboursement (faire valider avant ouverture prod)
+	- [x] Page `/cgv` (projet versionné), cases avant chaque achat en euros vérifiées par le serveur, `/retractation` + liste `/admin/withdrawals` — 2026-12-24 (doc `billing.md`)
+	- [ ] **Validation par un juriste** : CGV, texte des cases, parcours de rétractation
+	- [ ] Remplir les champs « [À compléter…] » de `/cgv` (vendeur, TVA, contact, médiateur, encadré officiel des garanties)
+	- [ ] Fixer les règles de remboursement d’un modèle déjà utilisé et d’un emplacement
+	- [ ] E-mail de confirmation de commande avec les CGV acceptées (annoncé à l’article 5, pas encore codé)
+	- [ ] Mettre les CGU (« crédits non remboursables ») et la politique de confidentialité en accord avec les CGV
+	- [ ] Reprise des crédits lors d’un remboursement partiel (aujourd’hui à la main)
+	- [ ] Durée de conservation des demandes de rétractation envoyées sans compte
 - [ ] Parcours suppression compte toujours OK
 - [x] Portraits IA : regénérés avec un compte Gmail **personnel** (pas le compte pro de l’entreprise), puis conditions de Google re-capturées — 2026-12-23
 - [ ] Portraits IA : propriété / usage commercial des images générées confirmés par un juriste

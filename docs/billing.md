@@ -6,6 +6,43 @@ Fichiers clés : `src/services/billing/` (`stripeCheckoutService`, `promotionSer
 
 Invariants communs : le prix encaissé est **toujours** celui du Price Stripe ou calculé serveur (jamais envoyé par le client) ; chaque webhook est **idempotent** (`Order.stripeSessionId` unique) ; le crédit / déblocage n'est posé qu'à `checkout.session.completed`.
 
+## CGV et accord avant paiement
+
+- Page `/cgv` : **projet non validé par un juriste**, champs « [À compléter…] » visibles.
+- Version : `CGV_VERSION` (`src/utils/salesTerms.ts`, seule source client / serveur). **À changer à chaque modification du texte des CGV ou des cases** : c'est elle qui dit ce que l'acheteur a accepté.
+- Deux cases, jamais cochées d'avance, avant **tout achat en euros** (`SalesConsentGate`) : acceptation des CGV, puis demande d'exécution immédiate (texte propre au PDF sans compte). Aucune case pour les achats en crédits.
+- Points d'achat couverts : `DialogBuyCredits` (pack), `TemplateDetailPage` et `DialogDownloadCv` (modèle, depuis l'éditeur et le profil), `CvSlotBuyPanel` (emplacement, depuis `DialogBuyCvSlot` et `DialogCvLimitReached`), `DialogDownloadCv` en mode invité (PDF sans compte).
+- **Contrôle serveur** : `requireSalesConsent` (`services/billing/salesConsent.ts`) au début des quatre créations de Checkout. Accord incomplet ou version différente de la version courante → `ValidationError`, sans appel Stripe ni commande.
+- Trace : `Order.termsVersion` et `Order.termsAcceptedAt` (date serveur, couvre les deux cases). `null` = commande antérieure.
+
+## Rétractation en ligne
+
+### Demande
+
+- Page publique `/retractation` (pied de page « Renoncer au contrat ici » + profil), compte facultatif : saisie, récapitulatif, « Confirmer la rétractation ». Service `withdrawalService`, table `WithdrawalRequest`.
+- La demande est **toujours enregistrée**, même sans commande retrouvée, hors délai, ou si l'email échoue. Le délai s'apprécie en admin, jamais par un refus automatique.
+- Rapprochement avec une commande payée : connecté → ses propres commandes seulement ; visiteur → email de l'achat identique **et** une seule commande correspondante (référence, ou produit + jour d'achat). Sinon `orderId` reste null.
+- **Aucune divulgation** : la réponse et l'accusé ne disent jamais si une commande a été retrouvée.
+- Idempotence : `idempotencyKey` aléatoire du formulaire ; connecté, une déclaration identique encore à traiter pour la même commande est réutilisée.
+- Rate-limit : 5 / h / IP, en mémoire (comme `guest.createCheckout`).
+- Accusé (`sendWithdrawalReceiptEmail`) : déclaration, date et heure de Paris, numéro ; saisies échappées (`escapeHtml`). `receiptStatus` = `SENT` seulement si l'email est parti ; sinon l'écran le dit et propose de renvoyer.
+
+### Traitement (admin)
+
+- `/admin/withdrawals` : demandes à traiter, date limite de remboursement (14 jours après réception), statut à traiter / traitée / refusée. Changer le statut **ne rembourse rien**.
+- **Remboursement à la main dans Stripe.** Un remboursement partiel ne reprend pas les crédits : ajuster le solde du compte.
+- Montant suggéré (`withdrawalRefund.ts`), seulement si le calcul est fiable :
+  - pack : intégral si aucun Original dépensé depuis l'achat ; prorata si le solde et les dépenses ne viennent que de ce pack ; sinon « À calculer » ;
+  - modèle : intégral sans téléchargement avec ce modèle ni crédit inclus utilisé ; sinon règle à fixer ;
+  - emplacement : intégral (règle à fixer) ; PDF sans compte : intégral seulement s'il n'a pas été fourni ;
+  - rien au-delà de 14 jours, ni pour une commande déjà remboursée.
+
+### RGPD
+
+- Incluses dans l'export du compte.
+- Purge du compte : la ligne reste, comme `Order` (`userId` null), car elle prouve la demande. Demande close → nom, email et référence effacés. Demande **à traiter** → coordonnées gardées jusqu'à la clôture (`eraseContactOnClose`), sinon la personne ne pourrait plus être remboursée.
+- Pas encore fait : durée de conservation et purge des demandes envoyées sans compte (à fixer avec le juriste).
+
 ## Packs de crédits
 
 ### Achat
