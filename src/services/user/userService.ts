@@ -593,7 +593,17 @@ export class UserService {
 		});
 
 		// Événement anonyme (aucun identifiant) pour les stats admin agrégées.
+		// Rétractations : la demande reste (preuve, comme la commande). Close : coordonnées effacées ;
+		// encore à traiter : gardées jusqu'à la clôture, sinon la personne ne pourrait être remboursée.
 		await prisma.$transaction([
+			prisma.withdrawalRequest.updateMany({
+				where: { userId, status: { not: "PENDING" } },
+				data: { firstName: null, lastName: null, email: null, purchaseReference: null },
+			}),
+			prisma.withdrawalRequest.updateMany({
+				where: { userId, status: "PENDING" },
+				data: { eraseContactOnClose: true },
+			}),
 			prisma.user.delete({ where: { id: userId } }),
 			prisma.accountDeletionEvent.create({ data: { type: "PURGED" } }),
 		]);

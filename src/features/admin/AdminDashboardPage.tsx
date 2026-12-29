@@ -508,6 +508,12 @@ export function AdminDashboardPage() {
 									Commandes →
 								</Link>
 								<Link
+									href="/admin/withdrawals"
+									className="text-xs font-medium text-primary hover:underline dark:text-primary-dark"
+								>
+									Rétractations →
+								</Link>
+								<Link
 									href="/admin/promotions"
 									className="text-xs font-medium text-primary hover:underline dark:text-primary-dark"
 								>

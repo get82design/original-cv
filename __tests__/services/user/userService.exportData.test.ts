@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { prismaTest } from "../../../lib/prismaTest";
 import { NotFoundError } from "../../../src/services/errors";
 import { userService } from "../../../src/services/user/userService";
-import { createTestUser } from "../../utils/create-test-user";
+import { createCV } from "../../utils/create-test-cv-full-flow";
 import { createTestProfile } from "../../utils/create-test-profile";
 import { createTestTemplate } from "../../utils/create-test-template";
-import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestUser } from "../../utils/create-test-user";
 
 describe("userService.exportData", () => {
 	it("exporte profil, CV et historique de l'utilisateur sans secrets", async () => {
@@ -36,6 +36,27 @@ describe("userService.exportData", () => {
 
 		expect(data.profile).toBeNull();
 		expect(data.cvs).toHaveLength(0);
+	});
+
+	it("inclut les demandes de rétractation, et jamais celles d'un autre utilisateur", async () => {
+		const user = await createTestUser();
+		const other = await createTestUser();
+		await prismaTest.withdrawalRequest.createMany({
+			data: [
+				{ userId: user.id, idempotencyKey: "k1", email: "ada@test.local", productLabel: "Pack" },
+				{ userId: other.id, idempotencyKey: "k2", email: "autre@test.local" },
+			],
+		});
+
+		const data = await userService.exportData(user.id);
+
+		expect(data.withdrawalRequests).toHaveLength(1);
+		expect(data.withdrawalRequests[0]).toMatchObject({
+			email: "ada@test.local",
+			productLabel: "Pack",
+			status: "PENDING",
+		});
+		expect(data.withdrawalRequests[0]).not.toHaveProperty("idempotencyKey");
 	});
 
 	it("inclut les résultats IA conservés, et jamais ceux d'un autre utilisateur", async () => {

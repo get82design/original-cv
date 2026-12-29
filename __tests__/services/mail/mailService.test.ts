@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sendGuestPdfEmail, sendPasswordResetEmail } from "../../../src/services/mail/mailService";
+import {
+	sendGuestPdfEmail,
+	sendPasswordResetEmail,
+	sendWithdrawalReceiptEmail,
+} from "../../../src/services/mail/mailService";
 
 const env = process.env as Record<string, string | undefined>;
 const KEYS = ["VITEST", "NODE_ENV", "RESEND_API_KEY", "EMAIL_FROM"] as const;
@@ -51,6 +55,55 @@ describe("mailService", () => {
 			if (saved[k] === undefined) delete env[k];
 			else env[k] = saved[k];
 		}
+	});
+
+	describe("accusé de réception de rétractation", () => {
+		const receipt = {
+			to: "ada@test.local",
+			reference: "req_1",
+			firstName: "<b>Ada</b>",
+			lastName: 'O"Neil & <script>alert(1)</script>',
+			productLabel: "Pack de crédits",
+			purchaseDate: "2026-12-20",
+			purchaseReference: "<img src=x onerror=alert(1)>",
+			receivedAt: new Date("2026-12-24T23:30:00.000Z"),
+		};
+
+		it("contient la déclaration, la date et l'heure de Paris, et échappe chaque saisie", async () => {
+			asProduction({ apiKey: API_KEY });
+			const fetchMock = stubResend();
+
+			await expect(sendWithdrawalReceiptEmail(receipt)).resolves.toBe(true);
+
+			const { body } = sentPayload(fetchMock);
+			expect([body.to].flat()).toEqual(["ada@test.local"]);
+			expect(body.html).toContain("25 décembre 2026 à 00:30 (heure de Paris)");
+			expect(body.html).toContain("Pack de crédits");
+			expect(body.html).toContain("20/12/2026");
+			expect(body.html).toContain("req_1");
+			expect(body.html).toContain("&lt;b&gt;Ada&lt;/b&gt; O&quot;Neil &amp; &lt;script&gt;");
+			expect(body.html).not.toMatch(/<script|<img|<b>/);
+			expect(body.subject).toBe("Accusé de réception de votre rétractation");
+		});
+
+		it("sans clé ou en test : renvoie false et ne journalise aucune donnée personnelle", async () => {
+			const fetchMock = stubResend();
+			await expect(sendWithdrawalReceiptEmail(receipt)).resolves.toBe(false);
+			asProduction();
+			await expect(sendWithdrawalReceiptEmail(receipt)).resolves.toBe(false);
+
+			expect(fetchMock).not.toHaveBeenCalled();
+			expect(JSON.stringify(log.mock.calls)).not.toContain("ada@test.local");
+		});
+
+		it("erreur Resend → EMAIL_SEND_FAILED", async () => {
+			asProduction({ apiKey: API_KEY });
+			stubResend({
+				status: 422,
+				body: { name: "validation_error", message: "x", statusCode: 422 },
+			});
+			await expect(sendWithdrawalReceiptEmail(receipt)).rejects.toThrow("EMAIL_SEND_FAILED");
+		});
 	});
 
 	describe("en environnement de test", () => {

@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prismaTest } from "../../../lib/prismaTest";
+import * as stripeClient from "../../../src/services/billing/stripeClient";
+import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
+import * as previewStorage from "../../../src/services/storage/previewStorage";
 import {
 	ACCOUNT_GRACE_DAYS,
 	DAY_MS,
 	DELETE_ACCOUNT_CONFIRMATION,
 } from "../../../src/services/user/deleteAccount.constants";
 import { userService } from "../../../src/services/user/userService";
-import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
-import * as stripeClient from "../../../src/services/billing/stripeClient";
-import * as previewStorage from "../../../src/services/storage/previewStorage";
-import { createTestUser } from "../../utils/create-test-user";
+import { createCV } from "../../utils/create-test-cv-full-flow";
 import { createTestProfile } from "../../utils/create-test-profile";
 import { createTestTemplate } from "../../utils/create-test-template";
-import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestUser } from "../../utils/create-test-user";
 
 const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS);
 
@@ -165,6 +165,37 @@ describe("suppression de compte (soft-delete + purge)", () => {
 	});
 
 	describe("purgeAccount (suppression définitive)", () => {
+		it("garde les rétractations sans compte : closes anonymisées, à traiter gardées jusqu'à clôture", async () => {
+			const user = await createTestUser();
+			const base = { userId: user.id, firstName: "Ada", lastName: "L", email: "ada@test.local" };
+			await prismaTest.withdrawalRequest.createMany({
+				data: [
+					{ ...base, idempotencyKey: "k-closed", status: "PROCESSED", purchaseReference: "r" },
+					{ ...base, idempotencyKey: "k-pending" },
+				],
+			});
+
+			await userService.purgeAccount(user.id);
+
+			const rows = await prismaTest.withdrawalRequest.findMany({
+				orderBy: { idempotencyKey: "asc" },
+			});
+			expect(rows).toHaveLength(2);
+			expect(rows[0]).toMatchObject({
+				userId: null,
+				firstName: null,
+				lastName: null,
+				email: null,
+				purchaseReference: null,
+				status: "PROCESSED",
+			});
+			expect(rows[1]).toMatchObject({
+				userId: null,
+				email: "ada@test.local",
+				eraseContactOnClose: true,
+			});
+		});
+
 		it("deletes user, profile, CV and reset tokens ; anonymizes AI events", async () => {
 			const user = await createTestUser();
 			await createTestProfile(user.id, "Ada", "Lovelace");

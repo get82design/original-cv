@@ -29,10 +29,15 @@ import { adminRevenueBookService } from "../../../src/services/admin/adminRevenu
 import { adminTemplateService } from "../../../src/services/admin/adminTemplateService";
 import { adminUnlockService } from "../../../src/services/admin/adminUnlockService";
 import { adminUserService } from "../../../src/services/admin/adminUserService";
+import { adminWithdrawalService } from "../../../src/services/admin/adminWithdrawalService";
 import { revenueBookRangeSchema } from "../../../src/services/admin/revenueBookPeriod";
 import { aiBillingService } from "../../../src/services/ai/aiBillingService";
 import { PREMIUM_OPTION_KEYS } from "../../../src/services/commons/premiumOptions";
 import { ValidationError } from "../../../src/services/errors";
+import {
+	listWithdrawalsSchema,
+	updateWithdrawalStatusSchema,
+} from "../../../src/services/schemas/withdrawal.schema";
 import { adminProcedure, router } from "../trpc";
 
 const promotionFieldsSchema = {
@@ -420,6 +425,15 @@ export const adminRouter = router({
 			}),
 		)
 		.query(({ input }) => adminOrderService.listOrders(input)),
+
+	/** Demandes de rétractation : suivi seulement, aucun remboursement déclenché. */
+	listWithdrawals: adminProcedure
+		.input(listWithdrawalsSchema)
+		.query(({ input }) => adminWithdrawalService.list(input)),
+
+	updateWithdrawalStatus: adminProcedure
+		.input(updateWithdrawalStatusSchema)
+		.mutation(({ input }) => adminWithdrawalService.updateStatus(input.id, input.status)),
 
 	/** Livre des recettes d'une période (heure de Paris) : totaux + CSV. */
 	exportRevenueBook: adminProcedure

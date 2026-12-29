@@ -22,6 +22,9 @@ export const SiteFooter = () => {
 					<Link href="/mentions-legales" className={linkClass}>
 						Mentions légales
 					</Link>
+					<Link href="/retractation" className={linkClass}>
+						Renoncer au contrat ici
+					</Link>
 				</nav>
 			</div>
 		</footer>

@@ -69,6 +69,7 @@ import { skillBaseRouter } from "./routers/skillBase.router";
 import { tagBaseRouter } from "./routers/tagBase.router";
 import { unlockedTemplateRouter } from "./routers/unlockedTemplate.router";
 import { userRouter } from "./routers/user.router";
+import { withdrawalRouter } from "./routers/withdrawal.router";
 import { router } from "./trpc";
 
 export const appRouter = router({
@@ -143,6 +144,7 @@ export const appRouter = router({
 	profileStat: profileStatRouter,
 	profileVolunteering: profileVolunteeringRouter,
 	unlockedTemplate: unlockedTemplateRouter,
+	withdrawal: withdrawalRouter,
 });
 
 export type AppRouter = typeof appRouter;

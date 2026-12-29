@@ -43,6 +43,7 @@ export async function exportUserData(userId: string) {
 		aiEvents,
 		aiResults,
 		downloads,
+		withdrawalRequests,
 	] = await Promise.all([
 		profileService.findCompleteByUserId(userId),
 		prisma.cV.findMany({
@@ -103,6 +104,22 @@ export async function exportUserData(userId: string) {
 			orderBy: { createdAt: "asc" },
 			select: { variant: true, cvId: true, createdAt: true },
 		}),
+		prisma.withdrawalRequest.findMany({
+			where: { userId },
+			orderBy: { createdAt: "asc" },
+			select: {
+				firstName: true,
+				lastName: true,
+				email: true,
+				productLabel: true,
+				purchaseDate: true,
+				purchaseReference: true,
+				status: true,
+				processedAt: true,
+				receiptSentAt: true,
+				createdAt: true,
+			},
+		}),
 	]);
 
 	const cvsRaw = await Promise.all(cvRows.map((row) => cvService.findById(row.id)));
@@ -133,5 +150,6 @@ export async function exportUserData(userId: string) {
 		aiEvents,
 		aiResults,
 		downloads,
+		withdrawalRequests,
 	};
 }

@@ -26,6 +26,7 @@ import { DashboardNextAction } from "./compo/dashboard/DashboardNextAction";
 import { ProfileCvsCard } from "./compo/ProfileCvsCard";
 import { ProfileDangerZone } from "./compo/ProfileDangerZone";
 import { ProfilePreferences } from "./compo/ProfilePreferences";
+import { ProfileWithdrawal } from "./compo/ProfileWithdrawal";
 
 export const ProfilePage = () => {
 	const { data: cvs, isLoading } = trpc.cv.allByUser.useQuery();
@@ -268,7 +269,10 @@ export const ProfilePage = () => {
 					</div>
 				</div>
 				<div className="mt-8 grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-					<ProfilePreferences />
+					<div className="flex flex-col gap-4">
+						<ProfilePreferences />
+						<ProfileWithdrawal />
+					</div>
 					<ProfileDangerZone />
 				</div>
 			</div>
