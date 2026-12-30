@@ -1,13 +1,19 @@
-import { AppCard } from "@/components/card/AppCard";
 import { trpc } from "@utils/trpc";
 import { useRouter } from "next/router";
 import { Button } from "primereact/button";
 import { InputText } from "primereact/inputtext";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AppCard } from "@/components/card/AppCard";
 
 export const ResetPasswordCompo = () => {
 	const router = useRouter();
 	const token = typeof router.query.token === "string" ? router.query.token : "";
+	// Sans paramètre d'URL, router.isReady est vrai dès le premier rendu navigateur mais faux
+	// côté serveur : on attend le montage pour que les deux premiers rendus soient identiques.
+	const [ready, setReady] = useState(false);
+	useEffect(() => {
+		if (router.isReady) setReady(true);
+	}, [router.isReady]);
 	const [password, setPassword] = useState("");
 	const [confirm, setConfirm] = useState("");
 	const [message, setMessage] = useState<string | null>(null);
@@ -41,7 +47,7 @@ export const ResetPasswordCompo = () => {
 		);
 	};
 
-	if (!router.isReady) return null;
+	if (!ready) return null;
 
 	if (!token) {
 		return (
