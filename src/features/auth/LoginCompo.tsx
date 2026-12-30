@@ -52,6 +52,11 @@ export const LoginCompo = () => {
 				<p className="text-center text-xl font-semibold text-gray-400 dark:text-gray-600">
 					Welcome back!
 				</p>
+				{router.query.error === "AccountDisabled" && (
+					<p role="alert" className="text-center text-red-500">
+						Ce compte est désactivé. La connexion n’est pas possible.
+					</p>
+				)}
 				<div className="flex flex-col sm:flex-row justify-around gap-3 sm:gap-4 my-4">
 					{/* //! pas encore mis en place */}
 					<Button

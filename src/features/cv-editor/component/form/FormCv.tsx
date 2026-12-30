@@ -408,6 +408,8 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 		await Promise.all([
 			utils.cv.byId.invalidate({ id: saved.id }),
 			utils.cv.allByUser.invalidate(),
+			// Le premier CV enregistré offre un Mini
+			utils.user.getDownloadStatus.invalidate(),
 		]);
 		// Enregistrer un CV existant ne concerne pas le brouillon d’un nouveau CV.
 		if (idCv === "0") clearGuestCvDraft();

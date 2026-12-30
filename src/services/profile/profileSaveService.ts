@@ -2,6 +2,7 @@ import { prisma } from "../../../lib/prisma";
 import { normalizeTimelineStatus } from "../../utils/validateTimeline";
 import { NotFoundError } from "../errors";
 import type { ProfileSaveInput } from "../schemas/profileSave.schema";
+import { userService } from "../user/userService";
 
 export class ProfileSaveService {
 	async save(userId: string, input: ProfileSaveInput) {
@@ -14,7 +15,7 @@ export class ProfileSaveService {
 			throw new NotFoundError("User", userId);
 		}
 
-		return prisma.$transaction(async (tx) => {
+		const saved = await prisma.$transaction(async (tx) => {
 			// ——— 1. Profile (upsert via userId) ———
 			const profile = await tx.profile.upsert({
 				where: { userId },
@@ -829,6 +830,9 @@ export class ProfileSaveService {
 				},
 			});
 		});
+
+		await userService.grantMilestoneGift(userId, "PROFILE_CREATED");
+		return saved;
 	}
 }
 

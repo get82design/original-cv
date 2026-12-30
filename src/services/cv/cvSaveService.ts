@@ -1259,6 +1259,8 @@ export class CvSaveService {
 			return id;
 		});
 
+		await userService.grantMilestoneGift(userId, "FIRST_CV_SAVED");
+
 		return cvService.findById(cvId ?? "");
 	}
 }

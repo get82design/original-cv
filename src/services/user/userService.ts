@@ -53,6 +53,23 @@ export class UserService {
 		return user;
 	}
 
+	/**
+	 * Compte désactivé par un admin. Recherche aussi par email : à la première connexion Google ou
+	 * GitHub sur un compte existant, l'id reçu est encore celui du fournisseur.
+	 */
+	async isAccountDisabled(user: { id?: string | null; email?: string | null }): Promise<boolean> {
+		const or = [
+			...(user.id ? [{ id: user.id }] : []),
+			...(user.email ? [{ email: user.email }] : []),
+		];
+		if (or.length === 0) return false;
+		const disabled = await prisma.user.findFirst({
+			where: { isActive: false, OR: or },
+			select: { id: true },
+		});
+		return disabled !== null;
+	}
+
 	async findByEmail(email: string): Promise<User | null> {
 		return prisma.user.findUnique({
 			where: { email },
@@ -257,6 +274,24 @@ export class UserService {
 				);
 			}
 			throw err;
+		}
+	}
+
+	/**
+	 * Cadeau d'étape (profil créé, premier CV) : appelé à chaque enregistrement, accordé une seule
+	 * fois par compte. Un échec n'annule pas l'enregistrement déjà fait ; il sera retenté au prochain.
+	 */
+	async grantMilestoneGift(id: string, reason: "PROFILE_CREATED" | "FIRST_CV_SAVED") {
+		try {
+			const existing = await prisma.downloadGrant.findUnique({
+				where: { userId_reason: { userId: id, reason } },
+				select: { id: true },
+			});
+			if (!existing) await this.grantFreeDownload(id, reason);
+		} catch (err) {
+			// Deux enregistrements simultanés : le cadeau vient d'être accordé par l'autre
+			if (err instanceof ConflictError) return;
+			console.error(`[userService] cadeau ${reason} non accordé`, err);
 		}
 	}
 

@@ -55,6 +55,12 @@ Flux serveur (**async** via `pdfJobService` + tRPC `pdf.start` / `pdf.status`) :
 - One-shot : `@@unique([userId, reason])` — pas de double cadeau
 - Raisons code : `PROFILE_CREATED` \| `TEMPLATE_PURCHASED` \| `FIRST_CV_SAVED`
 - API : `userService.grantFreeDownload(userId, reason, amount?)`
+- **Actifs** : 1 Mini au premier enregistrement du profil (`PROFILE_CREATED`) et 1 au premier CV enregistré (`FIRST_CV_SAVED`), via `grantMilestoneGift` dans les services d’enregistrement. Un échec du cadeau n’annule pas l’enregistrement.
+- `TEMPLATE_PURCHASED` n’est accordé nulle part (les cadeaux d’un déblocage passent par `unlockGifts`).
+
+## Compte désactivé (admin)
+
+`User.isActive = false` : connexion refusée (mot de passe, Google, GitHub) et session ouverte neutralisée au prochain appel (`server/auth.ts`, `middleware.ts`). Réactivation : accès rétabli.
 
 ## Achats et paiements (Stripe)
 

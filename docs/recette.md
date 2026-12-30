@@ -210,10 +210,10 @@ Compte de test : « Camille Recette », rôle utilisateur, identifiants dans `pr
 
 | N° | Statut | Priorité | Constat |
 |----|--------|----------|---------|
-| P1 | 🔧 | Haute | **Un nouveau compte ne peut rien télécharger** : 0 Mini et aucun pack en vente en local. Les Minis prévus pour le profil créé et le premier CV ne sont donnés nulle part dans le code (`grantFreeDownload` n'est jamais appelé), alors que la fenêtre invité promet des « Minis offerts » |
+| P1 | ✔️ | Haute | **Un nouveau compte ne peut rien télécharger** : 0 Mini et aucun pack en vente en local. Les Minis prévus pour le profil créé et le premier CV ne sont donnés nulle part dans le code (`grantFreeDownload` n'est jamais appelé), alors que la fenêtre invité promet des « Minis offerts ». **Corrigé** : 1 Mini au premier enregistrement du profil et 1 au premier CV enregistré, une seule fois par compte. Un compte qui avait déjà un profil ou un CV les reçoit à son prochain enregistrement |
 | P2 | ✔️ | Haute | **Profil impossible à enregistrer** dès qu'on saisit l'année d'une réalisation : elle est envoyée comme du texte. Aucune autre modification ne passe tant que l'année est là. **Corrigé** : année acceptée, dans le profil et dans le CV |
 | P3 | ✔️ | Haute | La description d'une expérience bénévole n'est jamais enregistrée, et le message dit « Profil enregistré ». Nom de champ erroné : `volunteering` au lieu de `volunteerings` (`ProfileVolunteering.tsx:193`). **Corrigé** : description enregistrée |
-| P4 | 🔧 | Haute | Première création du profil : « Enregistrer » ne fait rien de visible, car les erreurs sont dans des champs cachés. Il faut trouver le crayon, visible seulement au survol sur ordinateur |
+| P4 | ✔️ | Haute | Première création du profil : « Enregistrer » ne fait rien de visible, car les erreurs sont dans des champs cachés. Il faut trouver le crayon, visible seulement au survol sur ordinateur. **Corrigé** : à la première création, les champs sont ouverts ; un refus affiche un message qui nomme les champs à corriger, et le crayon est toujours visible |
 | P12 | ✔️ | Haute | **CV impossible à enregistrer depuis un profil avec un diplôme sans date de fin** : message « INVALID_TIMELINE ». Le profil marque le diplôme « obtenu » par défaut dès son deuxième enregistrement, et `cvSaveService.ts:972` refuse alors l'absence de date de fin. Confirmé : sans ce statut, le même CV s'enregistre. **Corrigé** : « terminé » sans date de fin est ignoré (études, formations, projets) |
 | P5 | 🔧 | Moyenne | Quitter le profil sans enregistrer perd la saisie, sans avertissement |
 | P6 | 🔧 | Moyenne | Erreurs techniques en anglais montrées à l'utilisateur : bloc JSON pour un email invalide, « Invalid input: expected string… » pour le nom |
@@ -242,7 +242,7 @@ Compte de test : « Camille Recette », rôle utilisateur, identifiants dans `pr
 
 | N° | Statut | Priorité | Constat |
 |----|--------|----------|---------|
-| A1 | 🔧 | Haute | **« Désactiver le compte » ne bloque pas vraiment** : `isActive` n'est vérifié qu'à la connexion par mot de passe (`server/auth.ts:43`). Une session déjà ouverte et une connexion Google ou GitHub passent, alors que l'écran promet d'empêcher « la connexion et l'usage ». Déduit du code, non exécuté |
+| A1 | ✔️ | Haute | **« Désactiver le compte » ne bloque pas vraiment** : `isActive` n'est vérifié qu'à la connexion par mot de passe (`server/auth.ts:43`). Une session déjà ouverte et une connexion Google ou GitHub passent, alors que l'écran promet d'empêcher « la connexion et l'usage ». Déduit du code, non exécuté. **Corrigé** : connexion refusée aussi avec Google et GitHub, session ouverte bloquée dès l'action suivante et renvoyée vers la connexion. Vérifié à l'écran pour une session ouverte ; Google et GitHub vérifiés par tests seulement, à essayer en préprod |
 | A2 | 🔧 | Moyenne | Les échecs de PDF n'apparaissent pas dans « Erreurs API » : 0 erreur affichée malgré plusieurs échecs Browserless le jour même. Une panne d'export passerait inaperçue |
 | A3 | 🔧 | Moyenne | « Désactiver » et les réglages de crédits s'appliquent en un clic, sans confirmation (« Reset soft » en demande une). Crédits : constaté ; désactivation : lu dans le code |
 | A4 | 🔧 | Basse | « Connectés — En ligne récemment » compte les connexions des 15 dernières minutes, pas les personnes actives : 0 affiché avec deux sessions ouvertes |

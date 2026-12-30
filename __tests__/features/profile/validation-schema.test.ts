@@ -32,6 +32,16 @@ describe("profile validationSchema", () => {
 		}
 	});
 
+	it("profil jamais rempli ou espaces seuls : messages en français", () => {
+		for (const input of [{}, { firstName: "  ", lastName: "  " }]) {
+			const res = validationSchema.safeParse(input);
+			expect(res.error?.issues.map((i) => i.message)).toEqual([
+				"Le prénom est requis",
+				"Le nom est requis",
+			]);
+		}
+	});
+
 	it("conserve les champs inconnus (passthrough)", () => {
 		const res = validationSchema.safeParse({ ...base, extra: "x" });
 

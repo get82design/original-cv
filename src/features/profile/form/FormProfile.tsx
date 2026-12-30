@@ -3,7 +3,7 @@ import { trpc } from "@utils/trpc";
 import type { ListItem } from "@utils/type";
 import { Toast } from "primereact/toast";
 import { type PropsWithChildren, useEffect, useRef } from "react";
-import { FormProvider, type Resolver, useForm } from "react-hook-form";
+import { type FieldErrors, FormProvider, type Resolver, useForm } from "react-hook-form";
 import type {
 	AchievementInput,
 	CertificationInput,
@@ -48,6 +48,7 @@ import {
 	isBlankVolunteering,
 } from "@/utils/isBankSection";
 import { mapProfileToSaveInput } from "../mapProfileToSaveInput";
+import { profileErrorMessage } from "./profileErrorMessage";
 import { validationSchema } from "./validation-schema";
 
 export const FormProfile = ({ children }: PropsWithChildren) => {
@@ -265,6 +266,8 @@ export const FormProfile = ({ children }: PropsWithChildren) => {
 			onSuccess: (saved) => {
 				if (saved) reset(mapProfileToSaveInput(saved));
 				void utils.profile.avatar.invalidate();
+				// Le premier enregistrement offre un Mini
+				void utils.user.getDownloadStatus.invalidate();
 				toast.current?.show({
 					severity: "success",
 					summary: "Succès",
@@ -281,9 +284,18 @@ export const FormProfile = ({ children }: PropsWithChildren) => {
 		});
 	};
 
+	const onInvalid = (errors: FieldErrors<ProfileSaveInput>) => {
+		toast.current?.show({
+			severity: "error",
+			summary: "Profil non enregistré",
+			detail: profileErrorMessage(errors),
+			life: 6000,
+		});
+	};
+
 	return (
 		<FormProvider {...methods}>
-			<form onSubmit={handleSubmit(onSubmit)}>
+			<form onSubmit={handleSubmit(onSubmit, onInvalid)}>
 				<Toast ref={toast} />
 				{children}
 			</form>

@@ -96,6 +96,11 @@ export const authOptions: NextAuthOptions = {
 	},
 
 	callbacks: {
+		/** Compte désactivé : refuse aussi Google et GitHub (`authorize` couvre le mot de passe). */
+		async signIn({ user }) {
+			return (await userService.isAccountDisabled(user)) ? "/login?error=AccountDisabled" : true;
+		},
+
 		async jwt({ token, user }) {
 			if (user?.id) {
 				token.id = user.id;
@@ -107,14 +112,14 @@ export const authOptions: NextAuthOptions = {
 				token.plan = dbUser?.plan ?? "FREE";
 				token.role = dbUser?.role ?? "USER";
 			}
-			// Compte en cours de suppression (ou purgé) : les sessions déjà ouvertes, ex. sur un autre
+			// Compte désactivé, en cours de suppression ou purgé : les sessions déjà ouvertes, ex. sur un autre
 			// appareil, sont neutralisées sans attendre l'expiration du JWT.
 			if (token.id && !user) {
 				const status = await prisma.user.findUnique({
 					where: { id: token.id },
-					select: { deletedAt: true },
+					select: { deletedAt: true, isActive: true },
 				});
-				token.deleted = !status || status.deletedAt !== null;
+				token.deleted = !status || status.deletedAt !== null || !status.isActive;
 			}
 			return token;
 		},

@@ -5,7 +5,7 @@ export default withAuth(
 	function middleware(req) {
 		const { pathname } = req.nextUrl;
 		const token = req.nextauth.token;
-		const isAuth = !!token;
+		const isAuth = !!token && !token.deleted;
 		const isAuthPage = pathname.startsWith("/login") || pathname.startsWith("/register");
 
 		if (isAuthPage && isAuth) {
@@ -29,7 +29,8 @@ export default withAuth(
 					pathname.startsWith("/cv/0") ||
 					pathname.startsWith("/modeles");
 				if (isPublic) return true;
-				return !!token;
+				// Compte désactivé ou en cours de suppression : retour à la connexion
+				return !!token && !token.deleted;
 			},
 		},
 	},

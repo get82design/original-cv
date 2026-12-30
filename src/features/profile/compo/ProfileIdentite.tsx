@@ -10,13 +10,32 @@ import { PhotoField } from "@/components/photo/PhotoField";
 import { TitleAppTwo } from "@/components/title/TitleAppTwo";
 import { DRIVING_LICENSE_OPTIONS } from "@/services/schemas/enums";
 import type { CV } from "../CompoPage";
+import { hasIdentityError } from "../form/profileErrorMessage";
 import { InputTextProfile } from "../input/InputTextProfile";
 import { DialogSelectCv } from "./common/DialogSelectCv";
 
 export const ProfileIdentite = ({ cvs }: { cvs: CV[] }) => {
-	const { watch, setValue, control } = useFormContext();
+	const {
+		watch,
+		setValue,
+		control,
+		formState: { errors, submitCount },
+	} = useFormContext();
 	const refProfil = useRef<SpeedDial>(null);
 	const [edit, setEdit] = useState(false);
+	const { data: savedProfile, isFetched } = trpc.profile.completeMe.useQuery();
+	const isFirstProfile = isFetched && !savedProfile;
+
+	// Première création : nom et prénom à remplir, directement modifiables
+	useEffect(() => {
+		if (isFirstProfile) setEdit(true);
+	}, [isFirstProfile]);
+
+	// Enregistrement refusé : ouvrir la carte, sinon les messages d'erreur restent masqués
+	// biome-ignore lint/correctness/useExhaustiveDependencies: uniquement après un essai d'enregistrement
+	useEffect(() => {
+		if (submitCount > 0 && hasIdentityError(errors)) setEdit(true);
+	}, [submitCount]);
 	const watchNom = watch("firstName");
 	const watchPrenom = watch("lastName");
 	const [visibleMaj, setVisibleMaj] = useState(false);
@@ -222,7 +241,6 @@ export const ProfileIdentite = ({ cvs }: { cvs: CV[] }) => {
 						direction="down"
 						className="speeddial-profil mini-speeddial"
 						style={{ top: 12, right: 8 }}
-						buttonClassName="opacity-0 transition duration-300 ease-in-out group-hover:opacity-100"
 					/>
 				</div>
 			</AppCard>
