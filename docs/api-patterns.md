@@ -59,7 +59,7 @@ Assemblage : `server/api/root.ts` → type `AppRouter`.
 | Groupe | Exemples `trpc.*` | Notes |
 |--------|-------------------|--------|
 | Cœur | `user`, `cv`, `profile`, `color` | Compte, CV agrégé, vivier |
-| Templates | `cvTemplate`, `unlockedTemplate` | Catalogue + unlock |
+| Templates | `cvTemplate`, `unlockedTemplate` | Catalogue + unlock ; `cvTemplate.create` en `adminProcedure` |
 | Modules CV | `cvModule`, `cvModuleItem` | Composition / ordre |
 | Entités `cv*` | `cvExperience`, `cvSkill`, … | Contenu instance CV |
 | Entités `profile*` | `profileExperience`, … | Contenu vivier |

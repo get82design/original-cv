@@ -89,6 +89,14 @@ const classiquePayload = {
 	},
 };
 
+function adminSession(user: { id: string; email: string }) {
+	return createTestSession({
+		id: user.id,
+		email: user.email,
+		role: "ADMIN",
+	});
+}
+
 describe("cvTemplateRouter", () => {
 	it("create returns UNAUTHORIZED without session", async () => {
 		const caller = await createTestCaller();
@@ -98,9 +106,19 @@ describe("cvTemplateRouter", () => {
 		});
 	});
 
-	it("create creates a template via tRPC", async () => {
+	it("create returns FORBIDDEN for non-admin", async () => {
 		const user = await createTestUser();
 		const caller = await createTestCaller(createTestSession(user));
+
+		await expect(caller.cvTemplate.create(modernePayload)).rejects.toMatchObject({
+			code: "FORBIDDEN",
+		});
+		expect(await caller.cvTemplate.findAll()).toEqual([]);
+	});
+
+	it("create creates a template via tRPC for ADMIN", async () => {
+		const user = await createTestUser();
+		const caller = await createTestCaller(adminSession(user));
 
 		const template = await caller.cvTemplate.create(modernePayload);
 
@@ -113,7 +131,7 @@ describe("cvTemplateRouter", () => {
 
 	it("create rejects invalid input (Zod)", async () => {
 		const user = await createTestUser();
-		const caller = await createTestCaller(createTestSession(user));
+		const caller = await createTestCaller(adminSession(user));
 		// name vide
 		await expect(
 			caller.cvTemplate.create({
@@ -163,7 +181,7 @@ describe("cvTemplateRouter", () => {
 
 	it("create returns CONFLICT when name already exists", async () => {
 		const user = await createTestUser();
-		const caller = await createTestCaller(createTestSession(user));
+		const caller = await createTestCaller(adminSession(user));
 
 		await caller.cvTemplate.create(modernePayload);
 
@@ -174,7 +192,7 @@ describe("cvTemplateRouter", () => {
 
 	it("findById returns a template", async () => {
 		const user = await createTestUser();
-		const caller = await createTestCaller(createTestSession(user));
+		const caller = await createTestCaller(adminSession(user));
 
 		const created = await caller.cvTemplate.create(modernePayload);
 		const found = await caller.cvTemplate.findById({ id: created.id });
@@ -202,7 +220,7 @@ describe("cvTemplateRouter", () => {
 
 	it("findById works without session", async () => {
 		const user = await createTestUser();
-		const authed = await createTestCaller(createTestSession(user));
+		const authed = await createTestCaller(adminSession(user));
 		const created = await authed.cvTemplate.create(modernePayload);
 		const guest = await createTestCaller();
 		const found = await guest.cvTemplate.findById({ id: created.id });
@@ -211,7 +229,7 @@ describe("cvTemplateRouter", () => {
 
 	it("findAll returns templates sorted by name", async () => {
 		const user = await createTestUser();
-		const caller = await createTestCaller(createTestSession(user));
+		const caller = await createTestCaller(adminSession(user));
 
 		await caller.cvTemplate.create(modernePayload);
 		await caller.cvTemplate.create(classiquePayload);
