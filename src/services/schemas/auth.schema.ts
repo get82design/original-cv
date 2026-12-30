@@ -7,8 +7,10 @@ export const acquisitionSchema = z.object({
 	campaign: z.string().max(100).optional(),
 });
 
+const emailSchema = z.string().trim().toLowerCase().email();
+
 export const registerSchema = z.object({
-	email: z.string().email(),
+	email: emailSchema,
 	password: z.string().min(8),
 	name: z.string().min(1).optional(),
 	/** Acceptation CGU + politique de confidentialité (obligatoire à l’inscription). */
@@ -17,7 +19,7 @@ export const registerSchema = z.object({
 });
 
 export const forgotPasswordSchema = z.object({
-	email: z.string().email(),
+	email: emailSchema,
 });
 
 export const resetPasswordSchema = z.object({

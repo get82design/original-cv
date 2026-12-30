@@ -62,6 +62,10 @@ Flux serveur (**async** via `pdfJobService` + tRPC `pdf.start` / `pdf.status`) :
 
 `User.isActive = false` : connexion refusée (mot de passe, Google, GitHub) et session ouverte neutralisée au prochain appel (`server/auth.ts`, `middleware.ts`). Réactivation : accès rétabli.
 
+**Rattachement Google / GitHub** : seulement avec un email vérifié par le fournisseur (`server/oauthEmail.ts`), sinon refus. L'inscription par mot de passe ne vérifie pas l'email : à la première preuve de propriété (`User.emailVerified` encore vide), mot de passe, comptes rattachés et sessions ouvertes du compte sont retirés (`userService.claimVerifiedEmail`). Si un mot de passe a été retiré, une fenêtre le dit une fois après la connexion (`Session.passwordRemoved`, `DialogPasswordRemoved`) ; il se redéfinit par « Mot de passe oublié ».
+
+**Durée de session** : 30 jours, ou 24 h si « Se souvenir de moi » est décoché (connexion par mot de passe).
+
 ## Achats et paiements (Stripe)
 
 Détail dans [`billing.md`](./billing.md) : packs de crédits (et plafond de solde), emplacement CV, unlock template en €, impression sans compte, promotions, livre des recettes.

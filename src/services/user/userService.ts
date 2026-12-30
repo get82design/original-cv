@@ -36,6 +36,8 @@ export type FreeDownloadGrantReason = (typeof FREE_DOWNLOAD_GRANT_REASONS)[numbe
 
 export { DELETE_ACCOUNT_CONFIRMATION } from "./deleteAccount.constants";
 
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
 export class UserService {
 	async findAll() {
 		return prisma.user.findMany();
@@ -70,9 +72,52 @@ export class UserService {
 		return disabled !== null;
 	}
 
+	/** Emails enregistrés en minuscules : la recherche ne dépend pas de la casse saisie. */
 	async findByEmail(email: string): Promise<User | null> {
 		return prisma.user.findUnique({
-			where: { email },
+			where: { email: normalizeEmail(email) },
+		});
+	}
+
+	/**
+	 * Avant une connexion Google ou GitHub : `allowed: false` si elle doit être refusée, faute d'email
+	 * vérifié par le fournisseur. Un compte fournisseur déjà rattaché passe toujours.
+	 *
+	 * L'inscription par mot de passe ne vérifie pas l'email : le compte trouvé a pu être créé par un
+	 * tiers. La première preuve de propriété retire donc ses anciens accès : mot de passe, comptes
+	 * rattachés et sessions ouvertes (`emailVerified` change, voir le callback `jwt`).
+	 */
+	async prepareOAuthSignIn(input: {
+		provider: string;
+		providerAccountId: string;
+		verifiedEmail: string | null;
+	}): Promise<{ allowed: boolean; passwordRemoved: boolean }> {
+		const { provider, providerAccountId, verifiedEmail } = input;
+		const linked = await prisma.account.findUnique({
+			where: { provider_providerAccountId: { provider, providerAccountId } },
+			select: { id: true },
+		});
+		if (linked) return { allowed: true, passwordRemoved: false };
+		if (!verifiedEmail) return { allowed: false, passwordRemoved: false };
+		return { allowed: true, passwordRemoved: await this.claimVerifiedEmail(verifiedEmail) };
+	}
+
+	/**
+	 * Email prouvé pour la première fois. Sans effet s'il l'était déjà ou si le compte n'existe pas.
+	 * Renvoie `true` si un mot de passe a été retiré.
+	 */
+	async claimVerifiedEmail(email: string): Promise<boolean> {
+		const user = await this.findByEmail(email);
+		if (!user || user.emailVerified) return false;
+		return prisma.$transaction(async (tx) => {
+			const { count } = await tx.user.updateMany({
+				where: { id: user.id, emailVerified: null },
+				data: { emailVerified: new Date(), password: null },
+			});
+			if (count === 0) return false;
+			await tx.account.deleteMany({ where: { userId: user.id } });
+			await tx.passwordResetToken.deleteMany({ where: { email: user.email } });
+			return user.password !== null;
 		});
 	}
 
@@ -424,7 +469,7 @@ export class UserService {
 		const acquisition = normalizeAcquisition(input.acquisition);
 		const user = await prisma.user.create({
 			data: {
-				email: input.email,
+				email: normalizeEmail(input.email),
 				password: hashedPassword,
 				name: input.name ?? null,
 				...(acquisition
@@ -465,8 +510,7 @@ export class UserService {
 	}
 
 	async requestPasswordReset(email: string) {
-		const normalized = email.trim().toLowerCase();
-		const user = await this.findByEmail(normalized);
+		const user = await this.findByEmail(email);
 		// Toujours le même retour (pas d'énumération d'emails)
 		if (!user) {
 			return { ok: true as const };

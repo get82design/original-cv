@@ -174,7 +174,7 @@ export const TemplateDetailPage = ({ template, prev, next }: TemplateDetailPageP
 							<Button type="button" label="Utiliser ce modèle" />
 						</Link>
 						{canBuy && !isAuthenticated ? (
-							<Link href="/login">
+							<Link href={`/login?callbackUrl=${encodeURIComponent(`/modeles/${template.slug}`)}`}>
 								<Button
 									type="button"
 									label={`Débloquer pour ${formatEuros(template.priceCents ?? 0)} (connexion)`}

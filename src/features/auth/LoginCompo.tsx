@@ -11,6 +11,7 @@ import { FaGithub, FaGoogle } from "react-icons/fa";
 import { AppCard } from "../../components/card/AppCard";
 import { hasGuestCvDraft } from "../cv-editor/utils/guestCvDraft";
 import { readAcquisition, withAcquisition } from "./acquisitionFromUrl";
+import { postLoginPath } from "./postLoginPath";
 
 export const LoginCompo = () => {
 	const router = useRouter();
@@ -18,12 +19,16 @@ export const LoginCompo = () => {
 		email: "",
 		password: "",
 	});
+	const [remember, setRemember] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+
+	const nextPath = () =>
+		postLoginPath(router.query.callbackUrl, hasGuestCvDraft(), window.location.origin);
 
 	/** Un compte OAuth peut être créé depuis /login : la source (UTM / referrer) suit le callbackUrl. */
 	const oauthCallbackUrl = () =>
 		withAcquisition(
-			hasGuestCvDraft() ? "/cv/0" : "/",
+			nextPath(),
 			readAcquisition(router.query, document.referrer, window.location.host),
 		);
 
@@ -33,9 +38,10 @@ export const LoginCompo = () => {
 		const result = await signIn("credentials", {
 			email: String(form.get("email")),
 			password: String(form.get("password")),
+			remember: String(remember),
 			redirect: false,
 		});
-		if (result?.ok) router.push(hasGuestCvDraft() ? "/cv/0" : "/");
+		if (result?.ok) router.push(nextPath());
 		else setError("Email ou mot de passe incorrect");
 	};
 
@@ -55,6 +61,12 @@ export const LoginCompo = () => {
 				{router.query.error === "AccountDisabled" && (
 					<p role="alert" className="text-center text-red-500">
 						Ce compte est désactivé. La connexion n’est pas possible.
+					</p>
+				)}
+				{router.query.error === "EmailNotVerified" && (
+					<p role="alert" className="text-center text-red-500">
+						L’adresse email de ce compte Google ou GitHub n’est pas vérifiée. Vérifiez-la chez
+						Google ou GitHub, puis réessayez.
 					</p>
 				)}
 				<div className="flex flex-col sm:flex-row justify-around gap-3 sm:gap-4 my-4">
@@ -118,9 +130,12 @@ export const LoginCompo = () => {
 							{error && <p className="text-red-500">{error}</p>}
 						</FloatLabel>
 						<div className="flex justify-between items-center my-2">
-							{/* //! pas encore mis en place (checkbox et Link)*/}
 							<div className="flex items-center gap-2">
-								<Checkbox id="remember" name="remember" checked={false} />
+								<Checkbox
+									inputId="remember"
+									checked={remember}
+									onChange={(e) => setRemember(!!e.checked)}
+								/>
 								<label htmlFor="remember">Se souvenir de moi</label>
 							</div>
 							<Link

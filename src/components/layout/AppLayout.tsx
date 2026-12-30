@@ -1,6 +1,7 @@
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
 import { useMediaQuery } from "../../../utils/useWindowWidth";
+import { DialogPasswordRemoved } from "../../features/auth/DialogPasswordRemoved";
 import { AppBar } from "../appBar/AppBar";
 import { NavBar } from "../navBar/NavBar";
 import { SeoRobotsMeta } from "../seo/SeoRobotsMeta";
@@ -26,6 +27,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 	return (
 		<div className="flex min-h-screen flex-col">
 			<SeoRobotsMeta />
+			<DialogPasswordRemoved />
 			<div className="flex w-full flex-1">
 				{session.status === "authenticated" && isSm && <NavBar />}
 				{/* Marge alignée sur la largeur de la NavBar (w-16 / xl:w-20) */}

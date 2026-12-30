@@ -99,7 +99,7 @@ Statut : ✅ OK · 🔧 à corriger · ✔️ corrigé et revérifié · ⏸️ 
 |----|--------|----------|---------|
 | F1 | 🔧 | Avant la prod | Aucun des 11 modèles premium n'est vendable en base locale (prix absent) : pas de bouton « Débloquer ». Prix et `stripePriceId` à renseigner dans l'admin, en préprod aussi |
 | F2 | ✔️ | Haute | Corrigé : la fiche d'un premium annonce le déblocage nécessaire pour télécharger, son prix, ou qu'il n'est pas encore en vente. Elle n'invite plus à « exporter ». Modèle déjà débloqué : la fiche le dit et ne propose plus l'achat (testé par le code seulement) |
-| F3 | 🔧 | Moyenne | « Débloquer (connexion) » mène à `/login`, qui renvoie ensuite vers l'accueil et non vers la fiche. Déduit du code, à confirmer une fois F1 réglé |
+| F3 | 🔧 | Moyenne | « Débloquer (connexion) » mène à `/login`, qui renvoie ensuite vers l'accueil et non vers la fiche. Déduit du code, à confirmer une fois F1 réglé. Lien et retour vers la fiche ajoutés avec C3 |
 | F4 | 🔧 | Basse | Mobile (375 × 812) : le bouton « Utiliser ce modèle » est juste sous l'écran à l'arrivée |
 | F5 | 🔧 | Basse | `?checkout=success` dans l'adresse suffit à afficher « Paiement reçu », même sans connexion ni achat (affichage seulement) |
 | F6 | 🔧 | Basse | `/modeles/ACCRA` et `/modeles/accra` affichent la même page, sans adresse canonique (référencement) |
@@ -178,13 +178,14 @@ Compte de test : « Camille Recette », rôle utilisateur, identifiants dans `pr
 | N° | Statut | Priorité | Constat |
 |----|--------|----------|---------|
 | C1 | ✔️ | Haute | **CV impossible à enregistrer** sur Oslo, sans profil : « Le titre du CV est requis (nom et prénom) » alors que « Votre nom » est rempli. La validation ne lit pas ce champ unique. D'après le code, les autres modèles à champ unique sont concernés aussi (43 sur 61). Avec les données d'un profil, l'enregistrement sur Oslo fonctionne. **Corrigé** : le champ unique « Votre nom » est accepté et donne son titre au CV |
-| C2 | 🔧 | Moyenne | Connexion sensible aux majuscules : `Camille.Recette@…` refusé pour un compte créé en minuscules. D'après le code, un compte créé avec des majuscules ne recevrait jamais l'email de réinitialisation |
-| C3 | 🔧 | Moyenne | Après connexion, retour à l'accueil au lieu de la page demandée (`callbackUrl` ignoré) |
-| C4 | 🔧 | Moyenne | « Se souvenir de moi » : la case ne se coche pas |
-| C5 | 🔧 | Moyenne | Mot de passe oublié avec un champ vide : « Impossible d'envoyer l'email. Réessayez plus tard. » au lieu de demander l'adresse. Aucun lien de retour vers la connexion dans le formulaire |
+| C2 | ✔️ | Moyenne | Connexion sensible aux majuscules : `Camille.Recette@…` refusé pour un compte créé en minuscules. D'après le code, un compte créé avec des majuscules ne recevrait jamais l'email de réinitialisation. **Corrigé** : email enregistré et cherché en minuscules, à l'inscription, à la connexion et à la réinitialisation |
+| C3 | ✔️ | Moyenne | Après connexion, retour à l'accueil au lieu de la page demandée (`callbackUrl` ignoré). **Corrigé** : la page demandée s'ouvre après connexion ; une adresse externe est ignorée |
+| C4 | ✔️ | Moyenne | « Se souvenir de moi » : la case ne se coche pas. **Corrigé** : case cochée par défaut (session de 30 jours) ; décochée, la session finit au bout de 24 h. Google et GitHub : toujours 30 jours |
+| C5 | ✔️ | Moyenne | Mot de passe oublié avec un champ vide : « Impossible d'envoyer l'email. Réessayez plus tard. » au lieu de demander l'adresse. Aucun lien de retour vers la connexion dans le formulaire. **Corrigé** : adresse vide ou invalide signalée avant l'envoi, lien « Retour à la connexion » |
 | C6 | 🔧 | Basse | Connexion : « Welcome back! » et « Password » en anglais ; message d'erreur affiché deux fois, le premier chevauche le champ suivant |
 | C7 | 🔧 | Basse | Aucun titre d'onglet sur `/register`, `/login` et `/profile` |
 | C8 | 🔧 | Basse | Après l'enregistrement, les blocs laissés vides disparaissent : il ne reste que les titres de sections, sans champ à remplir |
+| C9 | ✔️ | Haute | **Prise de contrôle d'un compte** : l'inscription ne vérifie pas l'email, et Google ou GitHub se rattachait à un compte existant en laissant son mot de passe à celui qui l'avait créé. GitHub pouvait aussi fournir une adresse non vérifiée. **Corrigé** : à la première preuve de propriété de l'email, l'ancien mot de passe, les comptes rattachés et les sessions ouvertes sont retirés ; email non vérifié par le fournisseur refusé avec un message ; une fenêtre annonce une fois le retrait du mot de passe (affichage vérifié avec un signal simulé). Le reste est vérifié par tests seulement, à essayer en préprod avec de vrais comptes Google et GitHub |
 
 ## Profil et téléchargement — avec connexion (2026-12-29)
 
