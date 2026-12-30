@@ -57,6 +57,12 @@ const philosophyModuleSchema = baseModuleSchema.extend({
 	}),
 });
 
+/**
+ * La date de début est obligatoire en base : `true` quand l’utilisateur n’a pas donné de période
+ * (ou d’année), pour laisser le champ vide au lieu d’afficher la date de création de l’élément.
+ */
+const withoutDatesSchema = z.boolean().optional();
+
 export const experienceContentSchema = z
 	.object({
 		title: baseSettingsSchema,
@@ -71,6 +77,7 @@ export const experienceContentSchema = z
 		withListMissions: z.boolean().default(true),
 		withLocation: z.boolean().default(true),
 		withPeriode: z.boolean().default(true),
+		withoutDates: withoutDatesSchema,
 		withTitle: z.boolean().default(true),
 		withCompany: z.boolean().default(true),
 	});
@@ -92,6 +99,7 @@ export const educationContentSchema = z
 	})
 	.extend({
 		withYear: z.boolean().default(true),
+		withoutDates: withoutDatesSchema,
 		withVille: z.boolean().default(true),
 		withEtablissement: z.boolean().default(true),
 		columns: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).default(1),
@@ -194,6 +202,7 @@ export const projectContentSchema = z
 		withResult: z.boolean().default(true),
 		withLocation: z.boolean().default(true),
 		withPeriode: z.boolean().default(true),
+		withoutDates: withoutDatesSchema,
 		withTechnology: z.boolean().default(true),
 		withMissions: z.boolean().default(true),
 		withTitle: z.boolean().default(true),
@@ -280,6 +289,7 @@ export const formationContentSchema = z
 		withTitle: z.boolean().default(true),
 		withOrganismeFormation: z.boolean().default(true),
 		withPeriode: z.boolean().default(true),
+		withoutDates: withoutDatesSchema,
 		withStatus: z.boolean().default(true),
 		columns: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).default(2),
 	});
@@ -382,6 +392,7 @@ export const volunteeringContentSchema = z
 		withOrganisation: z.boolean().default(true),
 		withDescription: z.boolean().default(true),
 		withPeriode: z.boolean().default(true),
+		withoutDates: withoutDatesSchema,
 		withLocation: z.boolean().default(true),
 		withMissions: z.boolean().default(true),
 	});
@@ -407,6 +418,7 @@ export const publicationContentSchema = z
 		withDescription: z.boolean().default(true),
 		withJournalName: z.boolean().default(true),
 		withPeriode: z.boolean().default(true),
+		withoutDates: withoutDatesSchema,
 		withUrl: z.boolean().default(true),
 	});
 

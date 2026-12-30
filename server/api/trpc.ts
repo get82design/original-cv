@@ -13,6 +13,9 @@ function mapAppError(error: AppError): TRPCError["code"] {
 	if (error.code === "VALIDATION_ERROR") return "BAD_REQUEST";
 	if (error.code === "UNAUTHORIZED") return "UNAUTHORIZED";
 	if (error.code === "TOO_MANY_REQUESTS") return "TOO_MANY_REQUESTS";
+	// 504 et non 408 : certains navigateurs renvoient d’eux-mêmes une requête refusée en 408.
+	if (error.code === "SERVICE_TIMEOUT") return "GATEWAY_TIMEOUT";
+	if (error.code === "CANCELLED") return "CLIENT_CLOSED_REQUEST";
 	if (error.name === "ConflictError") return "CONFLICT";
 	if (error.name === "ForbiddenError") return "FORBIDDEN";
 	if (error.code === "CV_ALREADY_EXISTS") return "CONFLICT";

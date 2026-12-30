@@ -152,6 +152,10 @@ Statut : ✅ OK · 🔧 à corriger · ✔️ corrigé et revérifié · ⏸️ 
 | E19 | 🔧 | Basse | Photo : aucun bouton pour la retirer (seulement la masquer ou la remplacer), et « Annuler » ne la prend pas en compte |
 | E20 | 🔧 | Basse | Boutons « Gauche / Droite » de la photo lus « [object Object] » par un lecteur d'écran |
 | E21 | 🔧 | Moyenne | Réalisations : le champ « Technologie » n'accepte que des chiffres au clavier (`keyfilter="int"`, `CardAchievementOne.tsx`). Lu dans le code, à confirmer à l'écran |
+| E22 | ✔️ | Haute | **Période perdue** : modifier la période d'une expérience puis enregistrer remet l'ancienne (vu le 30/12 : « févr 2019 à mars 2021 » redevient « janv 2020 à juin 2022 »). Le texte affiché n'est jamais converti en dates. D'après le code, même défaut pour l'année des études et les périodes des formations, projets, bénévolats et publications. **Corrigé** : le texte est converti en dates à l'enregistrement, dans les six sections ; texte incompris refusé avec un message ; texte effacé = champ vide |
+| E23 | 🔧 | Moyenne | Fonctions IA (relecture, lettre…) : le texte envoyé contient les dates enregistrées, pas une période modifiée mais pas encore enregistrée (`flattenCvFormToText.ts`, lu dans le code) |
+| E24 | ✔️ | Moyenne | Nouvel élément enregistré sans période : le mois actuel apparaît tout seul (« De déc 2026 à aujourd'hui »), car la date de début est obligatoire en base (lu dans le code). **Corrigé** : la période ou l'année reste vide après enregistrement, dans les six sections. À vérifier sur un vrai PDF : rien ne doit s'imprimer à la place |
+| E25 | 🔧 | Basse | « Récupérer depuis un CV » (profil) : un élément du CV sans période arrive dans le profil avec sa date de création, car la date de début y est aussi obligatoire (lu dans le code) |
 
 ## Comptes et première connexion (2026-12-29)
 
@@ -310,9 +314,9 @@ Testé avec Camille Recette et un CV PDF fictif d'une page.
 
 | N° | Statut | Priorité | Constat |
 |----|--------|----------|---------|
-| IA1 | 🔧 | Haute | Gemini très lent et aucun délai maximum dans le code : import en près de 5 min, reformulation en 54 s, puis deux échecs au bout de 5 min. L'utilisateur reste devant « en cours… » sans pouvoir annuler. Cause de la lenteur inconnue : le serveur de Google répond en 0,1 s sans clé, aucun incident Google Cloud ouvert. À vérifier : clé, quota et modèle `gemini-3.6-flash` |
-| IA2 | 🔧 | Haute | Import : les compétences sont lues puis perdues sur Oslo. Elles vont dans la section « skill », masquée dans 58 modèles sur 61 (`mapImportDraftToCvDatas.ts`) |
-| IA3 | 🔧 | Haute | Import : les périodes des expériences et l'année des études restent vides dans le CV, alors que les dates sont lues. Même oubli probable avec « Charger mon profil » (lu dans le code) |
+| IA1 | ✔️ | Haute | Gemini très lent et aucun délai maximum dans le code : import en près de 5 min, reformulation en 54 s, puis deux échecs au bout de 5 min. L'utilisateur reste devant « en cours… » sans pouvoir annuler. Cause de la lenteur inconnue : le serveur de Google répond en 0,1 s sans clé, aucun incident Google Cloud ouvert. À vérifier : clé, quota et modèle `gemini-3.6-flash`. **Corrigé** : délai maximum de 2 min pour l'import et de 90 s pour les autres fonctions, sans débit ni décompte ; bouton « Annuler l'import ». La lenteur de Gemini reste à expliquer (import réussi en 32 s le 30/12) |
+| IA2 | ✔️ | Haute | Import : les compétences sont lues puis perdues sur Oslo. Elles vont dans la section « skill », masquée dans 58 modèles sur 61 (`mapImportDraftToCvDatas.ts`). **Corrigé** : elles vont dans la section de compétences affichée par le modèle ; elle est ajoutée si le modèle n'en affiche aucune |
+| IA3 | ✔️ | Haute | Import : les périodes des expériences et l'année des études restent vides dans le CV, alors que les dates sont lues. Même oubli probable avec « Charger mon profil » (lu dans le code). **Corrigé** : période et année affichées après un import, « Charger mon profil » ou « données du profil », et conservées après enregistrement |
 | IA4 | ✔️ | Haute | Reformulation appliquée puis page rechargée sans enregistrer : le CV reprend l'ancien texte et le résultat payé n'a plus de bouton « Appliquer au CV » (seulement « Fermer »). **Corrigé** : bouton « Appliquer à nouveau », sans nouveau débit |
 | IA5 | 🔧 | Moyenne | Import : centres d'intérêt ignorés sans avertissement (absents du format d'import) |
 | IA6 | 🔧 | Moyenne | Import : anglais « courant » et espagnol « intermédiaire » reçoivent tous deux 3 étoiles. Un niveau non reconnu devient « Intermédiaire » |

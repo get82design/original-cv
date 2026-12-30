@@ -7,7 +7,10 @@ import { ForbiddenError, NotFoundError, ValidationError } from "../../../src/ser
 import { createCV } from "../../utils/create-test-cv-full-flow";
 import { createTestTemplate } from "../../utils/create-test-template";
 import { createTestUser } from "../../utils/create-test-user";
-import { mapCvToSaveInput } from "../../../src/features/cv-editor/mapCvToSaveInput";
+import {
+	mapCvToSaveInput,
+	mapFormToSaveInput,
+} from "../../../src/features/cv-editor/mapCvToSaveInput";
 import { cvService } from "../../../src/services/cv/cvService";
 
 async function createCatalogSkill(name = `skill-${Date.now()}`) {
@@ -685,6 +688,46 @@ function buildSaveInput(
 }
 
 describe("CvSaveService.save", () => {
+	it("éléments sans période ni année : toujours vides une fois rechargés, puis modifiables", async () => {
+		const user = await createTestUser();
+		const template = await createTestTemplate();
+		const sections = [
+			["experience", "periode", "mars 2021"],
+			["project", "periode", "mars 2021"],
+			["volunteering", "periode", "mars 2021"],
+			["formation", "periode", "mars 2021"],
+			["publication", "periode", "mars 2021"],
+			["education", "year", "2021"],
+		] as const;
+		type Form = ReturnType<typeof mapCvToSaveInput>;
+		const contentOf = (form: Form, section: string) => {
+			const datas = form.datas as unknown as Record<
+				string,
+				{ content: { content: Record<string, unknown> }[] }
+			>;
+			const content = datas[section]?.content[0]?.content;
+			if (!content) throw new Error(`${section} absent`);
+			return content;
+		};
+		/** Comme l'éditeur : formulaire → validation tRPC → base → formulaire rechargé. */
+		const saveAndReload = async (form: Form) => {
+			const saved = await cvSaveService.save(user.id, cvSaveSchema.parse(mapFormToSaveInput(form)));
+			return mapCvToSaveInput(saved as unknown as Parameters<typeof mapCvToSaveInput>[0]);
+		};
+
+		// buildSaveInput ne donne aucun texte de période : comme un élément tout juste ajouté
+		const blank = await saveAndReload(buildSaveInput(template.id) as unknown as Form);
+		for (const [section, key] of sections) {
+			expect([section, contentOf(blank, section)[key]]).toEqual([section, ""]);
+		}
+
+		for (const [section, key, text] of sections) contentOf(blank, section)[key] = text;
+		const filled = await saveAndReload(blank);
+		for (const [section, key, text] of sections) {
+			expect([section, contentOf(filled, section)[key]]).toEqual([section, text]);
+		}
+	});
+
 	it("enregistre une étude, une formation et un projet « terminés » sans date de fin", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();

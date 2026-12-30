@@ -1,6 +1,7 @@
 import type { TemplateCv } from "@utils/trpc.types";
 import type { CvFormValues } from "@/services/schemas/cvSave.schema";
 import { type TemplateModule, templateStructureSchema } from "@/services/schemas/cvTemplate.schema";
+import { formatPeriodeCv, formatYearCv } from "@/utils/date";
 import type { ProfileComplete } from "./FormCv";
 
 function getModule<T extends TemplateModule["type"]>(
@@ -69,6 +70,7 @@ export function mapProfileToCvDatas(
 								company: e.company,
 								start: e.start,
 								end: e.end,
+								periode: formatPeriodeCv(e.start, e.end),
 								description: e.description ?? undefined,
 								location: e.location ?? undefined,
 								missions: (e.missions ?? []).map((m) => ({
@@ -96,6 +98,7 @@ export function mapProfileToCvDatas(
 								degree: e.degree ?? "",
 								start: e.start,
 								end: e.end ?? undefined,
+								year: formatYearCv(e.start, e.end),
 								obtained: e.obtained,
 								city: e.city ?? undefined,
 								settings: edu.settings.content, // withTitle, styles…
@@ -190,6 +193,7 @@ export function mapProfileToCvDatas(
 								technology: p.technology ?? undefined,
 								start: p.start ?? undefined,
 								end: p.end ?? undefined,
+								periode: formatPeriodeCv(p.start, p.end),
 								location: p.location ?? undefined,
 								missions: (p.missions ?? []).map((m) => ({
 									clientKey: m.id,
@@ -284,6 +288,7 @@ export function mapProfileToCvDatas(
 								description: p.description ?? undefined,
 								start: p.start ?? undefined,
 								end: p.end ?? undefined,
+								periode: formatPeriodeCv(p.start, p.end || p.start),
 								url: p.url ?? undefined,
 								journalName: p.journalName ?? undefined,
 								settings: publication.settings.content, // withTitle, styles…
@@ -305,6 +310,7 @@ export function mapProfileToCvDatas(
 								organisation: v.organisation,
 								start: v.start ?? undefined,
 								end: v.end ?? undefined,
+								periode: formatPeriodeCv(v.start, v.end),
 								location: v.location ?? undefined,
 								description: v.description ?? undefined,
 								missions: (v.missions ?? []).map((m) => ({
@@ -350,6 +356,7 @@ export function mapProfileToCvDatas(
 								status: f.status,
 								start: f.start,
 								end: f.end ?? undefined,
+								periode: formatPeriodeCv(f.start, f.end),
 								settings: formation.settings.content, // withTitle, styles…
 							},
 						})),

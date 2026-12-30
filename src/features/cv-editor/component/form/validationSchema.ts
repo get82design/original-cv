@@ -49,6 +49,11 @@ import {
 	isBlankTagGroup,
 	isBlankVolunteering,
 } from "@/utils/isBankSection";
+import {
+	datesFromPeriode,
+	datesFromPublication,
+	datesFromYear,
+} from "@/features/cv-editor/utils/cvItemDates";
 import { cvPersonName } from "@/features/cv-editor/utils/cvPersonName";
 import type { ListItem } from "@utils/type";
 import z from "zod";
@@ -127,6 +132,14 @@ export const cvValidationSchema = z
 			const items = asSectionItems<ListItem<ExperienceInput>>(cv.datas?.experience?.content);
 			items.forEach((item, i) => {
 				if (isBlankExperience(item)) return;
+				const dates = datesFromPeriode(item.content);
+				if (!dates.ok) {
+					ctx.addIssue({
+						code: "custom",
+						path: ["datas", "experience", "content", i, "content", "periode"],
+						message: dates.message,
+					});
+				}
 				if (!item.content?.title?.trim()) {
 					ctx.addIssue({
 						code: "custom",
@@ -173,6 +186,14 @@ export const cvValidationSchema = z
 			const items = asSectionItems<ListItem<EducationInput>>(cv.datas?.education?.content);
 			items.forEach((item, i) => {
 				if (isBlankEducation(item)) return;
+				const dates = datesFromYear(item.content);
+				if (!dates.ok) {
+					ctx.addIssue({
+						code: "custom",
+						path: ["datas", "education", "content", i, "content", "year"],
+						message: dates.message,
+					});
+				}
 				if (!item.content?.school?.trim()) {
 					ctx.addIssue({
 						code: "custom",
@@ -199,6 +220,14 @@ export const cvValidationSchema = z
 			const items = asSectionItems<ListItem<FormationInput>>(cv.datas?.formation?.content);
 			items.forEach((item, i) => {
 				if (isBlankFormation(item)) return;
+				const dates = datesFromPeriode(item.content);
+				if (!dates.ok) {
+					ctx.addIssue({
+						code: "custom",
+						path: ["datas", "formation", "content", i, "content", "periode"],
+						message: dates.message,
+					});
+				}
 				if (!item.content?.title?.trim()) {
 					ctx.addIssue({
 						code: "custom",
@@ -251,6 +280,14 @@ export const cvValidationSchema = z
 			const items = asSectionItems<ListItem<ProjectInput>>(cv.datas?.project?.content);
 			items.forEach((item, i) => {
 				if (isBlankProject(item)) return;
+				const dates = datesFromPeriode(item.content);
+				if (!dates.ok) {
+					ctx.addIssue({
+						code: "custom",
+						path: ["datas", "project", "content", i, "content", "periode"],
+						message: dates.message,
+					});
+				}
 				if (!item.content?.title?.trim()) {
 					ctx.addIssue({
 						code: "custom",
@@ -264,6 +301,14 @@ export const cvValidationSchema = z
 			const items = asSectionItems<ListItem<PublicationInput>>(cv.datas?.publication?.content);
 			items.forEach((item, i) => {
 				if (isBlankPublication(item)) return;
+				const dates = datesFromPublication(item.content);
+				if (!dates.ok) {
+					ctx.addIssue({
+						code: "custom",
+						path: ["datas", "publication", "content", i, "content", "periode"],
+						message: dates.message,
+					});
+				}
 				if (!item.content?.title?.trim()) {
 					ctx.addIssue({
 						code: "custom",
@@ -323,6 +368,14 @@ export const cvValidationSchema = z
 			const items = asSectionItems<ListItem<VolunteeringInput>>(cv.datas?.volunteering?.content);
 			items.forEach((item, i) => {
 				if (isBlankVolunteering(item)) return;
+				const dates = datesFromPeriode(item.content);
+				if (!dates.ok) {
+					ctx.addIssue({
+						code: "custom",
+						path: ["datas", "volunteering", "content", i, "content", "periode"],
+						message: dates.message,
+					});
+				}
 				if (!item.content?.title?.trim()) {
 					ctx.addIssue({
 						code: "custom",

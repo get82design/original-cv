@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { prismaTest } from "../../lib/prismaTest";
 import { cvImportService } from "../../src/services/ai/cvImportService";
+import { CancelledError, TimeoutError } from "../../src/services/errors";
 import { geminiService } from "../../src/services/ai/geminiService";
 import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
@@ -59,6 +60,24 @@ describe("ai.router", () => {
 					pdfBase64: Buffer.from("%PDF").toString("base64"),
 				}),
 			).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+		});
+
+		it("ne décompte pas un import trop long ou annulé", async () => {
+			const user = await createTestUser();
+			const caller = await createTestCaller(createTestSession(user));
+			const spy = vi.spyOn(cvImportService, "importCvFromPdf");
+			const pdfBase64 = Buffer.from("%PDF").toString("base64");
+
+			spy.mockRejectedValueOnce(new TimeoutError());
+			await expect(caller.ai.importCvFromPdf({ pdfBase64 })).rejects.toMatchObject({
+				code: "GATEWAY_TIMEOUT",
+			});
+			spy.mockRejectedValueOnce(new CancelledError());
+			await expect(caller.ai.importCvFromPdf({ pdfBase64 })).rejects.toMatchObject({
+				code: "CLIENT_CLOSED_REQUEST",
+			});
+
+			expect(await prismaTest.aiEvent.count({ where: { userId: user.id } })).toBe(0);
 		});
 
 		it("rejects when daily import quota is reached", async () => {

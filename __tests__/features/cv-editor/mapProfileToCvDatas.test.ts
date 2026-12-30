@@ -163,6 +163,19 @@ describe("mapProfileToCvDatas", () => {
 		});
 	});
 
+	describe("dates affichées", () => {
+		it("remplit la période des expériences et l'année des études", () => {
+			const p = profile();
+			Object.assign(p.experiences[0] as object, { end: new Date("2022-06-15") });
+			const out = map(p, modelWith("experience", "education"));
+
+			expect(out.experience?.content[0]?.content).toMatchObject({
+				periode: "De janv 2020 à juin 2022",
+			});
+			expect(out.education?.content[0]?.content).toMatchObject({ year: "2015" });
+		});
+	});
+
 	describe("experience", () => {
 		it("mappe clientKey, order, champs et missions", () => {
 			const out = map(profile(), modelWith("experience"));

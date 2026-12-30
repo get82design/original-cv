@@ -18,6 +18,13 @@ Features (`AiFeature`) : `IMPORT_CV` \| `REVIEW_CV` \| `REWRITE_SECTION` \| `COV
 | 30 j | 10 |
 
 - Check **avant** Gemini : `assertCvImportQuota` ; succès → log `AiEvent` (`IMPORT_CV`)
+- Annulation : le client coupe la requête, le `signal` tRPC arrête l’appel Gemini (`CancelledError`). Un import annulé ou trop long n’est pas décompté.
+- Compétences : placées dans la section que le modèle affiche (`skill`, `tag` ou `competence`), voir `mapImportDraftToCvDatas.ts`.
+
+## Délai maximum
+
+- `withDeadline` (`geminiService`) : un seul délai par demande, nouvelles tentatives comprises. Import 120 s, autres fonctions 90 s, ping 20 s.
+- Dépassement : `TimeoutError` → `GATEWAY_TIMEOUT`, avant tout débit, journalisé dans les erreurs API de l’admin.
 
 ## Features facturées (crédits)
 

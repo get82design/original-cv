@@ -6,6 +6,8 @@ import {
 import type { CvFormValues } from "../../../../services/schemas/cvSave.schema";
 import type { CvImportDraft } from "../../../../services/schemas/cvImportDraft.schema";
 import { LevelSchema, type Level } from "../../../../services/schemas/enums";
+import { formatPeriodeCv, formatYearCv } from "../../../../utils/date";
+import { compactActiveOrders, nextActiveOrderInColumn } from "../../../../utils/moduleOrder";
 import type { TemplateCv } from "../../../../../utils/trpc.types";
 
 function getModule<T extends TemplateModule["type"]>(
@@ -23,6 +25,38 @@ export function parseImportDate(value?: string | null): Date | undefined {
 	if (/^\d{4}-\d{2}$/.test(v)) return new Date(`${v}-01T12:00:00`);
 	if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(`${v}T12:00:00`);
 	return undefined;
+}
+
+/**
+ * Dates enregistrées et texte affiché. Le début est obligatoire en base : à défaut on prend la fin
+ * (un début « aujourd’hui » serait après la fin et bloquerait l’enregistrement), sinon aujourd’hui,
+ * sans rien afficher.
+ */
+function importPeriod(item: {
+	start?: string | null | undefined;
+	end?: string | null | undefined;
+}) {
+	const start = parseImportDate(item.start);
+	const end = parseImportDate(item.end);
+	return {
+		start: start ?? end ?? new Date(),
+		end: end ?? null,
+		periode: formatPeriodeCv(start ?? end, end),
+		year: formatYearCv(start, end),
+	};
+}
+
+const SKILL_MODULE_TYPES = ["skill", "tag", "competence"] as const;
+type SkillModuleType = (typeof SKILL_MODULE_TYPES)[number];
+
+/** Section qui reçoit les compétences : celle que le modèle affiche, sinon la première disponible. */
+export function pickSkillModule(
+	modules: { type: string; isActive?: boolean | undefined }[],
+): SkillModuleType | undefined {
+	const available = SKILL_MODULE_TYPES.filter((type) => modules.some((m) => m.type === type));
+	return (
+		available.find((type) => modules.some((m) => m.type === type && m.isActive)) ?? available[0]
+	);
 }
 
 function toLevel(raw?: string | null): Level {
@@ -48,6 +82,9 @@ export function mapImportDraftToCvDatas(
 	const socialMedia = getModule(modules, "socialMedia");
 	const formation = getModule(modules, "formation");
 	const skill = getModule(modules, "skill");
+	const competence = getModule(modules, "competence");
+	const tag = getModule(modules, "tag");
+	const skillTarget = draft.skills.length > 0 ? pickSkillModule(modules) : undefined;
 
 	const firstName = draft.identity?.firstName?.trim() || "";
 	const lastName = draft.identity?.lastName?.trim() || "";
@@ -74,24 +111,28 @@ export function mapImportDraftToCvDatas(
 					experience: {
 						title: exp.title,
 						settings: { title: exp.settings.title },
-						content: draft.experiences.map((e, order) => ({
-							clientKey: `import-exp-${uuid()}`,
-							order: order + 1,
-							content: {
-								title: e.title,
-								company: e.company ?? "",
-								start: parseImportDate(e.start) ?? new Date(),
-								end: parseImportDate(e.end) ?? null,
-								description: e.description ?? undefined,
-								location: e.location ?? undefined,
-								missions: e.missions.map((m, mo) => ({
-									clientKey: `import-mission-${uuid()}`,
-									order: mo + 1,
-									content: { content: m.content },
-								})),
-								settings: exp.settings.content,
-							},
-						})),
+						content: draft.experiences.map((e, order) => {
+							const { start, end, periode } = importPeriod(e);
+							return {
+								clientKey: `import-exp-${uuid()}`,
+								order: order + 1,
+								content: {
+									title: e.title,
+									company: e.company ?? "",
+									start,
+									end,
+									periode,
+									description: e.description ?? undefined,
+									location: e.location ?? undefined,
+									missions: e.missions.map((m, mo) => ({
+										clientKey: `import-mission-${uuid()}`,
+										order: mo + 1,
+										content: { content: m.content },
+									})),
+									settings: exp.settings.content,
+								},
+							};
+						}),
 					},
 				}
 			: {}),
@@ -100,20 +141,24 @@ export function mapImportDraftToCvDatas(
 					education: {
 						title: edu.title,
 						settings: { title: edu.settings.title },
-						content: draft.educations.map((e, order) => ({
-							clientKey: `import-edu-${uuid()}`,
-							order: order + 1,
-							content: {
-								title: e.title,
-								school: e.school?.trim() || "—",
-								degree: e.degree ?? "",
-								start: parseImportDate(e.start) ?? new Date(),
-								end: parseImportDate(e.end) ?? null,
-								obtained: null,
-								city: e.city ?? undefined,
-								settings: edu.settings.content,
-							},
-						})),
+						content: draft.educations.map((e, order) => {
+							const { start, end, year } = importPeriod(e);
+							return {
+								clientKey: `import-edu-${uuid()}`,
+								order: order + 1,
+								content: {
+									title: e.title,
+									school: e.school?.trim() || "—",
+									degree: e.degree ?? "",
+									start,
+									end,
+									year,
+									obtained: null,
+									city: e.city ?? undefined,
+									settings: edu.settings.content,
+								},
+							};
+						}),
 					},
 				}
 			: {}),
@@ -122,18 +167,26 @@ export function mapImportDraftToCvDatas(
 					formation: {
 						title: formation.title,
 						settings: { title: formation.settings.title },
-						content: draft.formations.map((f, order) => ({
-							clientKey: `import-formation-${uuid()}`,
-							order: order + 1,
-							content: {
-								title: f.title,
-								organismeFormation: f.organismeFormation ?? "",
-								status: null,
-								start: parseImportDate(f.start) ?? new Date(),
-								end: parseImportDate(f.end) ?? undefined,
-								settings: formation.settings.content,
-							},
-						})),
+						content: draft.formations.map((f, order) => {
+							// Une seule date lue : la formation tient dans ce mois, elle n’est pas « en cours ».
+							const { start, end, periode } = importPeriod({
+								start: f.start,
+								end: f.end || f.start,
+							});
+							return {
+								clientKey: `import-formation-${uuid()}`,
+								order: order + 1,
+								content: {
+									title: f.title,
+									organismeFormation: f.organismeFormation ?? "",
+									status: null,
+									start,
+									end: end ?? undefined,
+									periode,
+									settings: formation.settings.content,
+								},
+							};
+						}),
 					},
 				}
 			: {}),
@@ -154,7 +207,54 @@ export function mapImportDraftToCvDatas(
 					},
 				}
 			: {}),
-		...(skill && draft.skills.length > 0
+		...(tag && skillTarget === "tag"
+			? {
+					tagGroup: {
+						title: tag.title,
+						settings: { title: tag.settings.title },
+						content: [
+							{
+								clientKey: `import-tag-group-${uuid()}`,
+								order: 1,
+								content: {
+									title: "Compétences",
+									tags: draft.skills.map((name, order) => ({
+										clientKey: `import-tag-${uuid()}`,
+										order: order + 1,
+										content: { name },
+									})),
+									// Le titre de la section suffit : pas de « Compétences » en double.
+									settings: { ...tag.settings.content, withGroupTitle: false },
+								},
+							},
+						],
+					},
+				}
+			: {}),
+		...(competence && skillTarget === "competence"
+			? {
+					competenceGroup: {
+						title: competence.title,
+						settings: { title: competence.settings.title },
+						content: [
+							{
+								clientKey: `import-competence-group-${uuid()}`,
+								order: 1,
+								content: {
+									title: "Compétences",
+									competences: draft.skills.map((name, order) => ({
+										clientKey: `import-competence-${uuid()}`,
+										order: order + 1,
+										content: { name },
+									})),
+									settings: { ...competence.settings.content, withGroupTitle: false },
+								},
+							},
+						],
+					},
+				}
+			: {}),
+		...(skill && skillTarget === "skill"
 			? {
 					skillGroup: {
 						title: skill.title,
@@ -232,6 +332,18 @@ export function mapImportDraftToCvDatas(
 	};
 }
 
+/** Modèle sans section de compétences visible : on l’affiche, comme le ferait « Sections ». */
+function showSkillModule(modules: CvFormValues["modules"]): CvFormValues["modules"] {
+	const type = pickSkillModule(modules ?? []);
+	const target = modules?.find((m) => m.type === type);
+	if (!modules || !target || target.isActive) return modules;
+	const list = modules as TemplateModule[];
+	const order = nextActiveOrderInColumn(list, target.column ?? 0);
+	return compactActiveOrders(
+		list.map((m) => (m.type === type ? { ...m, isActive: true, order } : m)),
+	) as CvFormValues["modules"];
+}
+
 /** Applique le draft sur un CvFormValues existant (template déjà posé). */
 export function applyImportDraftToForm(
 	current: CvFormValues,
@@ -249,5 +361,6 @@ export function applyImportDraftToForm(
 		...next.datas,
 		...mapImportDraftToCvDatas(draft, model),
 	};
+	if (draft.skills.length > 0) next.modules = showSkillModule(next.modules);
 	return next;
 }

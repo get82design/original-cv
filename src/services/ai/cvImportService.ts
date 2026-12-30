@@ -4,6 +4,8 @@ import type { CvImportDraft } from "../schemas/cvImportDraft.schema";
 
 export type ImportCvFromPdfOptions = PdfToImagesOptions & {
 	model?: string;
+	/** Annulation par l’utilisateur. */
+	signal?: AbortSignal;
 };
 
 /**
@@ -13,7 +15,7 @@ async function importCvFromPdf(
 	pdfBytes: Uint8Array | ArrayBuffer | Buffer,
 	options: ImportCvFromPdfOptions = {},
 ): Promise<{ draft: CvImportDraft; pageCount: number }> {
-	const { model, ...pdfOptions } = options;
+	const { model, signal, ...pdfOptions } = options;
 	const pages = await pdfPagesToImages(pdfBytes, pdfOptions);
 
 	const draft = await geminiService.parseCvFromImages(
@@ -21,7 +23,7 @@ async function importCvFromPdf(
 			mimeType: p.mimeType,
 			base64: p.base64,
 		})),
-		model !== undefined ? { model } : {},
+		{ ...(model !== undefined ? { model } : {}), ...(signal ? { signal } : {}) },
 	);
 
 	return { draft, pageCount: pages.length };

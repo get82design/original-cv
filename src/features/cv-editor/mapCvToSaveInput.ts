@@ -24,7 +24,14 @@ import {
 	skillContentSchema,
 } from "../../services/schemas/cvTemplate.schema";
 import type { JsonValueType } from "@/services/schemas/cvModule.schema";
-import { dateToStringMonthYear } from "../../utils/date";
+import { formatPeriodeCv, formatYearCv } from "../../utils/date";
+import {
+	datesFromPeriode,
+	datesFromPublication,
+	datesFromYear,
+	datesToSave,
+	hasNoDates,
+} from "./utils/cvItemDates";
 import { cvPersonName } from "./utils/cvPersonName";
 
 type RouterOutputs = inferRouterOutputs<AppRouter>;
@@ -70,11 +77,6 @@ const defaultTitleSettings: ExperienceSettings["title"] = {
 	withPrimaryColor: false,
 	textAlign: "left",
 };
-
-function asDate(value: unknown): Date {
-	if (value instanceof Date) return value;
-	return new Date(value as string);
-}
 
 function withFallback(value: string | undefined, fallback: string) {
 	const t = value?.trim();
@@ -166,8 +168,7 @@ export function mapFormToSaveInput(cv: CvFormValues): CvSaveInput {
 									...item.content,
 									title: withFallback(item.content.title, "Intitulé"),
 									company: withFallback(item.content.company, "Entreprise"),
-									start: asDate(item.content.start),
-									end: item.content.end ? asDate(item.content.end) : null,
+									...datesToSave(item.content, datesFromPeriode(item.content)),
 									missions: (item.content.missions ?? []).filter(
 										(m) => m.content.content.trim().length > 0,
 									),
@@ -185,8 +186,7 @@ export function mapFormToSaveInput(cv: CvFormValues): CvSaveInput {
 								content: {
 									...item.content,
 									title: withFallback(item.content.title, "Intitulé"),
-									start: asDate(item.content.start),
-									end: item.content.end ? asDate(item.content.end) : null,
+									...datesToSave(item.content, datesFromPeriode(item.content)),
 									missions: (item.content.missions ?? []).filter(
 										(m) => m.content.content.trim().length > 0,
 									),
@@ -205,8 +205,7 @@ export function mapFormToSaveInput(cv: CvFormValues): CvSaveInput {
 									...item.content,
 									title: withFallback(item.content.title, "Intitulé"),
 									organisation: withFallback(item.content.organisation, "Organisation"),
-									start: asDate(item.content.start),
-									end: item.content.end ? asDate(item.content.end) : null,
+									...datesToSave(item.content, datesFromPeriode(item.content)),
 									missions: (item.content.missions ?? []).filter(
 										(m) => m.content.content.trim().length > 0,
 									),
@@ -224,8 +223,7 @@ export function mapFormToSaveInput(cv: CvFormValues): CvSaveInput {
 								content: {
 									...item.content,
 									school: withFallback(item.content.school, "Établissement"),
-									start: asDate(item.content.start),
-									end: item.content.end ? asDate(item.content.end) : null,
+									...datesToSave(item.content, datesFromYear(item.content)),
 								},
 							})),
 					}
@@ -240,8 +238,7 @@ export function mapFormToSaveInput(cv: CvFormValues): CvSaveInput {
 								content: {
 									...item.content,
 									title: withFallback(item.content.title, "Intitulé"),
-									start: asDate(item.content.start),
-									end: item.content.end ? asDate(item.content.end) : undefined,
+									...datesToSave(item.content, datesFromPeriode(item.content)),
 								},
 							})),
 					}
@@ -343,8 +340,7 @@ export function mapFormToSaveInput(cv: CvFormValues): CvSaveInput {
 								content: {
 									...item.content,
 									title: withFallback(item.content.title, "Intitulé"),
-									start: asDate(item.content.start),
-									end: item.content.end ? asDate(item.content.end) : undefined,
+									...datesToSave(item.content, datesFromPublication(item.content)),
 								},
 							})),
 					}
@@ -557,12 +553,7 @@ export function mapCvToSaveInput(cv: CvFull): CvSaveInput {
 							company: exp.company,
 							start: exp.start,
 							...(exp.end !== undefined ? { end: exp.end } : {}),
-							periode: [
-								exp.start ? `De ${dateToStringMonthYear(exp.start)}` : null,
-								exp.end ? `à ${dateToStringMonthYear(exp.end)}` : null,
-							]
-								.filter(Boolean)
-								.join(" "),
+							periode: hasNoDates(exp.settings) ? "" : formatPeriodeCv(exp.start, exp.end),
 							...(exp.location != null ? { location: exp.location } : {}),
 							...(exp.description != null ? { description: exp.description } : {}),
 							settings: experienceContentSchema.safeParse({
@@ -600,12 +591,9 @@ export function mapCvToSaveInput(cv: CvFull): CvSaveInput {
 							title: project.title,
 							start: project.start,
 							...(project.end !== undefined ? { end: project.end } : {}),
-							periode: [
-								project.start ? `De ${dateToStringMonthYear(project.start)}` : null,
-								project.end ? `à ${dateToStringMonthYear(project.end)}` : null,
-							]
-								.filter(Boolean)
-								.join(" "),
+							periode: hasNoDates(project.settings)
+								? ""
+								: formatPeriodeCv(project.start, project.end),
 							...(project.location != null ? { location: project.location } : {}),
 							...(project.description != null ? { description: project.description } : {}),
 							...(project.result != null ? { result: project.result } : {}),
@@ -649,12 +637,9 @@ export function mapCvToSaveInput(cv: CvFull): CvSaveInput {
 							organisation: volunteering.organisation,
 							start: volunteering.start,
 							...(volunteering.end !== undefined ? { end: volunteering.end } : {}),
-							periode: [
-								volunteering.start ? `De ${dateToStringMonthYear(volunteering.start)}` : null,
-								volunteering.end ? `à ${dateToStringMonthYear(volunteering.end)}` : null,
-							]
-								.filter(Boolean)
-								.join(" "),
+							periode: hasNoDates(volunteering.settings)
+								? ""
+								: formatPeriodeCv(volunteering.start, volunteering.end),
 							...(volunteering.location != null ? { location: volunteering.location } : {}),
 							...(volunteering.description != null
 								? { description: volunteering.description }
@@ -699,6 +684,9 @@ export function mapCvToSaveInput(cv: CvFull): CvSaveInput {
 								? { organismeFormation: formation.organismeFormation }
 								: {}),
 							...(formation.end !== undefined ? { end: formation.end } : {}),
+							periode: hasNoDates(formation.settings)
+								? ""
+								: formatPeriodeCv(formation.start, formation.end),
 							...(formation.status != null ? { status: formation.status } : {}),
 							settings: formationContentSchema.safeParse({
 								...((formationModule?.settings as { content?: object } | null)?.content ?? {}),
@@ -927,6 +915,9 @@ export function mapCvToSaveInput(cv: CvFull): CvSaveInput {
 							title: publication.title,
 							start: publication.start,
 							...(publication.end !== undefined ? { end: publication.end } : {}),
+							periode: hasNoDates(publication.settings)
+								? ""
+								: formatPeriodeCv(publication.start, publication.end || publication.start),
 							...(publication.journalName != null ? { journalName: publication.journalName } : {}),
 							...(publication.description != null ? { description: publication.description } : {}),
 							...(publication.url != null ? { url: publication.url } : {}),
@@ -1046,11 +1037,9 @@ export function mapCvToSaveInput(cv: CvFull): CvSaveInput {
 							start: education.start,
 							end: education.end ?? undefined,
 							obtained: education.obtained ?? undefined,
-							year: education.end
-								? String(new Date(education.end).getFullYear())
-								: education.start
-									? String(new Date(education.start).getFullYear())
-									: "",
+							year: hasNoDates(education.settings)
+								? ""
+								: formatYearCv(education.start, education.end),
 							settings: educationContentSchema.safeParse({
 								...((educationModule?.settings as { content?: object } | null)?.content ?? {}),
 								...(education.settings && typeof education.settings === "object"

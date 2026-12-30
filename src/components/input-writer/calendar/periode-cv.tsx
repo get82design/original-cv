@@ -1,6 +1,8 @@
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useCvPrintChrome } from "@/features/cv-editor/print/CvPrintChromeContext";
+import { isPrintEmpty } from "@/features/cv-editor/print/isPrintEmpty";
 import { useInputCvColor } from "@/features/cv-editor/utils/utilsCv/color";
-import { dateToStringMonthYear, parsePeriodeCv } from "@/utils/date";
+import { dateToStringMonthYear, formatPeriodeCv, parsePeriodeCv } from "@/utils/date";
 import { useChangeTextFormat } from "@/features/cv-editor/utils/utilsCv/font";
 import type { BaseTextSettings } from "@/services/schemas/cvTemplate.schema";
 import { useMediaQuery } from "@utils/useWindowWidth";
@@ -110,7 +112,10 @@ const PeriodePicker = ({
 		</TabView>
 		<div className="mt-2 w-full flex justify-between">
 			<Button onClick={onCancel}>Annuler</Button>
-			<Button disabled={!periode.start && !periode.end} onClick={onValidate}>
+			<Button
+				disabled={!periode.start && (!periode.end || periode.end === "aujourd'hui")}
+				onClick={onValidate}
+			>
 				Valider
 			</Button>
 		</div>
@@ -127,7 +132,8 @@ export const PeriodeCv = ({
 	afficherCacher,
 	...props
 }: InputTextProps) => {
-	const { control } = useFormContext();
+	const { control, watch } = useFormContext();
+	const isPrint = useCvPrintChrome() != null;
 	const op = useRef<OverlayPanel>(null);
 	// < md : feuille depuis le bas (le panneau flottant serait décalé par la mise à l’échelle du CV)
 	const isMd = useMediaQuery("(min-width: 768px)");
@@ -149,21 +155,18 @@ export const PeriodeCv = ({
 		end: null,
 	});
 
-	const datePeriode =
-		periode.start && periode.end
-			? `De ${periode.start ? dateToStringMonthYear(periode.start as Date) : ""} à ${
-					periode.end
-						? periode.end === "aujourd'hui"
-							? "aujourd'hui"
-							: dateToStringMonthYear(periode.end as Date)
-						: ""
-				}`
-			: null;
+	// Une seule date choisie : période d’un seul mois
+	const debut = (periode.start ?? (periode.end === "aujourd'hui" ? null : periode.end)) as Date;
+	const fin = (periode.end ?? periode.start) as Date | "aujourd'hui";
+	const datePeriode = formatPeriodeCv(debut, fin === "aujourd'hui" ? null : fin);
 
 	const hidePicker = () => {
 		if (isMd) op.current?.hide();
 		else setSheetOpen(false);
 	};
+
+	// PDF : pas de « Période » grisé pour un champ vide
+	if (isPrint && isPrintEmpty(watch(name))) return null;
 
 	return (
 		<div className={`card w-full flex justify-center ${className}`}>

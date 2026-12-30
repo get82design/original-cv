@@ -28,10 +28,27 @@ describe("parsePeriodeCv", () => {
 		}
 	});
 
-	it("retourne null pour une saisie libre ou vide", () => {
+	it.each([
+		["01/2020 - 06/2022", new Date(2020, 0, 1), new Date(2022, 5, 1)],
+		["Janvier 2020 – Juin 2022", new Date(2020, 0, 1), new Date(2022, 5, 1)],
+		["févr. 2019 à août 2021", new Date(2019, 1, 1), new Date(2021, 7, 1)],
+		["2019 - 2021", new Date(2019, 0, 1), new Date(2021, 11, 1)],
+		["mars 2024", new Date(2024, 2, 1), new Date(2024, 2, 1)],
+		["Depuis mai 2022", new Date(2022, 4, 1), null],
+		["De mai 2022", new Date(2022, 4, 1), null],
+		["mai 2022 à présent", new Date(2022, 4, 1), "aujourd'hui"],
+		["2020 - en cours", new Date(2020, 0, 1), "aujourd'hui"],
+	])("relit la saisie à la main « %s »", (label, start, end) => {
+		expect(parsePeriodeCv(label)).toEqual({ start, end });
+	});
+
+	it("retourne null pour un texte vide ou incompris", () => {
 		expect(parsePeriodeCv("")).toBeNull();
 		expect(parsePeriodeCv(null)).toBeNull();
-		expect(parsePeriodeCv("2019 - 2021")).toBeNull();
+		expect(parsePeriodeCv("été 2019")).toBeNull();
+		expect(parsePeriodeCv("13/2020")).toBeNull();
+		expect(parsePeriodeCv("2018 - 2019 - 2020")).toBeNull();
+		expect(parsePeriodeCv("De mai 2022 à demain")).toBeNull();
 		expect(parsePeriodeCv("De foo 2020 à bar 2021")).toBeNull();
 	});
 });

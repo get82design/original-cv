@@ -91,7 +91,9 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 	const router = useRouter();
 	const saveCv = trpc.cv.save.useMutation();
 	const setPreview = trpc.cv.setPreview.useMutation();
-	const importCvFromPdf = trpc.ai.importCvFromPdf.useMutation();
+	/** Import en cours : `abort()` l’arrête, côté serveur compris. */
+	const importAbort = useRef<AbortController | null>(null);
+	useEffect(() => () => importAbort.current?.abort(), []);
 	const toast = useRef<Toast>(null);
 	const optionsProfile = [
 		{ label: "Non", value: false },
@@ -318,6 +320,8 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 			return;
 		}
 		setImportBusy(true);
+		const abort = new AbortController();
+		importAbort.current = abort;
 		try {
 			if (options?.model) {
 				applyModelToForm(options.model, false, {
@@ -325,11 +329,16 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 				});
 			}
 			const pdfBase64 = await fileToBase64(file);
-			const result = await importCvFromPdf.mutateAsync({ pdfBase64 });
+			// Client direct : les mutations React Query n’acceptent pas de signal d’annulation.
+			const result = await utils.client.ai.importCvFromPdf.mutate(
+				{ pdfBase64 },
+				{ signal: abort.signal },
+			);
 			setImportDraft(result.draft);
 			setVisibleStartContent(false);
 			setVisibleSelectModel(false);
 		} catch (err) {
+			if (abort.signal.aborted) return; // annulé par l’utilisateur
 			const detail = getClientErrorMessage(err, "Échec de l’import du CV");
 			const quotaHit = detail.includes("Limite d’imports");
 			showError(
@@ -340,6 +349,8 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 			setImportBusy(false);
 		}
 	};
+
+	const onCancelImport = () => importAbort.current?.abort();
 
 	const onImportPdfFromSelectModel = (file: File) => {
 		if (!modelSelect) {
@@ -525,6 +536,7 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 							profile={profile ?? undefined}
 							importing={importBusy}
 							onImportPdf={onImportPdfFromSelectModel}
+							onCancelImport={onCancelImport}
 							onImportWithoutModel={() => showError("Choisissez un modèle avant d’importer un CV.")}
 						/>
 						{/* /cv/0?template=… — choix source. Import PDF → API. */}
@@ -537,6 +549,7 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 							importing={importBusy}
 							onChoose={onStartContentChoose}
 							onImportPdf={onImportPdf}
+							onCancelImport={onCancelImport}
 						/>
 						{/* Revue du draft puis apply. */}
 						<DialogImportReview

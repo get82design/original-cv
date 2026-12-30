@@ -78,6 +78,15 @@ describe("cvImportService", () => {
 		expect(parseSpy).toHaveBeenCalledWith(expect.any(Array), { model: "gemini-test-model" });
 	});
 
+	it("transmet le signal d'annulation à gemini", async () => {
+		const parseSpy = vi.spyOn(geminiService, "parseCvFromImages").mockResolvedValue(emptyDraft);
+		const { signal } = new AbortController();
+
+		await cvImportService.importCvFromPdf(minimalPdfBytes(), { maxPages: 1, scale: 1, signal });
+
+		expect(parseSpy).toHaveBeenCalledWith(expect.any(Array), { signal });
+	});
+
 	it("passes through pageCount from rendered pages", async () => {
 		vi.spyOn(geminiService, "parseCvFromImages").mockResolvedValue(emptyDraft);
 		// Smoke: real render still returns ≥1 page for minimal PDF

@@ -7,6 +7,7 @@ import {
 import { cvImportService } from "../../../src/services/ai/cvImportService";
 import { aiResultService } from "../../../src/services/ai/aiResultService";
 import { geminiService } from "../../../src/services/ai/geminiService";
+import { CancelledError } from "../../../src/services/errors";
 import { cvRewriteSectionTypeSchema } from "../../../src/services/schemas/cvRewriteSection.schema";
 import { userService } from "../../../src/services/user/userService";
 import { protectedProcedure, router } from "../trpc";
@@ -53,12 +54,15 @@ export const aiRouter = router({
 				maxPages: z.number().int().min(1).max(5).optional(),
 			}),
 		)
-		.mutation(async ({ ctx, input }) => {
+		.mutation(async ({ ctx, input, signal }) => {
 			await assertCvImportQuota(ctx.session.user.id);
 			const bytes = Uint8Array.from(Buffer.from(input.pdfBase64, "base64"));
 			const result = await cvImportService.importCvFromPdf(bytes, {
 				maxPages: input.maxPages ?? 3,
+				...(signal ? { signal } : {}),
 			});
+			// Annulé juste avant la réponse : l’utilisateur ne la verra pas, on ne la décompte pas.
+			if (signal?.aborted) throw new CancelledError();
 			await userService.logAiUsage(ctx.session.user.id, "IMPORT_CV");
 			return result;
 		}),

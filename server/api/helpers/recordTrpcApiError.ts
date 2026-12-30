@@ -6,6 +6,7 @@ import { adminApiErrorService } from "../../../src/services/admin/adminApiErrorS
 const LOGGED_TRPC_CODES = new Set<TRPCError["code"]>([
 	"INTERNAL_SERVER_ERROR",
 	"TIMEOUT",
+	"GATEWAY_TIMEOUT",
 	"TOO_MANY_REQUESTS",
 	"PAYLOAD_TOO_LARGE",
 	"CLIENT_CLOSED_REQUEST",

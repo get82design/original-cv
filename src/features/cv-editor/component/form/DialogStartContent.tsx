@@ -1,6 +1,7 @@
 import { Dialog } from "primereact/dialog";
 import { Button } from "primereact/button";
 import { useRef } from "react";
+import { ImportInProgress } from "./ImportInProgress";
 
 type StartContentChoice = "empty" | "profile";
 
@@ -17,6 +18,7 @@ interface DialogStartContentProps {
 	onChoose?: (choice: StartContentChoice) => void;
 	/** Étape 1 : fichier PDF choisi → parent appelle l’API */
 	onImportPdf?: (file: File) => void;
+	onCancelImport?: () => void;
 }
 
 /**
@@ -32,6 +34,7 @@ export const DialogStartContent = ({
 	importing = false,
 	onChoose,
 	onImportPdf,
+	onCancelImport,
 }: DialogStartContentProps) => {
 	const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -102,6 +105,7 @@ export const DialogStartContent = ({
 					onClick={() => fileInputRef.current?.click()}
 					className="!justify-center bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"
 				/>
+				{importing ? <ImportInProgress onCancel={onCancelImport} /> : null}
 			</div>
 		</Dialog>
 	);

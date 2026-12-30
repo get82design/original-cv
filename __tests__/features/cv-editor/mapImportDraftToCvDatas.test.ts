@@ -7,6 +7,8 @@ import {
 import type { CvImportDraft } from "../../../src/services/schemas/cvImportDraft.schema";
 import type { CvFormValues } from "../../../src/services/schemas/cvSave.schema";
 import type { TemplateCv } from "../../../utils/trpc.types";
+import { seedTemplates } from "../../../prisma/seedDatas/cv-template";
+import { templateStructureSchema } from "../../../src/services/schemas/cvTemplate.schema";
 import { formCvDefaultValue } from "../../../src/features/cv-editor/component/form/defaultValue";
 
 const baseSettings = {
@@ -187,5 +189,104 @@ describe("applyImportDraftToForm", () => {
 		expect(next.title).toBe("CV - Ada Lovelace");
 		expect(next.datas?.header?.prenom).toBe("Ada");
 		expect(next.datas?.experience?.content).toHaveLength(1);
+	});
+});
+
+/** Modèles réels du catalogue. */
+const catalogue = seedTemplates.map((t) => {
+	const structure = templateStructureSchema.parse(t.structure);
+	return {
+		name: t.name,
+		structure,
+		model: { ...t, id: t.name, structure } as unknown as TemplateCv,
+	};
+});
+
+function importInto({ structure, model }: (typeof catalogue)[number], draft: CvImportDraft) {
+	const current = { ...formCvDefaultValue, modules: structure.modules } as unknown as CvFormValues;
+	return applyImportDraftToForm(current, draft, model);
+}
+
+describe("compétences importées", () => {
+	it.each(catalogue.map((t) => [t.name, t] as const))("visibles sur %s", (_name, template) => {
+		const next = importInto(template, sampleDraft);
+		const active = (next.modules ?? []).filter((m) => m.isActive).map((m) => m.type as string);
+		const names = [
+			...(active.includes("skill") ? (next.datas?.skillGroup?.content ?? []) : []).flatMap((g) =>
+				(g.content.skills ?? []).map((s) => s.content.name),
+			),
+			...(active.includes("tag") ? (next.datas?.tagGroup?.content ?? []) : []).flatMap((g) =>
+				(g.content.tags ?? []).map((t) => t.content.name),
+			),
+			...(active.includes("competence")
+				? (next.datas?.competenceGroup?.content ?? [])
+				: []
+			).flatMap((g) => (g.content.competences ?? []).map((c) => c.content.name)),
+		];
+		expect(names).toEqual(expect.arrayContaining(["Math", "Logique"]));
+	});
+
+	it("sans compétence lue : les sections du modèle ne changent pas", () => {
+		const template = catalogue.find((t) => t.name === "Stockholm");
+		if (!template) throw new Error("modèle absent");
+		const next = importInto(template, { ...sampleDraft, skills: [] });
+		expect(next.modules).toEqual(template.structure.modules);
+	});
+});
+
+describe("dates importées", () => {
+	const oslo = catalogue.find((t) => t.name === "Oslo");
+	if (!oslo) throw new Error("modèle absent");
+	const formationModel = catalogue.find((t) =>
+		t.structure.modules.some((m) => m.type === "formation"),
+	);
+	if (!formationModel) throw new Error("modèle absent");
+	const datas = (over: Partial<CvImportDraft>, template = oslo) =>
+		importInto(template, { ...sampleDraft, ...over }).datas;
+
+	it("affiche la période d'une expérience", () => {
+		const content = datas({
+			experiences: [
+				{ title: "A", start: "2020-01", end: "2022-06", missions: [] },
+				{ title: "B", start: "2023-03", end: null, missions: [] },
+			],
+		})?.experience?.content;
+		expect(content?.[0]?.content).toMatchObject({ periode: "De janv 2020 à juin 2022" });
+		expect(content?.[1]?.content).toMatchObject({
+			periode: "De mars 2023 à aujourd'hui",
+		});
+	});
+
+	it("affiche l'année d'une étude", () => {
+		const content = datas({
+			educations: [
+				{ title: "Master", start: "2015", end: "2017" },
+				{ title: "Licence", start: "2012" },
+			],
+		})?.education?.content;
+		expect(content?.[0]?.content).toMatchObject({ year: "2017" });
+		expect(content?.[1]?.content).toMatchObject({ year: "2012" });
+	});
+
+	it("affiche la période d'une formation", () => {
+		const content = datas(
+			{ formations: [{ title: "SEO", start: "2019-02", end: "2019-03" }] },
+			formationModel,
+		)?.formation?.content;
+		expect(content?.[0]?.content).toMatchObject({ periode: "De févr 2019 à mars 2019" });
+
+		const single = datas({ formations: [{ title: "SEO", start: "2019-02" }] }, formationModel);
+		expect(single?.formation?.content?.[0]?.content).toMatchObject({ periode: "févr 2019" });
+	});
+
+	it("début inconnu : rien d'inventé à l'écran, et jamais de début après la fin", () => {
+		const content = datas({
+			experiences: [
+				{ title: "A", start: null, end: null, missions: [] },
+				{ title: "B", start: "", end: "2010", missions: [] },
+			],
+		})?.experience?.content;
+		expect(content?.[0]?.content).toMatchObject({ periode: "", end: null });
+		expect(content?.[1]?.content.start).toEqual(content?.[1]?.content.end);
 	});
 });

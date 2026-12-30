@@ -10,40 +10,82 @@ export const dateToStringMonthYear = (date: DateFormat): string | null => {
 	return null;
 };
 
+/**
+ * Période affichée dans le CV : « De janv 2023 à mars 2024 », « De mai 2022 à aujourd'hui » sans date
+ * de fin, « mars 2024 » si tout tient dans un seul mois. Se relit avec `parsePeriodeCv`.
+ */
+export const formatPeriodeCv = (
+	start: DateFormat | null | undefined,
+	end: DateFormat | null | undefined,
+): string => {
+	if (!start) return "";
+	const from = dateToStringMonthYear(start) ?? "";
+	const to = end ? dateToStringMonthYear(end) : "aujourd'hui";
+	return from === to ? from : `De ${from} à ${to}`;
+};
+
+/** Année affichée pour une étude : celle de la fin, sinon celle du début. */
+export const formatYearCv = (
+	start: DateFormat | null | undefined,
+	end: DateFormat | null | undefined,
+): string => {
+	const date = end || start;
+	return date ? String(new Date(date).getFullYear()) : "";
+};
+
 /** Valeur d’une période de CV, telle que saisie dans le sélecteur (début + fin ou « aujourd’hui »). */
 export interface PeriodeCvParsed {
 	start: Date;
 	end: Date | "aujourd'hui" | null;
 }
 
-const MOIS_COURTS = Array.from({ length: 12 }, (_, month) =>
-	new Date(2000, month, 1)
-		.toLocaleDateString("fr-FR", { month: "short" })
-		.replace(/\./g, "")
-		.toLowerCase(),
-);
+/** Sans accent, point ni majuscule : « Févr. » et « fevr » sont le même mois. */
+const normaliser = (texte: string) =>
+	texte
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f.]/g, "")
+		.replace(/’/g, "'")
+		.toLowerCase()
+		.trim();
 
-function parseMoisAnnee(mois: string, annee: string): Date | null {
-	const month = MOIS_COURTS.indexOf(mois.replace(/\./g, "").toLowerCase());
-	return month < 0 ? null : new Date(Number(annee), month, 1);
+const nomsDesMois = (month: "short" | "long") =>
+	Array.from({ length: 12 }, (_, index) =>
+		normaliser(new Date(2000, index, 1).toLocaleDateString("fr-FR", { month })),
+	);
+const MOIS_COURTS = nomsDesMois("short");
+const MOIS_LONGS = nomsDesMois("long");
+
+/** « mars 2024 », « 03/2024 » ou « 2024 » (premier ou dernier mois de l’année selon la position). */
+function parseMoisAnnee(texte: string, moisSiAnneeSeule: number): Date | null {
+	const match = texte.match(/^(?:(\d{1,2})\/|([a-z]+)\s+)?((?:19|20)\d{2})$/);
+	if (!match) return null;
+	let month = moisSiAnneeSeule;
+	if (match[1]) month = Number(match[1]) - 1;
+	else if (match[2]) {
+		month = Math.max(MOIS_COURTS.indexOf(match[2]), MOIS_LONGS.indexOf(match[2]));
+	}
+	return month < 0 || month > 11 ? null : new Date(Number(match[3]), month, 1);
 }
 
+const EN_COURS = /^(aujourd'hui|present|maintenant|en cours|ce jour)$/;
+
 /**
- * Relit une période affichée dans le CV (« De janv 2023 à mars 2024 », « De mai 2022 à aujourd’hui »)
- * pour préremplir le sélecteur. Retourne null si le texte ne suit pas ce format (saisie libre).
+ * Relit une période de CV, choisie dans le sélecteur ou tapée à la main : « De janv 2023 à mars 2024 »,
+ * « 01/2023 - 03/2024 », « 2019 - 2021 », « Depuis mai 2022 », « mars 2024 ».
+ * Retourne null si le texte n’est pas compris.
  */
 export const parsePeriodeCv = (label: string | null | undefined): PeriodeCvParsed | null => {
-	if (!label) return null;
-	const match = label
-		.trim()
-		.match(/^De\s+(\S+)\s+(\d{4})(?:\s+à\s+(?:(aujourd['’]hui)|(\S+)\s+(\d{4})))?$/i);
-	if (!match) return null;
-	const start = parseMoisAnnee(match[1] ?? "", match[2] ?? "");
-	if (!start) return null;
-	if (match[3]) return { start, end: "aujourd'hui" };
-	if (match[4] && match[5]) {
-		const end = parseMoisAnnee(match[4], match[5]);
-		return end ? { start, end } : null;
+	const texte = normaliser(label ?? "");
+	const sansDe = texte.replace(/^(de|depuis)\s+/, "");
+	const parts = sansDe.split(/\s+(?:jusqu'a|a)\s+|\s*[-–—]\s*/);
+	const [debut = "", fin] = parts;
+	const start = parseMoisAnnee(debut, 0);
+	if (!start || parts.length > 2) return null;
+	if (fin === undefined) {
+		// « De mai 2022 » : toujours en cours ; « mai 2022 » : ce mois-là seulement
+		return { start, end: sansDe === texte ? parseMoisAnnee(debut, 11) : null };
 	}
-	return { start, end: null };
+	if (EN_COURS.test(fin)) return { start, end: "aujourd'hui" };
+	const end = parseMoisAnnee(fin, 11);
+	return end ? { start, end } : null;
 };

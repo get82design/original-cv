@@ -11,6 +11,7 @@ describe("shouldLogTrpcError", () => {
 	it("logs server / quota codes", () => {
 		expect(shouldLogTrpcError("INTERNAL_SERVER_ERROR")).toBe(true);
 		expect(shouldLogTrpcError("TIMEOUT")).toBe(true);
+		expect(shouldLogTrpcError("GATEWAY_TIMEOUT")).toBe(true);
 		expect(shouldLogTrpcError("TOO_MANY_REQUESTS")).toBe(true);
 		expect(shouldLogTrpcError("PAYLOAD_TOO_LARGE")).toBe(true);
 	});

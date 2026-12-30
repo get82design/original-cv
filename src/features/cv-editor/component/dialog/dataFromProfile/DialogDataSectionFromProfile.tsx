@@ -44,6 +44,7 @@ import { createInitStat } from "../../template/components/stat/initStat";
 import { createInitVolunteering } from "../../template/components/volunteering/initVolunteering";
 import { createInitTag } from "../../template/components/tag/initTag";
 import { createInitSkill } from "../../template/components/skill/initSkill";
+import { formatPeriodeCv, formatYearCv } from "@/utils/date";
 import { createInitCompetence } from "../../template/components/competence/initCompetence";
 
 interface DialogDataSectionFromProfileProps extends DialogProps {
@@ -64,6 +65,7 @@ function mapProfileExperiencesToCvItems(
 			company: e.company,
 			start: e.start,
 			end: e.end,
+			periode: formatPeriodeCv(e.start, e.end),
 			description: e.description ?? undefined,
 			location: e.location ?? undefined,
 			missions: (e.missions ?? []).map((m) => ({
@@ -187,6 +189,7 @@ function mapProfileEducationsToCvItems(
 			degree: e.degree ?? "",
 			start: e.start,
 			end: e.end ?? undefined,
+			year: formatYearCv(e.start, e.end),
 			obtained: e.obtained,
 			city: e.city ?? undefined,
 			settings: contentSettings,
@@ -221,6 +224,7 @@ function mapProfileFormationsToCvItems(
 			organismeFormation: f.organismeFormation,
 			start: f.start,
 			end: f.end ?? undefined,
+			periode: formatPeriodeCv(f.start, f.end),
 			status: f.status,
 			settings: contentSettings,
 		},
@@ -283,6 +287,7 @@ function mapProfileProjectsToCvItems(
 			location: p.location,
 			start: p.start,
 			end: p.end,
+			periode: formatPeriodeCv(p.start, p.end),
 			technology: p.technology,
 			missions: (p.missions ?? []).map((m) => ({
 				clientKey: m.id,
@@ -307,6 +312,7 @@ function mapProfilePublicationsToCvItems(
 			journalName: p.journalName,
 			start: p.start,
 			end: p.end,
+			periode: formatPeriodeCv(p.start, p.end || p.start),
 			url: p.url,
 			settings: contentSettings,
 		},
@@ -373,6 +379,7 @@ function mapProfileVolunteeringToCvItems(
 			description: v.description,
 			start: v.start,
 			end: v.end,
+			periode: formatPeriodeCv(v.start, v.end),
 			location: v.location,
 			missions: (v.missions ?? []).map((m) => ({
 				clientKey: m.id,

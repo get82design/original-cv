@@ -1086,7 +1086,7 @@ describe("mapFormToSaveInput", () => {
 		expect(input.datas.formation?.content[0]?.content.end).toEqual(
 			new Date("2022-01-01T00:00:00.000Z"),
 		);
-		expect(input.datas.formation?.content[1]?.content.end).toBeUndefined();
+		expect(input.datas.formation?.content[1]?.content.end).toBeNull();
 		expect(input.datas.publication?.content[0]?.content.end).toEqual(
 			new Date("2023-01-01T00:00:00.000Z"),
 		);

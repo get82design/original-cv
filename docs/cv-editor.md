@@ -38,6 +38,7 @@ FormCv (RHF + CvFormValues)
 - Mapping DB → form : `mapCvToSaveInput` ; form → API : `mapFormToSaveInput`
 - Déclenchement save depuis le dock : `CvFormSaveContext` (`requestSave`)
 - Mutations : `trpc.cv.save`, puis `trpc.cv.setPreview` (aperçus logo / clean)
+- Périodes et années : le CV affiche un texte (`periode`, `year`), la base ne garde que `start` / `end`. Affichage : `formatPeriodeCv` / `formatYearCv` (`src/utils/date.ts`) ; retour vers les dates : `utils/cvItemDates.ts`, utilisé par `mapFormToSaveInput` et `validationSchema`. Sans période, `start` reste obligatoire en base : `settings.withoutDates` garde le champ vide.
 - Modifications non enregistrées : `utils/cvChangeTracker.ts` compare le contenu réel (pas `isDirty`, remis à zéro par chaque `reset()`). Charger ou enregistrer un CV passe par `resetClean` dans `FormCv`.
 - Quitter l'éditeur : `hooks/useLeaveGuard.ts`. Connecté : `DialogUnsavedChanges`. Invité : brouillon enregistré, jamais écrasé par un CV non modifié.
 - Template : `applyTemplateToForm` / `switchTemplate` ; cache `utils/templateCache.ts`

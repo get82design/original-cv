@@ -12,6 +12,7 @@ import { FieldNameLayoutGeneral } from "../../utils/fields/fieldNameLayoutGenera
 import { templateDefaultStylesSchema } from "@/services/schemas/cvTemplate.schema";
 import { Carousel } from "primereact/carousel";
 import type { ProfileComplete } from "./FormCv";
+import { ImportInProgress } from "./ImportInProgress";
 import { useSession } from "next-auth/react";
 import { isTemplateLocked } from "../../utils/isTemplateLocked";
 import { TemplateCatalogBadges } from "@/components/badge/TemplateCatalogBadges";
@@ -40,6 +41,7 @@ interface DialogSelectModelProp extends DialogProps {
 	profile: ProfileComplete | undefined;
 	importing?: boolean;
 	onImportPdf?: (file: File) => void;
+	onCancelImport?: () => void;
 	/** Toast / feedback si import sans modèle sélectionné */
 	onImportWithoutModel?: () => void;
 }
@@ -58,6 +60,7 @@ export const DialogSelectModel = ({
 	profile,
 	importing = false,
 	onImportPdf,
+	onCancelImport,
 	onImportWithoutModel,
 }: DialogSelectModelProp) => {
 	const { status } = useSession();
@@ -248,6 +251,7 @@ export const DialogSelectModel = ({
 										}}
 										className="!text-zinc-700 dark:!text-zinc-200 !border-zinc-300 dark:!border-zinc-600"
 									/>
+									{importing ? <ImportInProgress onCancel={onCancelImport} /> : null}
 								</div>
 							)}
 							<div className={OPTION_CELL_CLASS}>

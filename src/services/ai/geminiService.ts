@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { type GenerativeModel, GoogleGenerativeAI } from "@google/generative-ai";
 import type { z } from "zod";
 import {
 	buildCvImportSystemPrompt,
@@ -33,7 +33,7 @@ import {
 	cvMatchRomeFicheSchema,
 	type CvMatchRomeFiche,
 } from "../schemas/cvMatchRomeFiche.schema";
-import { ValidationError, TooManyRequestsError } from "../errors";
+import { CancelledError, TimeoutError, TooManyRequestsError, ValidationError } from "../errors";
 
 const DEFAULT_MODEL = "gemini-3.6-flash";
 /** Retry Zod / JSON invalide (re-prompt avec les erreurs). */
@@ -41,6 +41,43 @@ const MAX_ATTEMPTS = 2; // 1 appel + 1 retry
 /** Retry HTTP transitoires (503 / 429 / overload) avant d’abandonner. */
 const TRANSIENT_MAX_ATTEMPTS = 3; // 1 appel + 2 retries
 const TRANSIENT_BASE_DELAY_MS = 500;
+/** Délai maximum d’une demande, nouvelles tentatives comprises. */
+const AI_TIMEOUT_MS = 90_000;
+/** Import : jusqu’à 3 pages d’images à lire, donc plus long. */
+const CV_IMPORT_TIMEOUT_MS = 120_000;
+const PING_TIMEOUT_MS = 20_000;
+
+type DeadlineOptions = {
+	timeoutMs: number;
+	/** Annulation par l’utilisateur. */
+	signal?: AbortSignal | undefined;
+};
+
+/**
+ * Borne tous les appels d’une même demande par un seul délai, et les coupe si l’utilisateur annule.
+ * On regarde nos signaux plutôt que l’erreur reçue : le SDK change d’erreur selon le moment de la coupure.
+ */
+function withDeadline(model: GenerativeModel, { timeoutMs, signal }: DeadlineOptions) {
+	const timeout = AbortSignal.timeout(timeoutMs);
+	const combined = signal ? AbortSignal.any([timeout, signal]) : timeout;
+
+	const assertNotStopped = (cause?: unknown) => {
+		if (signal?.aborted) throw new CancelledError();
+		if (timeout.aborted) throw new TimeoutError(undefined, cause);
+	};
+
+	return {
+		async generateContent(request: Parameters<GenerativeModel["generateContent"]>[0]) {
+			assertNotStopped();
+			try {
+				return await model.generateContent(request, { signal: combined });
+			} catch (err) {
+				assertNotStopped(err);
+				throw err;
+			}
+		},
+	};
+}
 
 export type CvImportImageInput = {
 	mimeType: "image/png" | "image/jpeg" | "image/webp";
@@ -151,19 +188,27 @@ export class GeminiService {
 		return new GoogleGenerativeAI(getApiKey());
 	}
 
-	private jsonModel(model: string, temperature = 0.2) {
-		return this.client().getGenerativeModel({
+	/** À créer à chaque demande : le délai maximum démarre ici. */
+	private jsonModel(
+		model: string,
+		temperature = 0.2,
+		deadline: DeadlineOptions = { timeoutMs: AI_TIMEOUT_MS },
+	) {
+		const generativeModel = this.client().getGenerativeModel({
 			model,
 			generationConfig: {
 				responseMimeType: "application/json",
 				temperature,
 			},
 		});
+		return withDeadline(generativeModel, deadline);
 	}
 
 	/** Ping minimal — valide la clé API. */
 	async ping(model = DEFAULT_MODEL) {
-		const generativeModel = this.client().getGenerativeModel({ model });
+		const generativeModel = withDeadline(this.client().getGenerativeModel({ model }), {
+			timeoutMs: PING_TIMEOUT_MS,
+		});
 		const result = await withTransientRetry(() =>
 			generativeModel.generateContent("Réponds uniquement par le mot OK"),
 		);
@@ -177,13 +222,16 @@ export class GeminiService {
 	 */
 	async parseCvFromImages(
 		images: CvImportImageInput[],
-		options: { model?: string } = {},
+		options: { model?: string; signal?: AbortSignal; timeoutMs?: number } = {},
 	): Promise<CvImportDraft> {
 		if (!images.length) {
 			throw new ValidationError("At least one CV page image is required");
 		}
 
-		const generativeModel = this.jsonModel(options.model ?? DEFAULT_MODEL);
+		const generativeModel = this.jsonModel(options.model ?? DEFAULT_MODEL, 0.2, {
+			timeoutMs: options.timeoutMs ?? CV_IMPORT_TIMEOUT_MS,
+			signal: options.signal,
+		});
 
 		const imageParts: Array<{
 			inlineData: { mimeType: string; data: string };
