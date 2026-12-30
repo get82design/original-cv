@@ -9,6 +9,7 @@ import {
 } from "@/features/cv-editor/utils/cvSignatureVariants";
 import { formatCredits } from "@/utils/creditLabels";
 import type { SalesConsent } from "@/utils/salesTerms";
+import { getDownloadAvailability } from "./downloadAvailability";
 
 export type DownloadCvMode = "free" | "paid";
 
@@ -119,8 +120,12 @@ export const DialogDownloadCv = ({
 }: DialogDownloadCvProps) => {
 	const [mode, setMode] = useState<DownloadCvMode | null>(null);
 	const selectedVariant = CV_SIGNATURE_VARIANTS.find((v) => v.id === signatureVariant);
-	const canFree = freeDownloadsRemaining > 0 && !premiumLocked && !dailyLimitReached;
-	const canPaid = downloadCredits > 0 && !premiumLocked && !dailyLimitReached;
+	const { canFree, canPaid, freeExhausted, paidExhausted } = getDownloadAvailability({
+		freeDownloadsRemaining,
+		downloadCredits,
+		premiumLocked,
+		dailyLimitReached,
+	});
 
 	const canUnlockCredits =
 		unlockPriceCredits != null && unlockPriceCredits > 0 && downloadCredits >= unlockPriceCredits;
@@ -177,7 +182,7 @@ export const DialogDownloadCv = ({
 					disabled={loading}
 					className="!text-zinc-600 dark:!text-zinc-300 !border-zinc-300 dark:!border-zinc-600 hover:!bg-zinc-100 dark:hover:!bg-zinc-800"
 				/>
-				{!guestMode && !premiumLocked && !canPaid && (
+				{!guestMode && paidExhausted && (
 					<Button
 						type="button"
 						label="Acheter des Originals"
@@ -519,13 +524,13 @@ export const DialogDownloadCv = ({
 								</div>
 							)}
 
-							{mode === "free" && !canFree && (
+							{mode === "free" && freeExhausted && (
 								<p className="m-0 text-xs text-amber-700 dark:text-amber-300">
 									Plus de Minis disponibles. Choisissez l’export sans logo (1 Original) ou obtenez
 									un Original.
 								</p>
 							)}
-							{mode === "paid" && !canPaid && (
+							{mode === "paid" && paidExhausted && (
 								<p className="m-0 text-xs text-amber-700 dark:text-amber-300">
 									Pas d’Original pour l’instant. Vous pouvez en acheter, ou utiliser un Mini s’il
 									vous en reste.

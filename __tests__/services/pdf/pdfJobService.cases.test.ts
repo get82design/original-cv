@@ -3,6 +3,11 @@ import { NotFoundError, ValidationError } from "@/services/errors";
 import { FakePdfProvider } from "@/services/pdf/fakePdfProvider";
 import { PdfJobService } from "@/services/pdf/pdfJobService";
 import type { PdfProvider } from "@/services/pdf/pdfProvider";
+import {
+	PDF_FAILED_MESSAGE,
+	PDF_FAILED_NOT_DEBITED_MESSAGE,
+} from "@/services/pdf/recordPdfFailure";
+import * as previewStorage from "@/services/storage/previewStorage";
 import { prismaTest } from "../../../lib/prismaTest";
 import { createTestCV } from "../../utils/create-test-cv";
 import { createTestUser } from "../../utils/create-test-user";
@@ -293,7 +298,27 @@ describe("PdfJobService — cas complémentaires", () => {
 			expect(await prismaTest.downloadEvent.count({ where: { userId: user.id } })).toBe(0);
 		});
 
-		it("message d'erreur tronqué à 500 caractères", async () => {
+		it("panne après le débit : le message ne dit pas que rien n'a été débité", async () => {
+			const { user, cv } = await createTestCV();
+			await seedCredits(user.id);
+			const service = new PdfJobService(fake);
+			const { jobId } = await service.start(user.id, { cvId: cv.id, variant: "WITH_LOGO" });
+			vi.spyOn(previewStorage, "getPreviewStorage").mockReturnValue({
+				put: async () => ({ publicUrl: "/x.pdf" }),
+				deleteIfManaged: async () => {
+					throw new Error("stockage KO");
+				},
+			} as unknown as ReturnType<typeof previewStorage.getPreviewStorage>);
+
+			await service.processJob(jobId);
+
+			const job = await prismaTest.pdfJob.findUniqueOrThrow({ where: { id: jobId } });
+			expect(job.errorMessage).toBe(PDF_FAILED_MESSAGE);
+			const logged = await prismaTest.apiErrorEvent.findFirstOrThrow();
+			expect(logged.message).toBe(`Job ${jobId} (crédit déjà débité) : stockage KO`);
+		});
+
+		it("message technique long : jamais montré, gardé dans le journal", async () => {
 			const { user, cv } = await createTestCV();
 			await seedCredits(user.id);
 			const provider: PdfProvider = {
@@ -308,7 +333,9 @@ describe("PdfJobService — cas complémentaires", () => {
 
 			const job = await prismaTest.pdfJob.findUniqueOrThrow({ where: { id: jobId } });
 			expect(job.status).toBe("FAILED");
-			expect(job.errorMessage).toHaveLength(500);
+			expect(job.errorMessage).toBe(PDF_FAILED_NOT_DEBITED_MESSAGE);
+			const logged = await prismaTest.apiErrorEvent.findFirstOrThrow();
+			expect(logged.message).toContain("e".repeat(900));
 		});
 
 		it("rejet non-Error → message générique", async () => {
@@ -325,7 +352,7 @@ describe("PdfJobService — cas complémentaires", () => {
 			await service.processJob(jobId);
 
 			const job = await prismaTest.pdfJob.findUniqueOrThrow({ where: { id: jobId } });
-			expect(job.errorMessage).toBe("Échec de génération du PDF.");
+			expect(job.errorMessage).toBe(PDF_FAILED_NOT_DEBITED_MESSAGE);
 		});
 
 		it("provider en échec : le CV n'est pas modifié", async () => {

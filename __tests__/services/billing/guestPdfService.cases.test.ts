@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PDF_FAILED_MESSAGE } from "@/services/pdf/recordPdfFailure";
 import { prismaTest } from "../../../lib/prismaTest";
 import { seedTemplates } from "../../../prisma/seedDatas/cv-template";
 import { GuestPdfService } from "../../../src/services/billing/guestPdfService";
@@ -384,10 +385,10 @@ describe("guestPdfService — cas limites", () => {
 			expect(
 				(await prismaTest.guestPdfPurchase.findUniqueOrThrow({ where: { id: purchase.id } }))
 					.errorMessage,
-			).toBe("Échec de génération du PDF.");
+			).toBe(PDF_FAILED_MESSAGE);
 		});
 
-		it("message d'erreur long : tronqué à 500 caractères", async () => {
+		it("message technique long : jamais montré à l'invité", async () => {
 			const { purchase } = await paid();
 			generate.mockRejectedValueOnce(new Error("x".repeat(900)));
 
@@ -396,7 +397,7 @@ describe("guestPdfService — cas limites", () => {
 			expect(
 				(await prismaTest.guestPdfPurchase.findUniqueOrThrow({ where: { id: purchase.id } }))
 					.errorMessage,
-			).toHaveLength(500);
+			).toBe(PDF_FAILED_MESSAGE);
 		});
 
 		it("e-mail non envoyé : l'achat reste prêt, l'erreur est journalisée", async () => {

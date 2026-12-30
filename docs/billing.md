@@ -148,7 +148,7 @@ Compte connecté, paiement unique, **1 emplacement par achat** (cumulable) : `us
 
 - PDF stocké sous `guest/<downloadToken>.pdf` ; snapshot **purgé** dès le PDF prêt (RGPD).
 - Lien `/telecharger/<token>` (aussi envoyé par email), valable 30 jours (`expiresAt`).
-- Échec de génération : relance gratuite (`guest.retry`) tant que le snapshot existe.
+- Échec de génération : relance gratuite (`guest.retry`) tant que le snapshot existe. Panne visible dans « Erreurs API » (`guest.generate`, voir `recordPdfFailure`) ; l'invité voit un message fixe.
 - Remboursement intégral : `REFUNDED`, fichier et snapshot supprimés, le lien ne livre plus rien. Partiel : statut et montant seulement.
 - Pas encore fait : purge planifiée des achats expirés ; rattachement d'une commande guest à un compte par email.
 

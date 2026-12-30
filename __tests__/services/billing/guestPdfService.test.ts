@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PDF_FAILED_MESSAGE } from "@/services/pdf/recordPdfFailure";
 import { prismaTest } from "../../../lib/prismaTest";
 import { GuestPdfService } from "../../../src/services/billing/guestPdfService";
 import {
@@ -294,7 +295,12 @@ describe("guestPdfService", () => {
 			await failing.processPurchase(purchaseId);
 			expect(await service.getStatus(downloadToken)).toMatchObject({
 				status: "FAILED",
-				errorMessage: "Browserless KO",
+				errorMessage: PDF_FAILED_MESSAGE,
+			});
+			expect(await prismaTest.apiErrorEvent.findFirstOrThrow()).toMatchObject({
+				path: "guest.generate",
+				message: `Achat invité ${purchaseId} : Browserless KO`,
+				userId: null,
 			});
 
 			await service.retry(downloadToken);

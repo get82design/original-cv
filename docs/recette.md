@@ -222,9 +222,9 @@ Compte de test : « Camille Recette », rôle utilisateur, identifiants dans `pr
 | P8 | 🔧 | Moyenne | Aucun bouton pour supprimer un CV : la fonction existe côté serveur mais aucun écran ne l'appelle |
 | P9 | 🔧 | Basse | Identité : « Plus de données » ne fait rien, et le titre vide affiche « Nom PRENOM » alors que l'ordre est Prénom Nom |
 | P11 | ⏸️ | Avant la prod | PDF impossible en local : Browserless est configuré mais ne trouve pas l'adresse du site (`ERR_NAME_NOT_RESOLVED`). Réessayé le 29/12 avec deux nouveaux tunnels : ils sont connectés, mais leur adresse n'existe pas dans le DNS de Cloudflare. Vrai PDF et E15 à tester en préprod |
-| P13 | 🔧 | Moyenne | Échec du PDF : l'utilisateur voit le message technique de Browserless en anglais |
+| P13 | ✔️ | Moyenne | Échec du PDF : l'utilisateur voit le message technique de Browserless en anglais. **Corrigé** : message fixe en français, qui précise qu'aucun crédit n'a été débité quand c'est le cas. Affichage vérifié avec un échec simulé |
 | P14 | 🔧 | À décider avant la prod | Le PDF du CV (données personnelles) s'ouvre sans connexion pour qui a son adresse : stockage public, sans expiration visible. L'adresse contient deux identifiants longs, difficiles à deviner, mais un lien partagé ou fuité suffit |
-| P15 | 🔧 | Moyenne | Limite de 3 par jour atteinte : la fenêtre affiche aussi « Plus de Minis disponibles » alors qu'il en reste, et propose d'acheter des Originals, ce qui ne débloque rien (`DialogDownloadCv.tsx:522`) |
+| P15 | ✔️ | Moyenne | Limite de 3 par jour atteinte : la fenêtre affiche aussi « Plus de Minis disponibles » alors qu'il en reste, et propose d'acheter des Originals, ce qui ne débloque rien (`DialogDownloadCv.tsx:522`). **Corrigé** : à la limite du jour, seule la limite est annoncée, sans « Plus de Minis » ni proposition d'achat. Vérifié à l'écran |
 | P10 | 🔧 | Basse | Textes : « Prenom », « créer un profile », « Vos SKILLS » |
 
 ## Admin `/admin/*` — lecture seule (2026-12-29)
@@ -244,7 +244,7 @@ Compte de test : « Camille Recette », rôle utilisateur, identifiants dans `pr
 | N° | Statut | Priorité | Constat |
 |----|--------|----------|---------|
 | A1 | ✔️ | Haute | **« Désactiver le compte » ne bloque pas vraiment** : `isActive` n'est vérifié qu'à la connexion par mot de passe (`server/auth.ts:43`). Une session déjà ouverte et une connexion Google ou GitHub passent, alors que l'écran promet d'empêcher « la connexion et l'usage ». Déduit du code, non exécuté. **Corrigé** : connexion refusée aussi avec Google et GitHub, session ouverte bloquée dès l'action suivante et renvoyée vers la connexion. Vérifié à l'écran pour une session ouverte ; Google et GitHub vérifiés par tests seulement, à essayer en préprod |
-| A2 | 🔧 | Moyenne | Les échecs de PDF n'apparaissent pas dans « Erreurs API » : 0 erreur affichée malgré plusieurs échecs Browserless le jour même. Une panne d'export passerait inaperçue |
+| A2 | ✔️ | Moyenne | Les échecs de PDF n'apparaissent pas dans « Erreurs API » : 0 erreur affichée malgré plusieurs échecs Browserless le jour même. Une panne d'export passerait inaperçue. **Corrigé** : chaque panne de génération, avec compte ou invité, est enregistrée dans « Erreurs API » (`pdf.generate`, `guest.generate`) avec son détail technique, jetons masqués. Vérifié par tests ; à voir en préprod sur une vraie panne |
 | A3 | 🔧 | Moyenne | « Désactiver » et les réglages de crédits s'appliquent en un clic, sans confirmation (« Reset soft » en demande une). Crédits : constaté ; désactivation : lu dans le code |
 | A4 | 🔧 | Basse | « Connectés — En ligne récemment » compte les connexions des 15 dernières minutes, pas les personnes actives : 0 affiché avec deux sessions ouvertes |
 | A5 | 🔧 | Basse | Mobile 375 px : la page déborde de 23 px sur le dashboard et de 18 px sur les tarifs |

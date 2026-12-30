@@ -3,6 +3,7 @@ import { ConflictError, ValidationError } from "@/services/errors";
 import { FakePdfProvider } from "@/services/pdf/fakePdfProvider";
 import { PdfJobService } from "@/services/pdf/pdfJobService";
 import type { PdfProvider } from "@/services/pdf/pdfProvider";
+import { PDF_FAILED_NOT_DEBITED_MESSAGE } from "@/services/pdf/recordPdfFailure";
 import { prismaTest } from "../../../lib/prismaTest";
 import { createTestCV } from "../../utils/create-test-cv";
 
@@ -133,7 +134,11 @@ describe("PdfJobService", () => {
 
 		const job = await prismaTest.pdfJob.findUniqueOrThrow({ where: { id: jobId } });
 		expect(job.status).toBe("FAILED");
-		expect(job.errorMessage).toMatch(/Échec provider/i);
+		expect(job.errorMessage).toBe(PDF_FAILED_NOT_DEBITED_MESSAGE);
+		const logged = await prismaTest.apiErrorEvent.findFirstOrThrow();
+		expect(logged.path).toBe("pdf.generate");
+		expect(logged.userId).toBe(user.id);
+		expect(logged.message).toMatch(new RegExp(`^Job ${jobId} : .*Échec provider`, "i"));
 
 		const updatedUser = await prismaTest.user.findUniqueOrThrow({ where: { id: user.id } });
 		expect(updatedUser.freeDownloadsRemaining).toBe(3);

@@ -9,6 +9,11 @@ import { prisma } from "../../../lib/prisma";
 import { getPdfProvider } from "./getPdfProvider";
 import { buildPdfPrintUrl, createPdfPrintToken, resolvePdfPrintBaseUrl } from "./pdfPrintToken";
 import { PDF_DEFAULT_TIMEOUT_MS, type PdfProvider } from "./pdfProvider";
+import {
+	PDF_FAILED_MESSAGE,
+	PDF_FAILED_NOT_DEBITED_MESSAGE,
+	recordPdfFailure,
+} from "./recordPdfFailure";
 
 const ACTIVE_STATUSES: PdfJobStatus[] = ["PENDING", "RUNNING"];
 
@@ -143,6 +148,7 @@ export class PdfJobService {
 		const job = await prisma.pdfJob.findUnique({ where: { id: jobId } });
 		if (!job) return;
 
+		let debited = false;
 		try {
 			const cv = await prisma.cV.findUnique({
 				where: { id: job.cvId },
@@ -192,6 +198,7 @@ export class PdfJobService {
 			} else {
 				await userService.consumePaidDownload(job.userId, meta);
 			}
+			debited = true;
 
 			await prisma.$transaction([
 				prisma.pdfJob.update({
@@ -216,12 +223,17 @@ export class PdfJobService {
 			// Minimisation (RGPD) : la version précédente n'est plus référencée, on ne la garde pas.
 			await storage.deleteIfManaged(cv.pdfUrl);
 		} catch (err) {
-			const message = err instanceof Error ? err.message : "Échec de génération du PDF.";
+			await recordPdfFailure({
+				path: "pdf.generate",
+				context: `Job ${jobId}${debited ? " (crédit déjà débité)" : ""}`,
+				error: err,
+				userId: job.userId,
+			});
 			await prisma.pdfJob.update({
 				where: { id: jobId },
 				data: {
 					status: "FAILED",
-					errorMessage: message.slice(0, 500),
+					errorMessage: debited ? PDF_FAILED_MESSAGE : PDF_FAILED_NOT_DEBITED_MESSAGE,
 					finishedAt: new Date(),
 				},
 			});

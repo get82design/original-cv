@@ -21,6 +21,7 @@ import {
 	resolvePdfPrintBaseUrl,
 } from "../pdf/pdfPrintToken";
 import { PDF_DEFAULT_TIMEOUT_MS, type PdfProvider } from "../pdf/pdfProvider";
+import { PDF_FAILED_MESSAGE, recordPdfFailure } from "../pdf/recordPdfFailure";
 import { cvSaveSchema } from "../schemas/cvSave.schema";
 import { getPreviewStorage, type PreviewStorage } from "../storage/previewStorage";
 import { requireSalesConsent } from "./salesConsent";
@@ -293,10 +294,14 @@ export class GuestPdfService {
 				}
 			}
 		} catch (err) {
-			const message = err instanceof Error ? err.message : "Échec de génération du PDF.";
+			await recordPdfFailure({
+				path: "guest.generate",
+				context: `Achat invité ${purchase.id}`,
+				error: err,
+			});
 			await prisma.guestPdfPurchase.update({
 				where: { id: purchase.id },
-				data: { status: "FAILED", errorMessage: message.slice(0, 500), finishedAt: new Date() },
+				data: { status: "FAILED", errorMessage: PDF_FAILED_MESSAGE, finishedAt: new Date() },
 			});
 		}
 	}
