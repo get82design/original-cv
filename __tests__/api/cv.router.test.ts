@@ -1,11 +1,10 @@
-import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
-
+import { describe, expect, it } from "vitest";
+import { CVModuleType } from "../../generated/prisma/enums";
 import { createCV } from "../utils/create-test-cv-full-flow";
 import { createTestTemplate } from "../utils/create-test-template";
 import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
-import { CVModuleType } from "../../generated/prisma/enums";
 
 describe("cvRouter", () => {
 	it("create returns UNAUTHORIZED without session", async () => {
@@ -115,6 +114,18 @@ describe("cvRouter", () => {
 				data: { title: "Hack" },
 			}),
 		).rejects.toMatchObject({ code: "FORBIDDEN" });
+	});
+
+	it("delete : le propriétaire supprime son CV, qui quitte sa liste", async () => {
+		const user = await createTestUser();
+		const template = await createTestTemplate();
+		const cv = await createCV(user.id, template.id);
+		const caller = await createTestCaller(createTestSession(user));
+
+		await caller.cv.delete({ id: cv.id });
+
+		expect(await caller.cv.allByUser()).toEqual([]);
+		await expect(caller.cv.byId({ id: cv.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
 	});
 
 	it("delete returns FORBIDDEN for wrong user", async () => {

@@ -4,6 +4,8 @@ import { Dialog } from "primereact/dialog";
 interface DialogUnsavedChangesProps {
 	visible: boolean;
 	saving: boolean;
+	/** Texte propre à l'écran quitté (éditeur par défaut). */
+	message?: string;
 	onStay: () => void;
 	onLeave: () => void;
 	onSaveAndLeave: () => void;
@@ -12,6 +14,7 @@ interface DialogUnsavedChangesProps {
 export const DialogUnsavedChanges = ({
 	visible,
 	saving,
+	message = "Vos dernières modifications seront perdues si vous quittez l’éditeur sans enregistrer. Fermez cette fenêtre pour continuer à modifier votre CV.",
 	onStay,
 	onLeave,
 	onSaveAndLeave,
@@ -47,10 +50,7 @@ export const DialogUnsavedChanges = ({
 			footer={footer}
 			closable={!saving}
 		>
-			<p className="m-0 py-2 text-sm leading-relaxed text-zinc-900 dark:text-zinc-100">
-				Vos dernières modifications seront perdues si vous quittez l’éditeur sans enregistrer.
-				Fermez cette fenêtre pour continuer à modifier votre CV.
-			</p>
+			<p className="m-0 py-2 text-sm leading-relaxed text-zinc-900 dark:text-zinc-100">{message}</p>
 		</Dialog>
 	);
 };

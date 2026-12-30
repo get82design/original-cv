@@ -21,7 +21,7 @@ Statut : ✅ OK · 🔧 à corriger · ✔️ corrigé et revérifié · ⏸️ 
 | Téléchargement invité `/telecharger/[token]` | 🔧 liens invalides testés (I1) ; vrai lien non testable sans paiement | – |
 | Page 404 | 🔧 vue sur ordinateur (T4) | – |
 | Profil `/profile`, `/profile/informations` | ✅ `/profile` renvoie vers la connexion | 🔧 testé, corrections à faire ; débits et limite testés ; vrai PDF en préprod (P11) |
-| Éditeur d'un CV enregistré `/cv/[id]` | ✅ renvoie vers la connexion | 🔧 testé, corrections à faire (V1, V2) |
+| Éditeur d'un CV enregistré `/cv/[id]` | ✅ renvoie vers la connexion | ✅ testé (V1 et V2 corrigés) |
 | IA et import PDF | – | 🔧 en partie : import et reformulation testés, Gemini trop lent (IA1) ; relecture, lettre et comparaisons non testées |
 | Admin `/admin/*` | ✅ renvoie vers la connexion | ✅ refusé à un utilisateur simple ; 🔧 testé en lecture seule, corrections à faire (A1) |
 
@@ -216,10 +216,11 @@ Compte de test : « Camille Recette », rôle utilisateur, identifiants dans `pr
 | P3 | ✔️ | Haute | La description d'une expérience bénévole n'est jamais enregistrée, et le message dit « Profil enregistré ». Nom de champ erroné : `volunteering` au lieu de `volunteerings` (`ProfileVolunteering.tsx:193`). **Corrigé** : description enregistrée |
 | P4 | ✔️ | Haute | Première création du profil : « Enregistrer » ne fait rien de visible, car les erreurs sont dans des champs cachés. Il faut trouver le crayon, visible seulement au survol sur ordinateur. **Corrigé** : à la première création, les champs sont ouverts ; un refus affiche un message qui nomme les champs à corriger, et le crayon est toujours visible |
 | P12 | ✔️ | Haute | **CV impossible à enregistrer depuis un profil avec un diplôme sans date de fin** : message « INVALID_TIMELINE ». Le profil marque le diplôme « obtenu » par défaut dès son deuxième enregistrement, et `cvSaveService.ts:972` refuse alors l'absence de date de fin. Confirmé : sans ce statut, le même CV s'enregistre. **Corrigé** : « terminé » sans date de fin est ignoré (études, formations, projets) |
-| P5 | 🔧 | Moyenne | Quitter le profil sans enregistrer perd la saisie, sans avertissement |
-| P6 | 🔧 | Moyenne | Erreurs techniques en anglais montrées à l'utilisateur : bloc JSON pour un email invalide, « Invalid input: expected string… » pour le nom |
-| P7 | 🔧 | Moyenne | Dates du profil absentes du CV créé, jusque dans l'aperçu avant téléchargement. Elles apparaissent après l'enregistrement, mais « à aujourd'hui » est perdu |
-| P8 | 🔧 | Moyenne | Aucun bouton pour supprimer un CV : la fonction existe côté serveur mais aucun écran ne l'appelle |
+| P5 | ✔️ | Moyenne | Quitter le profil sans enregistrer perd la saisie, sans avertissement. **Corrigé** : fenêtre « Modifications non enregistrées » (quitter, ou enregistrer et quitter), et confirmation du navigateur au rechargement |
+| P6 | ✔️ | Moyenne | Erreurs techniques en anglais montrées à l'utilisateur : bloc JSON pour un email invalide, « Invalid input: expected string… » pour le nom. **Corrigé** : messages en français, email signalé sous son champ ; les refus de validation et les erreurs Prisma ne s'affichent plus bruts, dans le profil comme dans l'éditeur |
+| P7 | ✔️ | Moyenne | Dates du profil absentes du CV créé, jusque dans l'aperçu avant téléchargement. Elles apparaissent après l'enregistrement, mais « à aujourd'hui » est perdu. **Corrigé** : dates affichées dès la création (réglé avec IA3) ; « à aujourd'hui » conservé après enregistrement, couvert par un test |
+| P8 | ✔️ | Moyenne | Aucun bouton pour supprimer un CV : la fonction existe côté serveur mais aucun écran ne l'appelle. **Corrigé** : bouton corbeille sur chaque CV du tableau de bord, avec confirmation |
+| P16 | 🔧 | Haute | Deux expériences de même titre (« Développeur » dans deux entreprises) : l'enregistrement est refusé. Titre unique par CV et par profil en base (`@@unique`), même règle pour d'autres sections. Reproduit par un test à l'enregistrement du CV ; lu dans le schéma pour le profil. L'utilisateur voit seulement « Une erreur technique est survenue » |
 | P9 | 🔧 | Basse | Identité : « Plus de données » ne fait rien, et le titre vide affiche « Nom PRENOM » alors que l'ordre est Prénom Nom |
 | P11 | ⏸️ | Avant la prod | PDF impossible en local : Browserless est configuré mais ne trouve pas l'adresse du site (`ERR_NAME_NOT_RESOLVED`). Réessayé le 29/12 avec deux nouveaux tunnels : ils sont connectés, mais leur adresse n'existe pas dans le DNS de Cloudflare. Vrai PDF et E15 à tester en préprod |
 | P13 | ✔️ | Moyenne | Échec du PDF : l'utilisateur voit le message technique de Browserless en anglais. **Corrigé** : message fixe en français, qui précise qu'aucun crédit n'a été débité quand c'est le cas. Affichage vérifié avec un échec simulé |
@@ -283,7 +284,7 @@ Compte de test : « Camille Recette », rôle utilisateur, identifiants dans `pr
 | N° | Statut | Priorité | Constat |
 |----|--------|----------|---------|
 | V1 | ✔️ | Haute | Quitter l'éditeur par un lien du site perd les modifications non enregistrées, sans avertissement. Connecté, il n'y a pas de brouillon ; fermer l'onglet n'avertit pas non plus (lu dans le code). **Corrigé** : fenêtre « Modifications non enregistrées » (lien, retour arrière) ; avertissement du navigateur si on ferme ou recharge |
-| V2 | 🔧 | Moyenne | CV inexistant ou d'un autre compte : l'éditeur s'ouvre vide avec le guide de bienvenue, sans dire que le CV est introuvable |
+| V2 | ✔️ | Moyenne | CV inexistant ou d'un autre compte : l'éditeur s'ouvre vide avec le guide de bienvenue, sans dire que le CV est introuvable. **Corrigé** : écran « CV introuvable » avec retour vers ses CV ; message distinct et bouton « Réessayer » si le chargement échoue |
 
 ## Home, Modèles et fiche modèle — avec connexion (2026-12-29)
 

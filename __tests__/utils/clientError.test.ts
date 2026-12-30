@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { TRPCClientError } from "@trpc/client";
+import { describe, expect, it } from "vitest";
 import { getClientErrorMessage, isTooManyRequestsError } from "../../src/utils/clientError";
 
 describe("getClientErrorMessage", () => {
@@ -9,6 +9,21 @@ describe("getClientErrorMessage", () => {
 			data: { code: "TOO_MANY_REQUESTS" },
 		});
 		expect(getClientErrorMessage(err)).toMatch(/saturé/i);
+	});
+
+	it("refus de validation Zod : jamais de JSON à l’écran", () => {
+		const zod = [{ code: "invalid_format", path: ["email"], message: "Invalid email address" }];
+		const err = TRPCClientError.from(new Error(JSON.stringify(zod, null, 2)));
+		expect(getClientErrorMessage(err)).toBe("Certaines informations saisies ne sont pas valides.");
+		const text = TRPCClientError.from(new Error("[mail] envoi impossible"));
+		expect(getClientErrorMessage(text)).toBe("[mail] envoi impossible");
+	});
+
+	it("erreur Prisma : ni anglais ni code à l’écran", () => {
+		const prisma = "\nInvalid `tx.experience.create()` invocation in\nC:/app/x.ts:1:1\n\nUnique…";
+		expect(getClientErrorMessage(TRPCClientError.from(new Error(prisma)))).toMatch(
+			/^Une erreur technique/,
+		);
 	});
 
 	it("lit un Error classique", () => {

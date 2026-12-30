@@ -1,39 +1,40 @@
-import { useCallback, useEffect, useRef, useState, type PropsWithChildren } from "react";
-import { FormProvider, useForm, type FieldErrors, type Resolver } from "react-hook-form";
-import type { CvFormValues } from "../../../../services/schemas/cvSave.schema";
-import { formCvDefaultValue } from "./defaultValue";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { AppRouter } from "@server/api/root";
+import type { inferRouterOutputs } from "@trpc/server";
 import { trpc } from "@utils/trpc";
 import type { TemplateCv } from "@utils/trpc.types";
-import { DialogSelectModel } from "./DialogSelectModel";
-import { applyTemplateToForm } from "../../utils/applyTemplateToForm";
-import { clearGuestCvDraft, loadGuestCvDraft, saveGuestCvDraft } from "../../utils/guestCvDraft";
-import { mapCvToSaveInput, mapFormToSaveInput } from "../../mapCvToSaveInput";
 import { useRouter } from "next/router";
-import { Toast } from "primereact/toast";
 import { useSession } from "next-auth/react";
-import { switchTemplate } from "../../utils/applyTemplateToForm";
-import { clearTemplateCache } from "../../utils/templateCache";
-import { captureDownloadPreviews } from "../../utils/captureCvPreview";
-import { useModelAndColorContext } from "../context/ModelAndColorContext";
-import type { inferRouterOutputs } from "@trpc/server";
-import type { AppRouter } from "@server/api/root";
-import { mapProfileToCvDatas } from "./mapProfileToCvDatas";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { cvValidationSchema } from "./validationSchema";
+import { Toast } from "primereact/toast";
+import { type PropsWithChildren, useCallback, useEffect, useRef, useState } from "react";
+import { type FieldErrors, FormProvider, type Resolver, useForm } from "react-hook-form";
 import { useCvSlotCheckout } from "@/features/billing/useCvSlotCheckout";
+import type { CvImportDraft } from "@/services/schemas/cvImportDraft.schema";
+import { getClientErrorMessage, isTooManyRequestsError } from "@/utils/clientError";
+import type { CvFormValues } from "../../../../services/schemas/cvSave.schema";
+import { useLeaveGuard } from "../../hooks/useLeaveGuard";
+import { mapCvToSaveInput, mapFormToSaveInput } from "../../mapCvToSaveInput";
+import { applyTemplateToForm, switchTemplate } from "../../utils/applyTemplateToForm";
+import { captureDownloadPreviews } from "../../utils/captureCvPreview";
+import { createCvChangeTracker } from "../../utils/cvChangeTracker";
+import { clearCvFormHistory, commitCvFormHistory } from "../../utils/cvFormHistoryCommit";
+import { shouldRetryCvLoad } from "../../utils/cvLoadError";
+import { fileToBase64 } from "../../utils/fileToBase64";
+import { clearGuestCvDraft, loadGuestCvDraft, saveGuestCvDraft } from "../../utils/guestCvDraft";
+import { clearTemplateCache } from "../../utils/templateCache";
+import { CvLoadError } from "../CvLoadError";
+import { useModelAndColorContext } from "../context/ModelAndColorContext";
 import { DialogCvLimitReached } from "../dialog/DialogCvLimitReached";
 import { DialogUnsavedChanges } from "../dialog/DialogUnsavedChanges";
-import { useLeaveGuard } from "../../hooks/useLeaveGuard";
-import { createCvChangeTracker } from "../../utils/cvChangeTracker";
-import { DialogStartContent } from "./DialogStartContent";
-import { DialogImportReview } from "./DialogImportReview";
-import { fileToBase64 } from "../../utils/fileToBase64";
-import type { CvImportDraft } from "@/services/schemas/cvImportDraft.schema";
-import { applyImportDraftToForm } from "./mapImportDraftToCvDatas";
-import { getClientErrorMessage, isTooManyRequestsError } from "@/utils/clientError";
-import { CvFormSaveProvider } from "./CvFormSaveContext";
 import { CvFormHistoryProvider } from "./CvFormHistoryContext";
-import { clearCvFormHistory, commitCvFormHistory } from "../../utils/cvFormHistoryCommit";
+import { CvFormSaveProvider } from "./CvFormSaveContext";
+import { DialogImportReview } from "./DialogImportReview";
+import { DialogSelectModel } from "./DialogSelectModel";
+import { DialogStartContent } from "./DialogStartContent";
+import { formCvDefaultValue } from "./defaultValue";
+import { applyImportDraftToForm } from "./mapImportDraftToCvDatas";
+import { mapProfileToCvDatas } from "./mapProfileToCvDatas";
+import { cvValidationSchema } from "./validationSchema";
 
 type RouterOutputs = inferRouterOutputs<AppRouter>;
 export type ProfileComplete = NonNullable<RouterOutputs["profile"]["completeMe"]>;
@@ -74,9 +75,13 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 	const [draft, setDraft] = useState<CvFormValues | undefined>(undefined);
 	const loadedStampRef = useRef<string | null>(null);
 	const utils = trpc.useUtils();
-	const { data: dataCv } = trpc.cv.byId.useQuery(
+	const {
+		data: dataCv,
+		error: loadError,
+		refetch: reloadCv,
+	} = trpc.cv.byId.useQuery(
 		{ id: idCv as string },
-		{ enabled: idCv !== "0", refetchOnMount: "always" },
+		{ enabled: idCv !== "0", refetchOnMount: "always", retry: shouldRetryCvLoad },
 	);
 	const { data: userCvs, isLoading: loadingUserCvs } = trpc.cv.allByUser.useQuery(undefined, {
 		enabled: visibleLimitDialog && status === "authenticated",
@@ -429,7 +434,7 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 				setVisibleLimitDialog(true);
 				return false;
 			}
-			const message = err instanceof Error && err.message ? err.message : undefined;
+			const message = getClientErrorMessage(err);
 			showError(message);
 			return false;
 		}
@@ -443,7 +448,7 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 			setVisibleLimitDialog(false);
 		} catch (err) {
 			console.error(err);
-			const message = err instanceof Error && err.message ? err.message : undefined;
+			const message = getClientErrorMessage(err);
 			showError(message);
 		} finally {
 			setReplacingCv(false);
@@ -515,6 +520,11 @@ export const FormCv = ({ children, idCv, template, color }: FormCvProviderProps)
 		if (saved) await leave();
 		else stay();
 	};
+
+	// Un CV déjà ouvert reste affiché si un rafraîchissement échoue : la saisie en cours est gardée.
+	if (loadError && !dataCv) {
+		return <CvLoadError error={loadError} onRetry={() => void reloadCv()} />;
+	}
 
 	return (
 		<FormProvider {...methods}>

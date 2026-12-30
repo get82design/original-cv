@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { trpc } from "@utils/trpc";
 import type { ListItem } from "@utils/type";
 import { Toast } from "primereact/toast";
-import { type PropsWithChildren, useEffect, useRef } from "react";
+import { type PropsWithChildren, useEffect, useRef, useState } from "react";
 import { type FieldErrors, FormProvider, type Resolver, useForm } from "react-hook-form";
 import type {
 	AchievementInput,
@@ -26,6 +26,7 @@ import type {
 	TagGroupInput,
 	VolunteeringInput,
 } from "@/services/schemas/profileSave.schema";
+import { getClientErrorMessage } from "@/utils/clientError";
 import {
 	isBlankAchievement,
 	isBlankCertification,
@@ -47,8 +48,11 @@ import {
 	isBlankTagGroup,
 	isBlankVolunteering,
 } from "@/utils/isBankSection";
+import { DialogUnsavedChanges } from "../../cv-editor/component/dialog/DialogUnsavedChanges";
+import { useLeaveGuard } from "../../cv-editor/hooks/useLeaveGuard";
+import { createCvChangeTracker } from "../../cv-editor/utils/cvChangeTracker";
 import { mapProfileToSaveInput } from "../mapProfileToSaveInput";
-import { profileErrorMessage } from "./profileErrorMessage";
+import { profileErrorMessage, profilePayloadError } from "./profileErrorMessage";
 import { validationSchema } from "./validation-schema";
 
 export const FormProfile = ({ children }: PropsWithChildren) => {
@@ -57,7 +61,7 @@ export const FormProfile = ({ children }: PropsWithChildren) => {
 	// const {mutate: createProfile} = trpc.profile.create.useMutation()
 	// const {mutate: updateProfile} = trpc.profile.update.useMutation()
 	const utils = trpc.useUtils();
-	const { mutate: saveProfile } = trpc.profile.save.useMutation();
+	const { mutateAsync: saveProfile } = trpc.profile.save.useMutation();
 
 	// const methods = useForm<Profile>({
 	const methods = useForm<ProfileSaveInput & { id?: string }>({
@@ -70,18 +74,56 @@ export const FormProfile = ({ children }: PropsWithChildren) => {
 		// defaultValues: profileDefaultValue,
 	});
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: reset uniquement à l'ouverture du composant
-	useEffect(() => {
-		if (myProfile) reset(mapProfileToSaveInput(myProfile));
-	}, [myProfile]);
-
 	const {
 		handleSubmit,
 		// formState: { errors },
+		getValues,
 		reset,
 	} = methods;
 
-	const onSubmit = (data: ProfileSaveInput & { id?: string; userId?: string }) => {
+	const [tracker] = useState(() => createCvChangeTracker(getValues));
+
+	// Avant que l'interaction ne modifie le formulaire (phase de capture).
+	useEffect(() => {
+		const events = ["pointerdown", "keydown", "click", "input"] as const;
+		for (const e of events) window.addEventListener(e, tracker.snapshot, true);
+		return () => {
+			for (const e of events) window.removeEventListener(e, tracker.snapshot, true);
+		};
+	}, [tracker]);
+
+	useEffect(() => {
+		// Profil rafraîchi en arrière-plan : ne pas écraser une saisie en cours.
+		if (!myProfile || tracker.hasChanges()) return;
+		reset(mapProfileToSaveInput(myProfile));
+		tracker.markClean();
+	}, [myProfile, reset, tracker]);
+
+	/** Formulaire rempli par un écran enfant (« Récupérer depuis un CV ») : à enregistrer aussi. */
+	const resetFromChild: typeof reset = (...args) => {
+		tracker.snapshot();
+		reset(...args);
+	};
+
+	const { pendingUrl, stay, leave } = useLeaveGuard({
+		shouldBlock: tracker.hasChanges,
+		onLeave: () => {},
+	});
+	const [savingBeforeLeave, setSavingBeforeLeave] = useState(false);
+
+	const showError = (detail: string) => {
+		toast.current?.show({
+			severity: "error",
+			summary: "Profil non enregistré",
+			detail,
+			life: 6000,
+		});
+	};
+
+	/** Renvoie `true` si le profil est enregistré. */
+	const onSubmit = async (
+		data: ProfileSaveInput & { id?: string; userId?: string },
+	): Promise<boolean> => {
 		const { id: _id, userId: _userId, ...rest } = data;
 		// description vide → ne pas envoyer (sinon .min(1) casse)
 
@@ -262,41 +304,64 @@ export const FormProfile = ({ children }: PropsWithChildren) => {
 				})),
 		};
 
-		saveProfile(payload, {
-			onSuccess: (saved) => {
-				if (saved) reset(mapProfileToSaveInput(saved));
-				void utils.profile.avatar.invalidate();
-				// Le premier enregistrement offre un Mini
-				void utils.user.getDownloadStatus.invalidate();
-				toast.current?.show({
-					severity: "success",
-					summary: "Succès",
-					detail: "Profil enregistré",
-				});
-			},
-			onError: (error) => {
-				toast.current?.show({
-					severity: "error",
-					summary: "Erreur",
-					detail: error.message,
-				});
-			},
-		});
+		// Mêmes règles que le serveur, dont le refus serait illisible.
+		const refused = profilePayloadError(payload);
+		if (refused) {
+			showError(refused);
+			return false;
+		}
+
+		try {
+			const saved = await saveProfile(payload);
+			if (saved) reset(mapProfileToSaveInput(saved));
+			tracker.markClean();
+			void utils.profile.avatar.invalidate();
+			// Le premier enregistrement offre un Mini
+			void utils.user.getDownloadStatus.invalidate();
+			toast.current?.show({
+				severity: "success",
+				summary: "Succès",
+				detail: "Profil enregistré",
+			});
+			return true;
+		} catch (err) {
+			showError(getClientErrorMessage(err));
+			return false;
+		}
 	};
 
 	const onInvalid = (errors: FieldErrors<ProfileSaveInput>) => {
-		toast.current?.show({
-			severity: "error",
-			summary: "Profil non enregistré",
-			detail: profileErrorMessage(errors),
-			life: 6000,
-		});
+		showError(profileErrorMessage(errors));
+	};
+
+	const onSaveAndLeave = async () => {
+		setSavingBeforeLeave(true);
+		let saved = false;
+		await handleSubmit(async (data) => {
+			saved = await onSubmit(data);
+		}, onInvalid)();
+		setSavingBeforeLeave(false);
+		// Refus : on reste, le message dit quoi corriger.
+		if (saved) await leave();
+		else stay();
 	};
 
 	return (
-		<FormProvider {...methods}>
-			<form onSubmit={handleSubmit(onSubmit, onInvalid)}>
+		<FormProvider {...methods} reset={resetFromChild}>
+			<form
+				onSubmit={handleSubmit(async (data) => {
+					await onSubmit(data);
+				}, onInvalid)}
+			>
 				<Toast ref={toast} />
+				<DialogUnsavedChanges
+					visible={!!pendingUrl}
+					saving={savingBeforeLeave}
+					message="Vos dernières modifications seront perdues si vous quittez votre profil sans enregistrer. Fermez cette fenêtre pour continuer."
+					onStay={stay}
+					onLeave={() => void leave()}
+					onSaveAndLeave={() => void onSaveAndLeave()}
+				/>
 				{children}
 			</form>
 		</FormProvider>

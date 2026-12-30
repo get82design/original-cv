@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	hasIdentityError,
 	profileErrorMessage,
+	profilePayloadError,
 } from "../../../src/features/profile/form/profileErrorMessage";
 import { validationSchema } from "../../../src/features/profile/form/validation-schema";
 
@@ -24,6 +25,21 @@ describe("profileErrorMessage", () => {
 				"Certains champs sont à compléter ou corriger.",
 			);
 		}
+	});
+});
+
+describe("profilePayloadError", () => {
+	const valid = { firstName: "Ada", lastName: "Lovelace", email: null };
+
+	it("profil valide : rien à signaler", () => {
+		expect(profilePayloadError(valid)).toBeNull();
+	});
+
+	it("nomme une fois chaque champ que le serveur refuserait", () => {
+		const experience = { clientKey: "a", content: { title: "Dev", start: "pas une date" } };
+		expect(
+			profilePayloadError({ ...valid, email: "abc", experiences: [experience, experience] }),
+		).toBe("À compléter ou corriger : Email, Expériences.");
 	});
 });
 

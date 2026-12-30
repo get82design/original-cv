@@ -42,6 +42,15 @@ describe("profile validationSchema", () => {
 		}
 	});
 
+	it("email : vide accepté, invalide refusé en français", () => {
+		const check = (email: unknown) =>
+			validationSchema
+				.safeParse({ firstName: "Ada", lastName: "Lovelace", email })
+				.error?.issues.map((i) => i.message) ?? [];
+		for (const email of [undefined, null, "", "ada@test.fr"]) expect(check(email)).toEqual([]);
+		expect(check("ada@")).toEqual(["L’adresse email n’est pas valide"]);
+	});
+
 	it("conserve les champs inconnus (passthrough)", () => {
 		const res = validationSchema.safeParse({ ...base, extra: "x" });
 

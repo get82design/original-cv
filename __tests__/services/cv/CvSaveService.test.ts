@@ -1,17 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { CVModuleType, CvTimelineStatus, Level } from "../../../generated/prisma/client";
 import { prismaTest } from "../../../lib/prismaTest";
-import { cvSaveService } from "../../../src/services/cv/cvSaveService";
-import { cvSaveSchema, type CvSaveInput } from "../../../src/services/schemas/cvSave.schema";
-import { ForbiddenError, NotFoundError, ValidationError } from "../../../src/services/errors";
-import { createCV } from "../../utils/create-test-cv-full-flow";
-import { createTestTemplate } from "../../utils/create-test-template";
-import { createTestUser } from "../../utils/create-test-user";
+import { seedTemplates } from "../../../prisma/seedDatas/cv-template";
+import type { ProfileComplete } from "../../../src/features/cv-editor/component/form/FormCv";
+import { mapProfileToCvDatas } from "../../../src/features/cv-editor/component/form/mapProfileToCvDatas";
 import {
 	mapCvToSaveInput,
 	mapFormToSaveInput,
 } from "../../../src/features/cv-editor/mapCvToSaveInput";
+import { cvSaveService } from "../../../src/services/cv/cvSaveService";
 import { cvService } from "../../../src/services/cv/cvService";
+import { ForbiddenError, NotFoundError, ValidationError } from "../../../src/services/errors";
+import type { CvFormValues } from "../../../src/services/schemas/cvSave.schema";
+import { type CvSaveInput, cvSaveSchema } from "../../../src/services/schemas/cvSave.schema";
+import { templateStructureSchema } from "../../../src/services/schemas/cvTemplate.schema";
+import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestTemplate } from "../../utils/create-test-template";
+import { createTestUser } from "../../utils/create-test-user";
 
 async function createCatalogSkill(name = `skill-${Date.now()}`) {
 	return prismaTest.skill.create({ data: { name } });
@@ -3575,5 +3580,65 @@ describe("CvSaveService.save", () => {
 
 		const updated = await cvSaveService.save(user.id, withColor("blue", created.id));
 		expect(updated.primaryColorName).toBe("blue");
+	});
+});
+
+describe("CV créé depuis le profil : dates (P7)", () => {
+	it("période en cours et période finie : identiques avant et après l'enregistrement", async () => {
+		const user = await createTestUser();
+		const template = await createTestTemplate();
+		const structure = templateStructureSchema.parse(seedTemplates[0]!.structure);
+		const item = { order: 0, title: "T", description: null, location: null, missions: [] };
+		const current = { start: new Date(2022, 4, 1), end: null };
+		const past = { start: new Date(2019, 1, 1), end: new Date(2021, 2, 1) };
+		const lists = Object.fromEntries(
+			[
+				...["strengths", "stats", "languages", "achievements", "projects", "passions"],
+				...["expertises", "certifications", "prizes", "publications", "volunteerings"],
+				...["socialMedias", "formations", "skills", "competences", "tags"],
+			].map((key) => [key, []]),
+		);
+		const profile = {
+			firstName: "Ada",
+			lastName: "Lovelace",
+			...lists,
+			experiences: [
+				{ ...item, id: "e1", title: "Poste actuel", company: "A", ...current },
+				{ ...item, id: "e2", order: 1, title: "Poste précédent", company: "B", ...past },
+			],
+			educations: [
+				{ ...item, id: "s1", school: "MIT", degree: "", obtained: "COMPLETED", ...past },
+			],
+		} as unknown as ProfileComplete;
+		const form = {
+			templateId: template.id,
+			title: "CV",
+			modules: structure.modules
+				.filter((m) => m.type === "experience" || m.type === "education")
+				.map((m, index) => ({
+					type: m.type,
+					title: m.title,
+					isActive: true,
+					order: index + 1,
+					column: 0,
+				})),
+			datas: mapProfileToCvDatas(profile, { structure } as never),
+		} as unknown as CvFormValues;
+		const shown = (cv: { datas?: unknown }) => {
+			const datas = cv.datas as Record<
+				string,
+				{ content: { content: { periode?: string; year?: string } }[] }
+			>;
+			return [
+				...(datas.experience?.content.map((e) => e.content.periode) ?? []),
+				...(datas.education?.content.map((e) => e.content.year) ?? []),
+			];
+		};
+		const expected = ["De mai 2022 à aujourd'hui", "De févr 2019 à mars 2021", "2021"];
+		expect(shown(form)).toEqual(expected);
+
+		const saved = await cvSaveService.save(user.id, cvSaveSchema.parse(mapFormToSaveInput(form)));
+
+		expect(shown(mapCvToSaveInput(await cvService.findById(saved!.id)))).toEqual(expected);
 	});
 });

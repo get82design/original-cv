@@ -10,6 +10,7 @@ import type { CV } from "../CompoPage";
 import { recoverCvHref } from "../profileRoutes";
 import { PreviewImage } from "./common/PreviewImage";
 import { DialogBuyCvSlot } from "./DialogBuyCvSlot";
+import { DialogDeleteCv } from "./DialogDeleteCv";
 
 /** Petits boutons ronds (~28 px) pour les actions au survol d’un CV. */
 const ICON_BUTTON_CLASS = "!size-7 !p-0 [&_.p-button-icon]:!text-xs";
@@ -24,6 +25,7 @@ type ProfileCvsCardProps = {
 export const ProfileCvsCard = ({ cvs, isLoading, isMd, onVisionner }: ProfileCvsCardProps) => {
 	const toast = useRef<Toast>(null);
 	const [buyOpen, setBuyOpen] = useState(false);
+	const [cvToDelete, setCvToDelete] = useState<CV | null>(null);
 	const cvSlotCheckout = useCvSlotCheckout(
 		(detail) =>
 			toast.current?.show({
@@ -54,6 +56,21 @@ export const ProfileCvsCard = ({ cvs, isLoading, isMd, onVisionner }: ProfileCvs
 				visible={buyOpen}
 				onHide={() => setBuyOpen(false)}
 				slot={cvSlotCheckout.slot}
+			/>
+			<DialogDeleteCv
+				cv={cvToDelete}
+				onHide={() => setCvToDelete(null)}
+				onDeleted={() =>
+					toast.current?.show({ severity: "success", summary: "CV supprimé", life: 4000 })
+				}
+				onError={(detail) =>
+					toast.current?.show({
+						severity: "error",
+						summary: "Suppression impossible",
+						detail,
+						life: 5000,
+					})
+				}
 			/>
 			<AppCard className="flex flex-col gap-4">
 				<div className="flex items-center justify-between gap-3">
@@ -122,6 +139,17 @@ export const ProfileCvsCard = ({ cvs, isLoading, isMd, onVisionner }: ProfileCvs
 														/>
 													</Link>
 												)}
+												<Button
+													type="button"
+													icon="pi pi-trash"
+													rounded
+													severity="danger"
+													className={ICON_BUTTON_CLASS}
+													aria-label="Supprimer le CV"
+													tooltip="Supprimer"
+													tooltipOptions={{ position: "bottom" }}
+													onClick={() => setCvToDelete(cv)}
+												/>
 											</>
 										}
 									/>

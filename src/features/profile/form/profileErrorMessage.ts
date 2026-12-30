@@ -1,3 +1,5 @@
+import { profileSaveSchema } from "@/services/schemas/profileSave.schema";
+
 /** Libellés des champs du profil, dans l'ordre de la page. */
 const FIELD_LABELS: Record<string, string> = {
 	firstName: "Prénom",
@@ -55,4 +57,13 @@ export function profileErrorMessage(errors: object): string {
 	return labels.length > 0
 		? `À compléter ou corriger : ${labels.join(", ")}.`
 		: "Certains champs sont à compléter ou corriger.";
+}
+
+/** Refus que ferait le serveur (mêmes règles), en clair ; `null` si le profil est valide. */
+export function profilePayloadError(payload: unknown): string | null {
+	const result = profileSaveSchema.safeParse(payload);
+	if (result.success) return null;
+	return profileErrorMessage(
+		Object.fromEntries(result.error.issues.map((issue) => [String(issue.path[0]), true])),
+	);
 }
