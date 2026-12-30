@@ -544,12 +544,6 @@ export function AdminBillingPage() {
 								onValueChange={(e) => setDraftSort(e.value ?? 0)}
 								min={0}
 							/>
-							<InputNumber
-								id="admin-billing-sort"
-								value={draftSort}
-								onValueChange={(e) => setDraftSort(e.value ?? 0)}
-								min={0}
-							/>
 						</label>
 						<label htmlFor="admin-billing-credits" className="flex flex-col gap-1 text-sm">
 							<span className="text-zinc-600 dark:text-zinc-400">Crédits payants</span>
