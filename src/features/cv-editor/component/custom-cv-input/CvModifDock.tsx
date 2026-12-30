@@ -11,13 +11,14 @@ import { Button } from "primereact/button";
 import { MdInfoOutline } from "react-icons/md";
 import { useCallback } from "react";
 
-const DOCK_WIDTH = 400;
-
 interface CvModifDockProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	/** Sur XL le dock reste toujours visible ; sur LG il est repliable. */
 	collapsible: boolean;
+	/** Largeur et marge droite, voir `cvDockLayout`. */
+	width: number;
+	right: number;
 	itemNoUse: TemplateModule[];
 	addItem: (item: TemplateModule) => void;
 	status: string;
@@ -35,6 +36,8 @@ export function CvModifDock({
 	open,
 	onOpenChange,
 	collapsible,
+	width,
+	right,
 	itemNoUse,
 	addItem,
 	status,
@@ -66,8 +69,8 @@ export function CvModifDock({
 			<aside
 				id="modele-cv-modif"
 				aria-hidden={!showPanel}
-				style={{ width: DOCK_WIDTH }}
-				className={`fixed right-4 top-[88px] bottom-20 z-30 custom-bar flex flex-col gap-4 transition-transform duration-200 ease-out ${
+				style={{ width, right }}
+				className={`fixed top-[88px] bottom-20 z-30 custom-bar flex flex-col gap-4 transition-transform duration-200 ease-out ${
 					showPanel
 						? "translate-x-0 pointer-events-auto"
 						: "translate-x-[calc(100%+2rem)] pointer-events-none"
@@ -122,6 +125,8 @@ export function CvModifDock({
 					<Button
 						type="button"
 						className="flex justify-center bg-primary hover:bg-primary-dark dark:bg-primary-dark dark:hover:bg-primary text-white dark:text-black font-semibold"
+						// Libellé sur une ligne dans le dock étroit.
+						style={{ paddingInline: 8 }}
 						onClick={onDownloadClick}
 					>
 						Télécharger votre CV
@@ -137,5 +142,3 @@ export function CvModifDock({
 		</>
 	);
 }
-
-export const CV_MODIF_DOCK_WIDTH = DOCK_WIDTH;

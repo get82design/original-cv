@@ -496,11 +496,11 @@ export function AdminDashboardPage() {
 					</section>
 
 					<section>
-						<div className="mb-1.5 flex items-center justify-between gap-3">
+						<div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
 							<h3 className="m-0 text-sm font-semibold uppercase tracking-wide text-zinc-500">
 								Ventes
 							</h3>
-							<div className="flex items-center gap-3">
+							<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
 								<Link
 									href="/admin/orders"
 									className="text-xs font-medium text-primary hover:underline dark:text-primary-dark"

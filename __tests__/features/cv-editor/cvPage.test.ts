@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	cvDockLayout,
 	cvEditorViewMode,
 	cvPageContentHeight,
 	cvPageScaleForWidth,
@@ -222,6 +223,31 @@ describe("cvPageScaleForWidth", () => {
 		expect(cvPageScaleForWidth(0)).toBe(1);
 		expect(cvPageScaleForWidth(-10)).toBe(1);
 		expect(cvPageScaleForWidth(Number.NaN)).toBe(1);
+	});
+});
+
+describe("cvDockLayout", () => {
+	// Géométrie de l'éditeur : marge interne 16, barre latérale 80, barre de défilement au plus 17.
+	const gap = (viewport: number, withNavBar: boolean) => {
+		const dock = cvDockLayout({ isXl: viewport >= 1440, isWide: viewport >= 1536, withNavBar });
+		const columnLeft = 16 + (withNavBar ? 80 : 0);
+		const column = dock.compact ? CV_PAGE_WIDTH : viewport - (dock.width + 80);
+		const pageRight = columnLeft + (column + CV_PAGE_WIDTH) / 2;
+		return viewport - 17 - dock.right - dock.width - pageRight;
+	};
+
+	it("dès 1440 px, le dock ne recouvre jamais la feuille, connecté ou non", () => {
+		for (let viewport = 1440; viewport <= 2000; viewport++) {
+			expect(gap(viewport, true), `connecté, ${viewport} px`).toBeGreaterThanOrEqual(0);
+			expect(gap(viewport, false), `visiteur, ${viewport} px`).toBeGreaterThanOrEqual(0);
+		}
+	});
+
+	it("dock normal hors de la plage étroite, sans barre latérale ou quand il est repliable", () => {
+		const normal = { compact: false, width: 400, right: 16 };
+		expect(cvDockLayout({ isXl: true, isWide: true, withNavBar: true })).toEqual(normal);
+		expect(cvDockLayout({ isXl: true, isWide: false, withNavBar: false })).toEqual(normal);
+		expect(cvDockLayout({ isXl: false, isWide: false, withNavBar: true })).toEqual(normal);
 	});
 });
 

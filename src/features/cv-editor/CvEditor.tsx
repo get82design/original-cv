@@ -51,7 +51,7 @@ import { useCvSignatureVariant } from "./component/context/CvSignatureVariantCon
 import { useModelAndColorContext } from "./component/context/ModelAndColorContext";
 import { CvMobileModifPanel } from "./component/custom-cv-input/CvMobileModifPanel";
 import { CvMobileModifSheet } from "./component/custom-cv-input/CvMobileModifSheet";
-import { CV_MODIF_DOCK_WIDTH, CvModifDock } from "./component/custom-cv-input/CvModifDock";
+import { CvModifDock } from "./component/custom-cv-input/CvModifDock";
 import { DialogCvOnboarding } from "./component/dialog/DialogCvOnboarding";
 import { DialogCvTips } from "./component/dialog/DialogCvTips";
 import { DialogDataFromProfile } from "./component/dialog/dataFromProfile/DialogDataFromProfile";
@@ -66,7 +66,7 @@ import {
 	waitForNextPaint,
 } from "./utils/captureCvPreview";
 import { commitCvFormHistory } from "./utils/cvFormHistoryCommit";
-import { cvEditorViewMode } from "./utils/cvPage";
+import { CV_PAGE_WIDTH, cvDockLayout, cvEditorViewMode } from "./utils/cvPage";
 import type { CvSignatureVariantId } from "./utils/cvSignatureVariants";
 import { downloadVariantFromMode, waitForPdfJobAndDownload } from "./utils/downloadPdfFromJob";
 import {
@@ -229,6 +229,7 @@ export const CvEditor = () => {
 	const openMobileSheet = useCallback(() => setVisibleMobileSheet(true), []);
 	const closeMobileSheet = useCallback(() => setVisibleMobileSheet(false), []);
 	const isXl = useMediaQuery("(min-width: 1440px)");
+	const isWide = useMediaQuery("(min-width: 1536px)");
 	const modules = watch("modules") as TemplateModule[];
 	const descriptionInHeader = watch(FieldNameLayoutGeneral.descriptionInHeader) as
 		| boolean
@@ -473,13 +474,16 @@ export const CvEditor = () => {
 			: []),
 	];
 
+	const dock = cvDockLayout({ isXl, isWide, withNavBar: status === "authenticated" });
 	const cvWidth = mobile
 		? "100%"
-		: dockVisible
-			? `calc(100vw - ${CV_MODIF_DOCK_WIDTH + 80}px)`
-			: status === "authenticated"
-				? "calc(100vw - 110px)"
-				: "100vw";
+		: dock.compact
+			? CV_PAGE_WIDTH
+			: dockVisible
+				? `calc(100vw - ${dock.width + 80}px)`
+				: status === "authenticated"
+					? "calc(100vw - 110px)"
+					: "100vw";
 
 	const openDownloadDialog = async () => {
 		setDownloadPreviewWithLogo(null);
@@ -1328,6 +1332,8 @@ export const CvEditor = () => {
 								open={isXl ? true : dockOpen}
 								onOpenChange={setDockOpen}
 								collapsible={dockCollapsible}
+								width={dock.width}
+								right={dock.right}
 								itemNoUse={itemNoUse}
 								addItem={addItem}
 								status={status}

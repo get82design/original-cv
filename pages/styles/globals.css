@@ -343,10 +343,6 @@ html.dark ::-webkit-scrollbar-corner {
 }
   
 
-.navbar {
-    z-index: 9999;
-}
-
 .p-divider-content {
     margin: 0;
     padding: 0;

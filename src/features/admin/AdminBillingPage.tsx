@@ -523,7 +523,7 @@ export function AdminBillingPage() {
 							autoResize
 						/>
 					</label>
-					<div className="grid grid-cols-2 gap-3">
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						<label htmlFor="admin-billing-price" className="flex flex-col gap-1 text-sm">
 							<span className="text-zinc-600 dark:text-zinc-400">Prix (€)</span>
 							<InputNumber

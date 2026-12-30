@@ -36,6 +36,28 @@ export function cvEditorViewMode({
 	};
 }
 
+/** Panneau de réglages (dock) : largeur et marge droite (px). */
+const CV_DOCK = { width: 400, right: 16 } as const;
+const CV_DOCK_COMPACT = { width: 372, right: 12 } as const;
+
+/**
+ * Dimensions du dock. De 1440 à 1535 px avec la barre latérale (connecté), page A4 et dock normal
+ * ne tiennent pas côte à côte : dock plus étroit et feuille calée à gauche.
+ */
+export function cvDockLayout({
+	isXl,
+	isWide,
+	withNavBar,
+}: {
+	isXl: boolean;
+	/** ≥ 1536 px : la place suffit pour le dock normal. */
+	isWide: boolean;
+	withNavBar: boolean;
+}) {
+	const compact = isXl && !isWide && withNavBar;
+	return { compact, ...(compact ? CV_DOCK_COMPACT : CV_DOCK) };
+}
+
 /** Padding Tailwind p-8 / p-12 / p-16 → px (1rem = 16). */
 export const CV_PAGE_PAD_PX = { sm: 32, md: 48, lg: 64 } as const;
 
