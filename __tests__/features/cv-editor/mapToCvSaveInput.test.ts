@@ -793,8 +793,28 @@ describe("mapFormToSaveInput", () => {
 
 		expect(input.cvId).toBe("cv-1");
 		expect(input.title).toBe("CV - John Doe");
-		expect(input.datas.header?.title).toBe("CV - John Doe");
+		expect(input.datas.header?.title).toBe("John Doe");
 		expect(cvSaveSchema.safeParse(input).success).toBe(true);
+	});
+
+	it("champ unique modifié après coup : prénom, nom et titre du CV suivent", () => {
+		const input = mapFormToSaveInput(
+			baseForm({
+				title: "CV - Ada Byron",
+				datas: { header: { prenom: "Ada", nom: "Byron", title: "Ada Lovelace" } },
+			}),
+		);
+
+		expect(input.datas.header).toMatchObject({ prenom: "Ada", nom: "Lovelace" });
+		expect(input.title).toBe("CV - Ada Lovelace");
+	});
+
+	it("champ unique seul : le titre du CV déjà choisi est conservé", () => {
+		const input = mapFormToSaveInput(
+			baseForm({ title: "Mon CV", datas: { header: { title: "Ada Lovelace" } } }),
+		);
+
+		expect(input.title).toBe("Mon CV");
 	});
 
 	it("nomme le CV d'après le champ unique « Votre nom »", () => {

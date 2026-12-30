@@ -42,6 +42,7 @@ FormCv (RHF + CvFormValues)
 - Modifications non enregistrées : `utils/cvChangeTracker.ts` compare le contenu réel (pas `isDirty`, remis à zéro par chaque `reset()`). Charger ou enregistrer un CV passe par `resetClean` dans `FormCv`.
 - Quitter l'éditeur : `hooks/useLeaveGuard.ts`. Connecté : `DialogUnsavedChanges`. Invité : brouillon enregistré, jamais écrasé par un CV non modifié.
 - Template : `applyTemplateToForm` / `switchTemplate` ; cache `utils/templateCache.ts`
+- Nom : `title` (champ unique) ou `prenom` + `nom` selon l’en-tête (`TWO_FIELD_NAME_HEADERS`) ; `syncHeaderName` (`utils/cvPersonName.ts`) aligne les deux au changement de modèle et à l’enregistrement
 
 ## Page A4 & pagination
 

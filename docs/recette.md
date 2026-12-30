@@ -133,7 +133,7 @@ Statut : ✅ OK · 🔧 à corriger · ✔️ corrigé et revérifié · ⏸️ 
 |----|--------|----------|---------|
 | E1 | ✔️ | Haute | **Perte du CV** : ouvrir `/cv/0` puis recharger ou quitter la page sans reprendre le brouillon l'écrase par un CV vide. Reproduit. Selon le code, rester 10 s sur la fenêtre de choix suffit aussi. **Corrigé** : brouillon écrit seulement si le CV a été modifié |
 | E2 | ✔️ | Haute | **Perte du CV** : ouvrir `/cv/0?template=…` (tous les boutons « Utiliser ») efface le brouillon existant sans prévenir. **Corrigé** : brouillon conservé, « Reprendre mon CV en cours » proposé |
-| E3 | 🔧 | Haute | Nom perdu à l'affichage en passant d'un modèle à champ unique (« Votre nom ») à un modèle Prénom + Nom : vu d'Oslo vers Accra. 18 modèles sur 61 ont deux champs. Le nom revient avec l'ancien modèle |
+| E3 | ✔️ | Haute | Nom perdu à l'affichage en passant d'un modèle à champ unique (« Votre nom ») à un modèle Prénom + Nom : vu d'Oslo vers Accra. 18 modèles sur 61 ont deux champs. Le nom revient avec l'ancien modèle. **Corrigé** : au changement de modèle, le nom affiché est recopié dans l'autre forme, dans les deux sens. Le prénom est le premier mot, sauf prénom composé déjà connu |
 | E4 | ✔️ | Haute | Quitter l'éditeur par un lien du site moins de 10 s après une saisie perd cette saisie (sauvegarde différée, rien au changement de page). **Corrigé** : brouillon enregistré au changement de page |
 | E5 | 🔧 | Avant la prod | Impression invité fermée en local, gratuit et premium : prix Stripe absents. À renseigner dans l'admin, en préprod aussi |
 | E6 | 🔧 | Moyenne | « À propos » disparaît en passant à Accra, sans message. Le texte n'est pas perdu : il revient en ajoutant la section « Présentation » |

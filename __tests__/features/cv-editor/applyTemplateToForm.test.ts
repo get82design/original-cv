@@ -703,3 +703,35 @@ describe("switchTemplate", () => {
 		});
 	});
 });
+
+describe("switchTemplate : nom de la personne", () => {
+	beforeEach(() => {
+		vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+	});
+	afterEach(() => vi.unstubAllGlobals());
+
+	const withHeader = (id: string, sectionHeader: string) => {
+		const m = model(id, ["experience"]) as Loose;
+		const { defaultStyles } = m;
+		return {
+			...m,
+			defaultStyles: {
+				...defaultStyles,
+				components: { ...defaultStyles.components, sectionHeader },
+			},
+		} as Model;
+	};
+
+	it("suit le nom d'un modèle à champ unique vers Prénom + Nom, puis au retour", () => {
+		const oneField = withHeader("un-champ", "HeaderOne");
+		const twoFields = withHeader("deux-champs", "HeaderThree");
+		const start = switchTemplate(cv({ datas: { header: { title: "Camille Recette" } } }), oneField);
+
+		const split = switchTemplate(start, twoFields);
+		expect(datasOf(split).header).toMatchObject({ prenom: "Camille", nom: "Recette" });
+
+		datasOf(split).header.nom = "Durand";
+		const back = switchTemplate(split, oneField);
+		expect(datasOf(back).header.title).toBe("Camille Durand");
+	});
+});

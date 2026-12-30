@@ -32,7 +32,7 @@ import {
 	datesToSave,
 	hasNoDates,
 } from "./utils/cvItemDates";
-import { cvPersonName } from "./utils/cvPersonName";
+import { cvPersonName, syncHeaderName } from "./utils/cvPersonName";
 
 type RouterOutputs = inferRouterOutputs<AppRouter>;
 export type CvFull = RouterOutputs["cv"]["byId"];
@@ -91,7 +91,11 @@ function deriveCvTitle(cv: CvFormValues): string {
 	return withFallback(cv.title, name ? `CV - ${name}` : "Mon CV");
 }
 
-export function mapFormToSaveInput(cv: CvFormValues): CvSaveInput {
+export function mapFormToSaveInput(form: CvFormValues): CvSaveInput {
+	// Prénom et nom déjà remplis (profil, import, changement de modèle) : ils suivent le nom affiché.
+	// Sinon rien à aligner, et le titre du CV choisi à la création est conservé.
+	const names = form.datas?.header;
+	const cv = names?.prenom?.trim() || names?.nom?.trim() ? syncHeaderName(form) : form;
 	const title = deriveCvTitle(cv);
 	return {
 		...cv,

@@ -5,6 +5,7 @@ import {
 } from "@/services/schemas/cvTemplate.schema";
 import { getTemplateCapabilities, stripLockedOptions } from "@/services/commons/premiumOptions";
 import type { TemplateCv } from "@utils/trpc.types";
+import { syncHeaderName } from "./cvPersonName";
 import {
 	loadTemplateSnapshot,
 	saveTemplateSnapshot,
@@ -521,7 +522,7 @@ export function switchTemplate(
 		saveTemplateSnapshot(prevId, current);
 	}
 	// 2. Appliquer le nouveau (structure + defaults)
-	const withNewTemplate = applyTemplateToForm(current, model, {
+	const withNewTemplate = applyTemplateToForm(syncHeaderName(current), model, {
 		updateModules: options?.updateModules ?? true,
 		resetSectionStyles: true, // ← important
 	});
