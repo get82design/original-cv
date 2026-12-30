@@ -1,85 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { Level } from "../../generated/prisma/client";
 import { cvSaveService } from "../../src/services/cv/cvSaveService";
 import { profileSaveService } from "../../src/services/profile/profileSaveService";
 import type { CvSaveInput } from "../../src/services/schemas/cvSave.schema";
 import type { ProfileSaveInput } from "../../src/services/schemas/profileSave.schema";
 import { createTestTemplate } from "../utils/create-test-template";
 import { createTestUser } from "../utils/create-test-user";
-
-type Item = { id?: string; clientKey: string; order: number; content: Record<string, unknown> };
-/** Ligne relue en base : l'id et le numéro suffisent. */
-type Row = { id: string; order: number } & Record<string, { id: string; order: number }[]>;
-
-const item = (key: string, order: number, content: Record<string, unknown>): Item => ({
-	clientKey: key,
-	order,
-	content: { settings: {}, ...content },
-});
-
-const dates = { start: new Date(2020, 0, 1), end: new Date(2021, 0, 1) };
-const names = ["A", "B", "C"];
-const missions = () => names.map((n, i) => item(n, i + 1, { content: `Mission ${n}` }));
-const catalog = (n: string) =>
-	names.map((x, i) => item(x, i + 1, { name: `ordre-${n}-${x}`, level: Level.Expert }));
-
-/** Section → [contenu d'un élément, liste imbriquée dans la saisie, la même une fois relue]. */
-const SECTIONS = {
-	experience: [(n: string) => ({ title: n, company: n, ...dates }), "missions"],
-	project: [(n: string) => ({ title: n, ...dates }), "missions"],
-	volunteering: [(n: string) => ({ title: n, organisation: n, ...dates }), "missions"],
-	formation: [(n: string) => ({ title: n, organismeFormation: n, ...dates })],
-	education: [(n: string) => ({ title: n, school: n, degree: n, ...dates })],
-	publication: [(n: string) => ({ title: n, ...dates })],
-	certification: [(n: string) => ({ title: n, organismeCertification: n })],
-	prize: [(n: string) => ({ title: n, icon: "i", domaine: n })],
-	expertise: [(n: string) => ({ title: n, level: Level.Expert })],
-	socialMedia: [(n: string) => ({ socialNetwork: n, username: n, icon: "i" })],
-	passion: [(n: string) => ({ title: n, icon: "i" })],
-	language: [(n: string) => ({ name: n, level: Level.Expert })],
-	strength: [(n: string) => ({ title: n, icon: "i" })],
-	stat: [(n: string) => ({ label: n, value: n })],
-	achievement: [(n: string) => ({ title: n })],
-	skillGroup: [(n: string) => ({ title: n }), "skills"],
-	competenceGroup: [(n: string) => ({ title: n }), "competences"],
-	tagGroup: [(n: string) => ({ title: n }), "tags"],
-} as const satisfies Record<string, readonly [(n: string) => object, string?]>;
-type Section = keyof typeof SECTIONS;
-const sections = Object.keys(SECTIONS) as Section[];
-
-function buildItems(section: Section): Item[] {
-	const [content, nested] = SECTIONS[section] as readonly [(n: string) => object, string?];
-	return names.map((n, i) =>
-		item(n, i + 1, {
-			...content(n),
-			...(nested ? { [nested]: nested === "missions" ? missions() : catalog(n) } : {}),
-		}),
-	);
-}
-
-/** Reprend les ids enregistrés, comme l'écran après une sauvegarde. */
-function withIds(
-	items: Item[],
-	rows: Row[],
-	nested: string | undefined,
-	savedNested: string,
-): Item[] {
-	return items.map((it) => {
-		const row = rows.find((r) => r.order === it.order);
-		if (!row) throw new Error("ligne absente");
-		const children = nested ? (it.content[nested] as Item[]) : [];
-		return {
-			...it,
-			id: row.id,
-			content: {
-				...it.content,
-				...(nested
-					? { [nested]: withIds(children, row[savedNested] as Row[], undefined, "") }
-					: {}),
-			},
-		};
-	});
-}
+import {
+	buildItems,
+	CV_ROWS,
+	dates,
+	type Item,
+	item,
+	PROFILE_ROWS,
+	type Row,
+	SECTIONS,
+	type Section,
+	sections,
+	withIds,
+} from "../utils/section-items";
 
 const reversed = (items: Item[]) => [...items].reverse().map((it, i) => ({ ...it, order: i + 1 }));
 const ids = (rows: { id: string; order: number }[]) =>
@@ -115,16 +53,6 @@ async function checkReorder(
 }
 
 describe("CV enregistré : ordre modifié", () => {
-	const CV_ROWS: Partial<Record<Section, [string, string]>> = {
-		experience: ["experiences", "cvMissions"],
-		project: ["projects", "cvMissions"],
-		volunteering: ["volunteerings", "cvMissions"],
-		socialMedia: ["socialMedias", ""],
-		skillGroup: ["skillGroups", "skills"],
-		competenceGroup: ["competences", "cvCompetences"],
-		tagGroup: ["tagGroups", "tags"],
-	};
-
 	async function cvSaver(section: Section) {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
@@ -160,15 +88,6 @@ describe("CV enregistré : ordre modifié", () => {
 });
 
 describe("Profil enregistré : ordre modifié", () => {
-	const PROFILE_ROWS: Partial<Record<Section, [string, string]>> = {
-		experience: ["experiences", "missions"],
-		project: ["projects", "missions"],
-		volunteering: ["volunteerings", "missions"],
-		skillGroup: ["skills", "skills"],
-		competenceGroup: ["competences", "competences"],
-		tagGroup: ["tags", "tags"],
-	};
-
 	async function profileSaver(section: Section) {
 		const user = await createTestUser();
 		return async (content: Item[]) => {

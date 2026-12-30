@@ -757,10 +757,10 @@ describe("CvSaveService.save", () => {
 		const template = await createTestTemplate();
 
 		const catalogSkill = await prismaTest.skill.create({
-			data: { name: `skill-${Date.now()}` }, // name unique
+			data: { name: "Skill 1" }, // même nom que la saisie : c'est lui qui décide
 		});
-		const catalogCompetence = await createCatalogCompetence(`competence-${Date.now()}`);
-		const catalogTag = await createCatalogTag(`tag-${Date.now()}`);
+		const catalogCompetence = await createCatalogCompetence("Competence 1");
+		const catalogTag = await createCatalogTag("Tag 1");
 		const result = await cvSaveService.save(
 			user.id,
 			buildSaveInput(

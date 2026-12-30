@@ -4,7 +4,7 @@ import {
 	createTagSourceSchema,
 	updateTagSourceSchema,
 } from "../../../src/services/schemas/tagSource.schema";
-import { protectedProcedure, router } from "../trpc";
+import { adminProcedure, protectedProcedure, router } from "../trpc";
 
 export const tagBaseRouter = router({
 	create: protectedProcedure.input(createTagSourceSchema).mutation(async ({ input }) => {
@@ -13,12 +13,13 @@ export const tagBaseRouter = router({
 	findAll: protectedProcedure.query(async () => {
 		return tagService.findAll();
 	}),
-	update: protectedProcedure
+	// Entrée commune à tous les comptes : un utilisateur en crée, seul un admin renomme ou supprime.
+	update: adminProcedure
 		.input(z.object({ id: z.string(), data: updateTagSourceSchema }))
 		.mutation(async ({ input }) => {
 			return tagService.update(input.id, input.data);
 		}),
-	delete: protectedProcedure.input(z.object({ id: z.string() })).mutation(async ({ input }) => {
+	delete: adminProcedure.input(z.object({ id: z.string() })).mutation(async ({ input }) => {
 		return tagService.delete(input.id);
 	}),
 });

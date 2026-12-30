@@ -4,7 +4,7 @@ import {
 	createSkillBaseSchema,
 	updateSkillBaseSchema,
 } from "../../../src/services/schemas/skillBase.schema";
-import { protectedProcedure, router } from "../trpc";
+import { adminProcedure, protectedProcedure, router } from "../trpc";
 
 export const skillBaseRouter = router({
 	create: protectedProcedure.input(createSkillBaseSchema).mutation(async ({ input }) => {
@@ -13,12 +13,13 @@ export const skillBaseRouter = router({
 	findAll: protectedProcedure.query(async () => {
 		return skillService.findAll();
 	}),
-	update: protectedProcedure
+	// Entrée commune à tous les comptes : un utilisateur en crée, seul un admin renomme ou supprime.
+	update: adminProcedure
 		.input(z.object({ id: z.string(), data: updateSkillBaseSchema }))
 		.mutation(async ({ input }) => {
 			return skillService.update(input.id, input.data);
 		}),
-	delete: protectedProcedure.input(z.object({ id: z.string() })).mutation(async ({ input }) => {
+	delete: adminProcedure.input(z.object({ id: z.string() })).mutation(async ({ input }) => {
 		return skillService.delete(input.id);
 	}),
 });

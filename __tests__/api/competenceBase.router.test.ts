@@ -1,15 +1,22 @@
-import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
+import { describe, expect, it } from "vitest";
 
 import {
+	addCompetenceToGroup,
 	createCompetence,
 	createCompetenceGroup,
-	addCompetenceToGroup,
 	createCV,
 } from "../utils/create-test-cv-full-flow";
 import { createTestTemplate } from "../utils/create-test-template";
 import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
+
+function adminSession(user: { id: string; email: string }) {
+	return {
+		...createTestSession(user),
+		user: { ...createTestSession(user).user, role: "ADMIN" as const },
+	};
+}
 
 describe("competenceBaseRouter", () => {
 	it("create returns UNAUTHORIZED without session", async () => {
@@ -69,9 +76,23 @@ describe("competenceBaseRouter", () => {
 		});
 	});
 
-	it("update updates a competence", async () => {
+	it("update et delete réservés à l'admin : entrée commune à tous les comptes", async () => {
 		const user = await createTestUser();
 		const caller = await createTestCaller(createTestSession(user));
+		const created = await caller.competenceBase.create({ name: "partagé" });
+
+		await expect(
+			caller.competenceBase.update({ id: created.id, data: { name: "renommé" } }),
+		).rejects.toMatchObject({ code: "FORBIDDEN" });
+		await expect(caller.competenceBase.delete({ id: created.id })).rejects.toMatchObject({
+			code: "FORBIDDEN",
+		});
+		expect((await caller.competenceBase.findAll()).map((c) => c.name)).toContain("partagé");
+	});
+
+	it("update updates a competence", async () => {
+		const user = await createTestUser();
+		const caller = await createTestCaller(adminSession(user));
 
 		const created = await caller.competenceBase.create({ name: "Vue" });
 		const updated = await caller.competenceBase.update({
@@ -85,7 +106,7 @@ describe("competenceBaseRouter", () => {
 
 	it("update returns NOT_FOUND for unknown id", async () => {
 		const user = await createTestUser();
-		const caller = await createTestCaller(createTestSession(user));
+		const caller = await createTestCaller(adminSession(user));
 
 		await expect(
 			caller.competenceBase.update({
@@ -97,7 +118,7 @@ describe("competenceBaseRouter", () => {
 
 	it("update returns CONFLICT if name already exists", async () => {
 		const user = await createTestUser();
-		const caller = await createTestCaller(createTestSession(user));
+		const caller = await createTestCaller(adminSession(user));
 
 		await caller.competenceBase.create({ name: "A" });
 		const b = await caller.competenceBase.create({ name: "B" });
@@ -112,7 +133,7 @@ describe("competenceBaseRouter", () => {
 
 	it("delete deletes a competence", async () => {
 		const user = await createTestUser();
-		const caller = await createTestCaller(createTestSession(user));
+		const caller = await createTestCaller(adminSession(user));
 
 		const created = await caller.competenceBase.create({ name: "ToDelete" });
 		await caller.competenceBase.delete({ id: created.id });
@@ -123,7 +144,7 @@ describe("competenceBaseRouter", () => {
 
 	it("delete returns NOT_FOUND for unknown id", async () => {
 		const user = await createTestUser();
-		const caller = await createTestCaller(createTestSession(user));
+		const caller = await createTestCaller(adminSession(user));
 
 		await expect(caller.competenceBase.delete({ id: "unknown-id" })).rejects.toMatchObject({
 			code: "NOT_FOUND",
@@ -138,7 +159,7 @@ describe("competenceBaseRouter", () => {
 		const competence = await createCompetence("Used");
 		await addCompetenceToGroup(competence.id, group.id);
 
-		const caller = await createTestCaller(createTestSession(user));
+		const caller = await createTestCaller(adminSession(user));
 
 		await expect(caller.competenceBase.delete({ id: competence.id })).rejects.toMatchObject({
 			code: "CONFLICT",

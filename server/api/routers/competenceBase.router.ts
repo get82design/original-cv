@@ -4,7 +4,7 @@ import {
 	createCompetenceSourceSchema,
 	updateCompetenceSourceSchema,
 } from "../../../src/services/schemas/competenceSource.schema";
-import { protectedProcedure, router } from "../trpc";
+import { adminProcedure, protectedProcedure, router } from "../trpc";
 
 export const competenceBaseRouter = router({
 	create: protectedProcedure.input(createCompetenceSourceSchema).mutation(async ({ input }) => {
@@ -13,12 +13,13 @@ export const competenceBaseRouter = router({
 	findAll: protectedProcedure.query(async () => {
 		return competenceService.findAll();
 	}),
-	update: protectedProcedure
+	// Entrée commune à tous les comptes : un utilisateur en crée, seul un admin renomme ou supprime.
+	update: adminProcedure
 		.input(z.object({ id: z.string(), data: updateCompetenceSourceSchema }))
 		.mutation(async ({ input }) => {
 			return competenceService.update(input.id, input.data);
 		}),
-	delete: protectedProcedure.input(z.object({ id: z.string() })).mutation(async ({ input }) => {
+	delete: adminProcedure.input(z.object({ id: z.string() })).mutation(async ({ input }) => {
 		return competenceService.delete(input.id);
 	}),
 });

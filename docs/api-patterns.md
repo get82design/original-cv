@@ -50,6 +50,8 @@ Sous `server/api/helpers/` :
 
 Toujours passer `ctx.session.user.id` au service ou vérifier l’ownership **avant** d’agir. Ne pas faire confiance à un `userId` venant du client.
 
+Enregistrement global (`cv.save`, `profile.save`) : les ids d'éléments reçus sont eux aussi vérifiés par `assertOwnedItems` (`src/services/commons/savedItems.ts`), sinon `FORBIDDEN` et rien n'est écrit.
+
 ## Carte des routers
 
 Assemblage : `server/api/root.ts` → type `AppRouter`.
@@ -61,7 +63,7 @@ Assemblage : `server/api/root.ts` → type `AppRouter`.
 | Modules CV | `cvModule`, `cvModuleItem` | Composition / ordre |
 | Entités `cv*` | `cvExperience`, `cvSkill`, … | Contenu instance CV |
 | Entités `profile*` | `profileExperience`, … | Contenu vivier |
-| Catalogues | `skillBase`, `competenceBase`, `tagBase` | Libellés partagés |
+| Catalogues | `skillBase`, `competenceBase`, `tagBase` | Libellés partagés : création pour tout compte connecté, `update` / `delete` en `adminProcedure` |
 | IA | `ai` | Import, review, rewrite, lettre, match ROME, résultats conservés — quotas et crédits serveur |
 | Billing | `billing` | Checkout Stripe (packs, unlock template, emplacement CV), devis promo, achat en crédits — voir [`billing.md`](./billing.md) |
 | PDF | `pdf` | Jobs d'export asynchrones : `start` puis `status` |

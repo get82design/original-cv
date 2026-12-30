@@ -52,7 +52,7 @@ Modifier un `Cv*` ne doit pas écraser silencieusement le Profile (et inversemen
 
 ### Cas particuliers
 
-- **Catalogues partagés** : `Skill`, `Competence`, `Tag` — noms uniques globaux, liés aux deux côtés (Profile et CV).
+- **Catalogues partagés** : `Skill`, `Competence`, `Tag` — noms uniques globaux, liés aux deux côtés (Profile et CV). Entrée jamais renommée par un utilisateur : à l'enregistrement, le **nom saisi** décide (entrée existante réutilisée, sinon créée — `src/services/commons/savedItems.ts`).
 - **Groupes** : skills / compétences / tags passent par un niveau Groupe (`*Group`) + items ordonnés.
 - **Missions** : expériences, projets et bénévolats ont des sous-items `Mission*` / `CvMission*`.
 - **`settings Json?`** : présent sur beaucoup d’entités `Cv*` (et modules) pour styles / affichage éditeur — ne pas confondre avec le contenu métier.

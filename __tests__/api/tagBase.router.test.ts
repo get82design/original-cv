@@ -1,15 +1,22 @@
-import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
+import { describe, expect, it } from "vitest";
 
 import {
-	createTag,
 	addTagToGroup,
 	createCV,
+	createTag,
 	createTagGroup,
 } from "../utils/create-test-cv-full-flow";
 import { createTestTemplate } from "../utils/create-test-template";
 import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
+
+function adminSession(user: { id: string; email: string }) {
+	return {
+		...createTestSession(user),
+		user: { ...createTestSession(user).user, role: "ADMIN" as const },
+	};
+}
 
 describe("tagBaseRouter", () => {
 	it("create returns UNAUTHORIZED without session", async () => {
@@ -69,9 +76,23 @@ describe("tagBaseRouter", () => {
 		});
 	});
 
-	it("update updates a tag", async () => {
+	it("update et delete réservés à l'admin : entrée commune à tous les comptes", async () => {
 		const user = await createTestUser();
 		const caller = await createTestCaller(createTestSession(user));
+		const created = await caller.tagBase.create({ name: "partagé" });
+
+		await expect(
+			caller.tagBase.update({ id: created.id, data: { name: "renommé" } }),
+		).rejects.toMatchObject({ code: "FORBIDDEN" });
+		await expect(caller.tagBase.delete({ id: created.id })).rejects.toMatchObject({
+			code: "FORBIDDEN",
+		});
+		expect((await caller.tagBase.findAll()).map((c) => c.name)).toContain("partagé");
+	});
+
+	it("update updates a tag", async () => {
+		const user = await createTestUser();
+		const caller = await createTestCaller(adminSession(user));
 
 		const created = await caller.tagBase.create({ name: "Vue" });
 		const updated = await caller.tagBase.update({
@@ -85,7 +106,7 @@ describe("tagBaseRouter", () => {
 
 	it("update returns NOT_FOUND for unknown id", async () => {
 		const user = await createTestUser();
-		const caller = await createTestCaller(createTestSession(user));
+		const caller = await createTestCaller(adminSession(user));
 
 		await expect(
 			caller.tagBase.update({
@@ -97,7 +118,7 @@ describe("tagBaseRouter", () => {
 
 	it("update returns CONFLICT if name already exists", async () => {
 		const user = await createTestUser();
-		const caller = await createTestCaller(createTestSession(user));
+		const caller = await createTestCaller(adminSession(user));
 
 		await caller.tagBase.create({ name: "A" });
 		const b = await caller.tagBase.create({ name: "B" });
@@ -112,7 +133,7 @@ describe("tagBaseRouter", () => {
 
 	it("delete deletes a tag", async () => {
 		const user = await createTestUser();
-		const caller = await createTestCaller(createTestSession(user));
+		const caller = await createTestCaller(adminSession(user));
 
 		const created = await caller.tagBase.create({ name: "ToDelete" });
 		await caller.tagBase.delete({ id: created.id });
@@ -123,7 +144,7 @@ describe("tagBaseRouter", () => {
 
 	it("delete returns NOT_FOUND for unknown id", async () => {
 		const user = await createTestUser();
-		const caller = await createTestCaller(createTestSession(user));
+		const caller = await createTestCaller(adminSession(user));
 
 		await expect(caller.tagBase.delete({ id: "unknown-id" })).rejects.toMatchObject({
 			code: "NOT_FOUND",
@@ -138,7 +159,7 @@ describe("tagBaseRouter", () => {
 		const tag = await createTag("Used");
 		await addTagToGroup(tag.id, group.id);
 
-		const caller = await createTestCaller(createTestSession(user));
+		const caller = await createTestCaller(adminSession(user));
 
 		await expect(caller.tagBase.delete({ id: tag.id })).rejects.toMatchObject({
 			code: "CONFLICT",

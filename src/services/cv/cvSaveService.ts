@@ -3,6 +3,13 @@ import { prisma } from "../../../lib/prisma";
 import { compactActiveOrders } from "../../utils/moduleOrder";
 import { RELEASE_ORDER, withUniqueOrder } from "../../utils/saveOrder";
 import { normalizeTimelineStatus, validateTimeline } from "../../utils/validateTimeline";
+import {
+	assertOwnedItems,
+	planCatalogLinks,
+	resolveCompetenceId,
+	resolveSkillId,
+	resolveTagId,
+} from "../commons/savedItems";
 import { templateAccessService } from "../commons/templateAccessService";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import type { CvSaveInput } from "../schemas/cvSave.schema";
@@ -156,7 +163,11 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvExperience.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvExperience.updateMany({
+					where: { cvId: id },
+					data: RELEASE_ORDER,
+				});
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { missions, settings, ...rest } = item.content;
 
@@ -208,10 +219,11 @@ export class CvSaveService {
 						});
 					}
 
-					await tx.cvMissionExperience.updateMany({
+					const owned = await tx.cvMissionExperience.updateMany({
 						where: { cvExperienceId: experienceId },
 						data: RELEASE_ORDER,
 					});
+					assertOwnedItems(missionKeepIds, owned.count);
 					for (const { item: m, order: mOrder } of withUniqueOrder(missions, 1)) {
 						const text = m.content.content;
 
@@ -249,7 +261,8 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvProject.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvProject.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { missions, settings, ...rest } = item.content;
 
@@ -304,10 +317,11 @@ export class CvSaveService {
 						});
 					}
 
-					await tx.cvMissionProject.updateMany({
+					const owned = await tx.cvMissionProject.updateMany({
 						where: { cvProjectId: projectId },
 						data: RELEASE_ORDER,
 					});
+					assertOwnedItems(missionKeepIds, owned.count);
 					for (const { item: m, order: mOrder } of withUniqueOrder(missions, 1)) {
 						const text = m.content.content;
 
@@ -349,7 +363,11 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvVolunteering.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvVolunteering.updateMany({
+					where: { cvId: id },
+					data: RELEASE_ORDER,
+				});
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { missions, settings, ...rest } = item.content;
 
@@ -401,10 +419,11 @@ export class CvSaveService {
 						});
 					}
 
-					await tx.cvMissionVolunteering.updateMany({
+					const owned = await tx.cvMissionVolunteering.updateMany({
 						where: { cvVolunteeringId: volunteeringId },
 						data: RELEASE_ORDER,
 					});
+					assertOwnedItems(missionKeepIds, owned.count);
 					for (const { item: m, order: mOrder } of withUniqueOrder(missions, 1)) {
 						const text = m.content.content;
 
@@ -442,7 +461,8 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvFormation.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvFormation.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { settings, ...rest } = item.content;
 
@@ -494,7 +514,11 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvCertification.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvCertification.updateMany({
+					where: { cvId: id },
+					data: RELEASE_ORDER,
+				});
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { settings, ...rest } = item.content;
 
@@ -540,7 +564,8 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvPrize.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvPrize.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { settings, ...rest } = item.content;
 
@@ -586,7 +611,8 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvExpertise.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvExpertise.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { settings, ...rest } = item.content;
 
@@ -655,7 +681,11 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvSocialMedia.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvSocialMedia.updateMany({
+					where: { cvId: id },
+					data: RELEASE_ORDER,
+				});
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { settings, ...rest } = item.content;
 
@@ -702,7 +732,8 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvPassion.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvPassion.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { settings, ...rest } = item.content;
 
@@ -745,7 +776,8 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvLanguage.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvLanguage.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { settings, ...rest } = item.content;
 
@@ -788,7 +820,11 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvPublication.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvPublication.updateMany({
+					where: { cvId: id },
+					data: RELEASE_ORDER,
+				});
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { settings, ...rest } = item.content;
 
@@ -840,7 +876,8 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvStrength.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvStrength.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { settings, ...rest } = item.content;
 
@@ -887,7 +924,8 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvStat.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvStat.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { settings, ...rest } = item.content;
 
@@ -930,7 +968,11 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvAchievement.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvAchievement.updateMany({
+					where: { cvId: id },
+					data: RELEASE_ORDER,
+				});
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { settings, ...rest } = item.content;
 
@@ -975,7 +1017,8 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvEducation.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvEducation.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(itemsToSave, 1)) {
 					const { settings, ...rest } = item.content;
 
@@ -1028,7 +1071,11 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvSkillGroup.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvSkillGroup.updateMany({
+					where: { cvId: id },
+					data: RELEASE_ORDER,
+				});
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(items, 1)) {
 					const { skills, settings, ...rest } = item.content;
 					let skillGroupId = item.id;
@@ -1049,8 +1096,17 @@ export class CvSaveService {
 						skillGroupId = created.id;
 					}
 					// skills nested — ton bloc tx.cvSkill est déjà bon
-					const skillsToSave = skills.filter(
+					const skillRows = await tx.cvSkill.findMany({ where: { groupId: skillGroupId } });
+					const skillsResolved = [];
+					for (const link of skills.filter(
 						(s) => (s.content.name ?? "").trim().length > 0 || !!s.content.skillId,
+					)) {
+						const { name, skillId: id } = link.content;
+						skillsResolved.push({ ...link, catalogId: await resolveSkillId(tx, { name, id }) });
+					}
+					const skillsToSave = planCatalogLinks(
+						skillsResolved,
+						skillRows.map((row) => ({ id: row.id, catalogId: row.skillId })),
 					);
 					const skillKeepIds = skillsToSave.map((s) => s.id).filter((id): id is string => !!id);
 					await tx.cvSkill.deleteMany({
@@ -1061,19 +1117,8 @@ export class CvSaveService {
 					});
 					await tx.cvSkill.updateMany({ where: { groupId: skillGroupId }, data: RELEASE_ORDER });
 					for (const { item: s, order: sOrder } of withUniqueOrder(skillsToSave, 1)) {
-						const catalog = s.content.skillId
-							? await tx.skill.findUniqueOrThrow({
-									where: { id: s.content.skillId },
-								})
-							: ((await tx.skill.findFirst({
-									where: { name: s.content.name.trim() },
-								})) ??
-								(await tx.skill.create({
-									data: { name: s.content.name.trim() },
-								})));
-
 						const data = {
-							skillId: catalog.id,
+							skillId: s.catalogId,
 							level: s.content.level,
 							order: sOrder,
 						};
@@ -1083,7 +1128,7 @@ export class CvSaveService {
 							await tx.cvSkill.create({
 								data: {
 									groupId: skillGroupId,
-									skillId: catalog.id, // ← toujours un id réel
+									skillId: s.catalogId,
 									level: s.content.level,
 									order: sOrder,
 								},
@@ -1108,7 +1153,11 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvCompetenceGroup.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvCompetenceGroup.updateMany({
+					where: { cvId: id },
+					data: RELEASE_ORDER,
+				});
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(items, 1)) {
 					const { competences, settings, ...rest } = item.content;
 					let competenceGroupId = item.id;
@@ -1128,8 +1177,22 @@ export class CvSaveService {
 						});
 						competenceGroupId = created.id;
 					}
-					const competencesToSave = competences.filter(
+					const competenceRows = await tx.cvCompetence.findMany({
+						where: { groupId: competenceGroupId },
+					});
+					const competencesResolved = [];
+					for (const link of competences.filter(
 						(c) => (c.content.name ?? "").trim().length > 0 || !!c.content.competenceId,
+					)) {
+						const { name, competenceId: id } = link.content;
+						competencesResolved.push({
+							...link,
+							catalogId: await resolveCompetenceId(tx, { name, id }),
+						});
+					}
+					const competencesToSave = planCatalogLinks(
+						competencesResolved,
+						competenceRows.map((row) => ({ id: row.id, catalogId: row.competenceId })),
 					);
 					const competenceKeepIds = competencesToSave
 						.map((c) => c.id)
@@ -1148,18 +1211,8 @@ export class CvSaveService {
 						data: RELEASE_ORDER,
 					});
 					for (const { item: c, order: cOrder } of withUniqueOrder(competencesToSave, 1)) {
-						const catalog = c.content.competenceId
-							? await tx.competence.findUniqueOrThrow({
-									where: { id: c.content.competenceId },
-								})
-							: ((await tx.competence.findFirst({
-									where: { name: c.content.name.trim() },
-								})) ??
-								(await tx.competence.create({
-									data: { name: c.content.name.trim() },
-								})));
 						const data = {
-							competenceId: catalog.id,
+							competenceId: c.catalogId,
 							order: cOrder,
 						};
 						if (c.id) {
@@ -1188,7 +1241,8 @@ export class CvSaveService {
 					});
 				}
 
-				await tx.cvTagGroup.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				const owned = await tx.cvTagGroup.updateMany({ where: { cvId: id }, data: RELEASE_ORDER });
+				assertOwnedItems(keepIds, owned.count);
 				for (const { item, order } of withUniqueOrder(items, 1)) {
 					const { tags, settings, ...rest } = item.content;
 					let tagGroupId = item.id;
@@ -1208,8 +1262,17 @@ export class CvSaveService {
 						});
 						tagGroupId = created.id;
 					}
-					const tagsToSave = tags.filter(
+					const tagRows = await tx.cvTag.findMany({ where: { groupId: tagGroupId } });
+					const tagsResolved = [];
+					for (const link of tags.filter(
 						(t) => (t.content.name ?? "").trim().length > 0 || !!t.content.tagId,
+					)) {
+						const { name, tagId: id } = link.content;
+						tagsResolved.push({ ...link, catalogId: await resolveTagId(tx, { name, id }) });
+					}
+					const tagsToSave = planCatalogLinks(
+						tagsResolved,
+						tagRows.map((row) => ({ id: row.id, catalogId: row.tagId })),
 					);
 					const tagKeepIds = tagsToSave
 						.map((t) => t.id)
@@ -1225,18 +1288,8 @@ export class CvSaveService {
 					});
 					await tx.cvTag.updateMany({ where: { groupId: tagGroupId }, data: RELEASE_ORDER });
 					for (const { item: t, order: tOrder } of withUniqueOrder(tagsToSave, 1)) {
-						const catalog = t.content.tagId
-							? await tx.tag.findUniqueOrThrow({
-									where: { id: t.content.tagId },
-								})
-							: ((await tx.tag.findFirst({
-									where: { name: t.content.name.trim() },
-								})) ??
-								(await tx.tag.create({
-									data: { name: t.content.name.trim() },
-								})));
 						const data = {
-							tagId: catalog.id,
+							tagId: t.catalogId,
 							order: tOrder,
 						};
 						if (t.id) {
