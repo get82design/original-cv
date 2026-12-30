@@ -9,7 +9,10 @@ import { TemplateCatalogBadges } from "@/components/badge/TemplateCatalogBadges"
 import { PromoCodeField } from "@/features/billing/PromoCodeField";
 import { formatEuros, PromoPrice } from "@/features/billing/PromoPrice";
 import { SalesConsentGate } from "@/features/billing/SalesConsentGate";
-import { buildTemplateMarketingCopy } from "@/features/models-list/templateMarketingCopy";
+import {
+	buildTemplateMarketingCopy,
+	buildTemplateUnlockNotice,
+} from "@/features/models-list/templateMarketingCopy";
 import type { PublicTemplateDetail } from "@/services/cv/cvTemplateService";
 import type { TemplateNavItem } from "@/services/cv/templateNeighbors";
 import { getClientErrorMessage } from "@/utils/clientError";
@@ -33,7 +36,13 @@ export const TemplateDetailPage = ({ template, prev, next }: TemplateDetailPageP
 	const [checkoutError, setCheckoutError] = useState<string | null>(null);
 	const { startCheckout, isPending } = useTemplateUnlockCheckout(setCheckoutError);
 	const [appliedCode, setAppliedCode] = useState<string | null>(null);
-	const canBuy = template.isPurchasable && template.priceCents != null;
+	const unlockedQuery = trpc.unlockedTemplate.hasUnlocked.useQuery(
+		{ templateId: template.id },
+		{ enabled: isAuthenticated && template.isPremium },
+	);
+	const isUnlocked = unlockedQuery.data === true;
+	const unlockNotice = buildTemplateUnlockNotice({ ...template, isUnlocked });
+	const canBuy = template.isPurchasable && template.priceCents != null && !isUnlocked;
 	// Prix calculé par le serveur pour ce compte (promos + code) ; sans session : prix catalogue.
 	const quoteQuery = trpc.billing.quotePrice.useQuery(
 		{
@@ -89,6 +98,12 @@ export const TemplateDetailPage = ({ template, prev, next }: TemplateDetailPageP
 					<p className="m-0 text-base leading-relaxed text-zinc-600 dark:text-zinc-300 sm:text-lg">
 						{blurb}
 					</p>
+					{unlockNotice ? (
+						<div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-3 text-sm text-amber-800 dark:text-amber-200">
+							<p className="m-0 font-semibold">{unlockNotice.title}</p>
+							<p className="m-0 mt-1 leading-relaxed">{unlockNotice.detail}</p>
+						</div>
+					) : null}
 
 					{checkoutFlag === "success" ? (
 						<p className="m-0 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">

@@ -98,7 +98,7 @@ Statut : ✅ OK · 🔧 à corriger · ✔️ corrigé et revérifié · ⏸️ 
 | N° | Statut | Priorité | Constat |
 |----|--------|----------|---------|
 | F1 | 🔧 | Avant la prod | Aucun des 11 modèles premium n'est vendable en base locale (prix absent) : pas de bouton « Débloquer ». Prix et `stripePriceId` à renseigner dans l'admin, en préprod aussi |
-| F2 | 🔧 | Haute | Tant qu'un premium n'est pas vendable, la fiche n'indique ni prix ni déblocage nécessaire. Elle invite à « exporter votre CV » alors que le téléchargement est refusé sans déblocage (règle documentée) |
+| F2 | ✔️ | Haute | Corrigé : la fiche d'un premium annonce le déblocage nécessaire pour télécharger, son prix, ou qu'il n'est pas encore en vente. Elle n'invite plus à « exporter ». Modèle déjà débloqué : la fiche le dit et ne propose plus l'achat (testé par le code seulement) |
 | F3 | 🔧 | Moyenne | « Débloquer (connexion) » mène à `/login`, qui renvoie ensuite vers l'accueil et non vers la fiche. Déduit du code, à confirmer une fois F1 réglé |
 | F4 | 🔧 | Basse | Mobile (375 × 812) : le bouton « Utiliser ce modèle » est juste sous l'écran à l'arrivée |
 | F5 | 🔧 | Basse | `?checkout=success` dans l'adresse suffit à afficher « Paiement reçu », même sans connexion ni achat (affichage seulement) |
@@ -263,7 +263,7 @@ Compte de test : « Camille Recette », rôle utilisateur, identifiants dans `pr
 | N° | Statut | Priorité | Constat |
 |----|--------|----------|---------|
 | L1 | ⏸️ | Avant la prod | Champs « [À compléter] » : vendeur, contact, hébergeur, TVA, médiateur, garanties légales, règles de remboursement (modèle premium, emplacement). Textes marqués « à faire valider » par un juriste |
-| L2 | 🔧 | Haute | Politique de confidentialité en décalage avec le site : elle annonce une suppression « immédiate » (30 jours de délai dans le code et les CGV) et un export « prévu ultérieurement » (il existe déjà). Elle ne nomme ni Stripe, ni Browserless, ni Resend, ni le stockage des PDF, et ne parle ni des achats sans compte ni des rétractations |
+| L2 | ✔️ | Haute | Texte aligné sur le code, **à relire par un juriste**. Délai de 30 jours, export disponible, prestataires nommés, PDF, achats sans compte et rétractations. Restent « [À compléter] » : hébergeur, transferts hors UE, durées de conservation (PDF et CV des achats sans compte, rétractations sans compte, sauvegardes) |
 | L3 | 🔧 | Moyenne | CGU : pas de lien vers les CGV, crédits « non remboursables sauf obligation légale » alors que les CGV détaillent la rétractation, suppression « définitive » sans parler des 30 jours |
 | R1 | 🔧 | Basse | Rétractation : une date d'achat future (01/06/2027) est acceptée jusqu'au récapitulatif, et le schéma du serveur ne la refuse pas |
 | I1 | 🔧 | Moyenne | Lien invité invalide : bloc JSON en anglais (jeton trop court) ou « Achat invité 'token' not found ». Aucun lien pour repartir |
