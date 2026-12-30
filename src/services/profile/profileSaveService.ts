@@ -1,4 +1,5 @@
 import { prisma } from "../../../lib/prisma";
+import { RELEASE_ORDER, withUniqueOrder } from "../../utils/saveOrder";
 import { normalizeTimelineStatus } from "../../utils/validateTimeline";
 import { NotFoundError } from "../errors";
 import type { ProfileSaveInput } from "../schemas/profileSave.schema";
@@ -88,8 +89,8 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.experience.updateMany({ where: { profileId: profile.id }, data: RELEASE_ORDER });
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { missions: _missions, ...rest } = item.content;
 					const data = {
 						title: rest.title,
@@ -117,8 +118,8 @@ export class ProfileSaveService {
 							? { experienceId, id: { notIn: keepMissionIds } }
 							: { experienceId },
 					});
-					for (const [mIndex, m] of missions.entries()) {
-						const mOrder = m.order ?? mIndex;
+					await tx.missionExperience.updateMany({ where: { experienceId }, data: RELEASE_ORDER });
+					for (const { item: m, order: mOrder } of withUniqueOrder(missions, 0)) {
 						const text = m.content.content;
 						if (m.id) {
 							await tx.missionExperience.update({
@@ -143,8 +144,8 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.strength.updateMany({ where: { profileId: profile.id }, data: RELEASE_ORDER });
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { description: _description, ...rest } = item.content;
 					const data = {
 						icon: rest.icon ?? "",
@@ -171,8 +172,8 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.stat.updateMany({ where: { profileId: profile.id }, data: RELEASE_ORDER });
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const data = {
 						label: item.content.label,
 						value: item.content.value,
@@ -197,8 +198,8 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.project.updateMany({ where: { profileId: profile.id }, data: RELEASE_ORDER });
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { missions: _missions, ...rest } = item.content;
 					const data = {
 						title: rest.title,
@@ -228,8 +229,8 @@ export class ProfileSaveService {
 							? { projectId, id: { notIn: keepMissionIds } }
 							: { projectId },
 					});
-					for (const [mIndex, m] of missions.entries()) {
-						const mOrder = m.order ?? mIndex;
+					await tx.missionProject.updateMany({ where: { projectId }, data: RELEASE_ORDER });
+					for (const { item: m, order: mOrder } of withUniqueOrder(missions, 0)) {
 						const text = m.content.content;
 						if (m.id) {
 							await tx.missionProject.update({
@@ -254,8 +255,8 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.achievement.updateMany({ where: { profileId: profile.id }, data: RELEASE_ORDER });
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { description: _description, ...rest } = item.content;
 					const data = {
 						title: rest.title,
@@ -283,8 +284,8 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.publication.updateMany({ where: { profileId: profile.id }, data: RELEASE_ORDER });
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { description: _description, ...rest } = item.content;
 					const data = {
 						title: rest.title,
@@ -314,8 +315,8 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.volunteering.updateMany({ where: { profileId: profile.id }, data: RELEASE_ORDER });
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { description: _description, ...rest } = item.content;
 					const data = {
 						title: rest.title,
@@ -345,8 +346,11 @@ export class ProfileSaveService {
 							? { volunteeringId, id: { notIn: keepMissionIds } }
 							: { volunteeringId },
 					});
-					for (const [mIndex, m] of missions.entries()) {
-						const mOrder = m.order ?? mIndex;
+					await tx.missionVolunteering.updateMany({
+						where: { volunteeringId },
+						data: RELEASE_ORDER,
+					});
+					for (const { item: m, order: mOrder } of withUniqueOrder(missions, 0)) {
 						const text = m.content.content;
 						if (m.id) {
 							await tx.missionVolunteering.update({
@@ -371,8 +375,8 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.education.updateMany({ where: { profileId: profile.id }, data: RELEASE_ORDER });
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { ...rest } = item.content;
 					const data = {
 						title: rest.title ?? "",
@@ -403,8 +407,8 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.language.updateMany({ where: { profileId: profile.id }, data: RELEASE_ORDER });
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { ...rest } = item.content;
 					const data = {
 						name: rest.name ?? "",
@@ -430,8 +434,8 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.expertise.updateMany({ where: { profileId: profile.id }, data: RELEASE_ORDER });
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { ...rest } = item.content;
 					const data = {
 						title: rest.title ?? "",
@@ -457,8 +461,11 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.certification.updateMany({
+					where: { profileId: profile.id },
+					data: RELEASE_ORDER,
+				});
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { ...rest } = item.content;
 					const data = {
 						title: rest.title ?? "",
@@ -484,8 +491,8 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.formation.updateMany({ where: { profileId: profile.id }, data: RELEASE_ORDER });
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { ...rest } = item.content;
 					const data = {
 						title: rest.title ?? "",
@@ -514,8 +521,8 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.passion.updateMany({ where: { profileId: profile.id }, data: RELEASE_ORDER });
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { ...rest } = item.content;
 					const data = {
 						title: rest.title ?? "",
@@ -542,8 +549,8 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.prize.updateMany({ where: { profileId: profile.id }, data: RELEASE_ORDER });
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { ...rest } = item.content;
 					const data = {
 						title: rest.title ?? "",
@@ -570,8 +577,11 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.profileSkillGroup.updateMany({
+					where: { profileId: profile.id },
+					data: RELEASE_ORDER,
+				});
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { skills: _skills, ...rest } = item.content;
 					const data = {
 						title: rest.title?.trim() ? rest.title.trim() : null,
@@ -591,8 +601,8 @@ export class ProfileSaveService {
 					await tx.profileSkill.deleteMany({
 						where: keepSkillIds.length ? { groupId, id: { notIn: keepSkillIds } } : { groupId },
 					});
-					for (const [sIndex, s] of skillsToSave.entries()) {
-						const sOrder = s.order ?? sIndex;
+					await tx.profileSkill.updateMany({ where: { groupId }, data: RELEASE_ORDER });
+					for (const { item: s, order: sOrder } of withUniqueOrder(skillsToSave, 0)) {
 						const name = s.content.name.trim();
 						const catalog = s.content.skillId
 							? await tx.skill.findUniqueOrThrow({
@@ -628,8 +638,8 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.socialMedia.updateMany({ where: { profileId: profile.id }, data: RELEASE_ORDER });
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { ...rest } = item.content;
 					const data = {
 						username: rest.username ?? "",
@@ -656,8 +666,11 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.profileCompetenceGroup.updateMany({
+					where: { profileId: profile.id },
+					data: RELEASE_ORDER,
+				});
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { competences: _competences, ...rest } = item.content;
 					const data = {
 						title: rest.title?.trim() ? rest.title.trim() : null,
@@ -686,8 +699,11 @@ export class ProfileSaveService {
 							? { groupId, id: { notIn: keepCompetenceIds } }
 							: { groupId },
 					});
-					for (const [sIndex, s] of competencesToSave.entries()) {
-						const sOrder = s.order ?? sIndex;
+					await tx.profileCompetence.updateMany({
+						where: { groupId },
+						data: RELEASE_ORDER,
+					});
+					for (const { item: s, order: sOrder } of withUniqueOrder(competencesToSave, 0)) {
 						const name = s.content.name.trim();
 						const catalog = s.content.competenceId
 							? await tx.competence.findUniqueOrThrow({
@@ -722,8 +738,11 @@ export class ProfileSaveService {
 						? { profileId: profile.id, id: { notIn: keepIds } }
 						: { profileId: profile.id },
 				});
-				for (const [index, item] of items.entries()) {
-					const order = item.order ?? index;
+				await tx.profileTagGroup.updateMany({
+					where: { profileId: profile.id },
+					data: RELEASE_ORDER,
+				});
+				for (const { item, order } of withUniqueOrder(items, 0)) {
 					const { tags: _tags, ...rest } = item.content;
 					const data = {
 						title: rest.title?.trim() ? rest.title.trim() : null,
@@ -743,8 +762,8 @@ export class ProfileSaveService {
 					await tx.profileTag.deleteMany({
 						where: keepTagIds.length ? { groupId, id: { notIn: keepTagIds } } : { groupId },
 					});
-					for (const [sIndex, s] of tagsToSave.entries()) {
-						const sOrder = s.order ?? sIndex;
+					await tx.profileTag.updateMany({ where: { groupId }, data: RELEASE_ORDER });
+					for (const { item: s, order: sOrder } of withUniqueOrder(tagsToSave, 0)) {
 						const name = s.content.name.trim();
 						const catalog = s.content.tagId
 							? await tx.tag.findUniqueOrThrow({
