@@ -1,6 +1,10 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+	filterGalleryTemplates,
 	GALLERY_MODIFICATIONS_MAX,
+	type GalleryListQuery,
 	isGalleryCardLive,
 	isGalleryModificationsLocked,
 	matchesGalleryAccess,
@@ -33,6 +37,49 @@ describe("matchesGalleryAccess", () => {
 	it("« premium » ne garde que les premium", () => {
 		expect(matchesGalleryAccess(true, "premium")).toBe(true);
 		expect(matchesGalleryAccess(false, "premium")).toBe(false);
+	});
+});
+
+describe("filterGalleryTemplates", () => {
+	const templates = [
+		{ id: "a", styleCategory: "CLASSIC", isPremium: false, isFeatured: false },
+		{ id: "b", styleCategory: "MODERN", isPremium: true, isFeatured: false },
+		{ id: "c", styleCategory: "CLASSIC", isPremium: true, isFeatured: true },
+	] as const;
+	const all: GalleryListQuery = { styleFilter: "all", accessFilter: "all", selectionMode: false };
+	const ids = (query: Partial<GalleryListQuery>, selected: string[] = []) =>
+		filterGalleryTemplates(templates, { ...all, ...query }, new Set(selected)).map((t) => t.id);
+
+	it("met « À la une » en tête et accepte une liste pas encore chargée", () => {
+		expect(ids({})).toEqual(["c", "a", "b"]);
+		expect(filterGalleryTemplates(undefined, all, new Set())).toEqual([]);
+	});
+
+	it("combine style et accès", () => {
+		expect(ids({ styleFilter: "CLASSIC" })).toEqual(["c", "a"]);
+		expect(ids({ styleFilter: "CLASSIC", accessFilter: "free" })).toEqual(["a"]);
+	});
+
+	it("cocher un modèle ne change la liste qu'en mode sélection (M1)", () => {
+		expect(ids({}, ["b"])).toEqual(ids({}));
+		expect(ids({ selectionMode: true }, ["b"])).toEqual(["b"]);
+	});
+});
+
+describe("cartes de la galerie", () => {
+	const source = readFileSync(
+		join(process.cwd(), "src/features/models-list/ModelList.tsx"),
+		"utf8",
+	);
+
+	it("les boutons au survol ne sont actifs que visibles, et le badge reste affiché (M3, M4)", () => {
+		expect(source).toContain('className="pointer-events-none absolute inset-0 z-20');
+		expect(source.match(/className=\{ACTION_LINK_CLASS\}/g)).toHaveLength(2);
+		expect(source).toContain('className="opacity-100!"');
+	});
+
+	it("l'aperçu interactif pose les polices du modèle (M10)", () => {
+		expect(source).toContain("...getCvTypographyVars(typography)");
 	});
 });
 

@@ -17,56 +17,38 @@ import {
 } from "@/components/input-writer/input-textarea-cv/InputTextareaCv";
 import { TitleAppTwo } from "@/components/title/TitleAppTwo";
 import { TEMPLATE_STYLE_OPTIONS, templateStyleLabel } from "@/utils/templateStyleCategory";
-import type { TemplateStyleCategory } from "../../../generated/prisma/enums";
 import { useModelAndColorContext } from "../cv-editor/component/context/ModelAndColorContext";
 import { OneColumnModel } from "../cv-editor/component/kit-dnd/one-column-model/OneColumnModel";
 import { PageLayoutRegister } from "../cv-editor/component/kit-dnd/register/PageLayoutRegister";
 import { switchTemplate } from "../cv-editor/utils/applyTemplateToForm";
+import { getCvTypographyVars } from "../cv-editor/utils/utilsCv/font";
 import { buildDemoFormValues, getDemoProfile } from "./demoProfiles";
 import { applyTemplateItemSettings } from "./demoProfiles/applyTemplateItemSettings";
 import { demoProfileIdForTemplate } from "./demoProfiles/templateAssociation";
 import { GalleryModTips } from "./GalleryModTips";
 import {
 	GALLERY_MODIFICATIONS_MAX,
+	filterGalleryTemplates,
 	type GalleryAccessFilter,
+	type GalleryListQuery,
 	isGalleryCardLive,
 	isGalleryModificationsLocked,
-	matchesGalleryAccess,
 	shouldDeferGalleryListSwap,
 	shouldProgressGalleryLive,
 } from "./galleryLiveRules";
 
 type ElmSize = "sm" | "md" | "lg";
-type StyleFilter = "all" | TemplateStyleCategory;
-type GalleryListQuery = {
-	styleFilter: StyleFilter;
-	accessFilter: GalleryAccessFilter;
-	selectionMode: boolean;
-};
+type StyleFilter = GalleryListQuery["styleFilter"];
 const MAX_SELECTION = GALLERY_MODIFICATIONS_MAX;
 const SELECTION_LIMIT_MESSAGE = "Pour bien comparer, limitez-vous à 12 modèles";
 const MODIFICATIONS_LIMIT_MESSAGE =
 	"Pour modifier confortablement, utilisez une sélection (max 12) ou réduisez les modèles affichés.";
 
-function filterGalleryTemplates(
-	templates: TemplateCv[] | undefined,
-	query: GalleryListQuery,
-	selectedIds: Set<string>,
-): TemplateCv[] {
-	if (!templates?.length) return [];
-	let list = [...templates];
-	if (query.styleFilter !== "all") {
-		list = list.filter((t) => t.styleCategory === query.styleFilter);
-	}
-	if (query.accessFilter !== "all") {
-		list = list.filter((t) => matchesGalleryAccess(t.isPremium, query.accessFilter));
-	}
-	if (query.selectionMode) {
-		list = list.filter((t) => selectedIds.has(t.id));
-	}
-	list.sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured));
-	return list;
-}
+/** Boutons d’une carte : inactifs tant qu’ils sont invisibles. */
+const ACTION_LINK_CLASS = "group-hover:pointer-events-auto group-focus-within:pointer-events-auto";
+
+/** Hors du mode sélection, cocher un modèle ne doit pas changer la liste affichée. */
+const NO_SELECTION: ReadonlySet<string> = new Set();
 
 function getTemplateColumns(template: TemplateCv): number {
 	const layout = template.structure as { layout?: { columns?: number } } | null;
@@ -114,6 +96,9 @@ function GalleryMiniCv({
 	const key =
 		methods.watch("layoutGeneral.defaultStyles.components.pageLayout") ?? "OneColumnModel";
 	const PageLayout = PageLayoutRegister[key] ?? OneColumnModel;
+	const typography = methods.watch("layoutGeneral.layout.typography") as
+		| Parameters<typeof getCvTypographyVars>[0]
+		| undefined;
 
 	useEffect(() => {
 		const original = (template.defaultStyles as { primaryColor?: Color })?.primaryColor;
@@ -179,23 +164,35 @@ function GalleryMiniCv({
 		if (scale == null || scale <= 0) return;
 		const root = ref.current;
 		if (!root) return;
-		const id = requestAnimationFrame(() => {
+		let cancelled = false;
+		const remesure = () => {
+			if (cancelled) return;
 			remesureTextareas(root);
 			window.dispatchEvent(new Event(CV_TEXTAREA_RECALC_EVENT));
+		};
+		const id = requestAnimationFrame(() => {
+			remesure();
+			// Les polices du modèle se chargent à son premier affichage : hauteurs à reprendre ensuite
+			document.fonts?.ready.then(remesure);
 		});
-		return () => cancelAnimationFrame(id);
+		return () => {
+			cancelled = true;
+			cancelAnimationFrame(id);
+		};
 	}, [scale]);
 
 	return (
 		<FormProvider {...methods}>
 			<div
 				ref={ref}
-				className="group absolute inset-0 overflow-hidden [&_[data-cv-page-label]]:hidden"
+				className="absolute inset-0 overflow-hidden [&_[data-cv-page-label]]:hidden"
 				style={{ opacity: scale == null ? 0 : 1 }}
 			>
 				<div
 					className="pointer-events-none origin-top-left"
 					style={{
+						...getCvTypographyVars(typography),
+						fontFamily: "var(--cv-font-body)",
 						width: 940,
 						height: 1300,
 						transform: `scale(${scale ?? 0})`,
@@ -203,41 +200,51 @@ function GalleryMiniCv({
 				>
 					<PageLayout deleteSection={() => {}} />
 				</div>
-				<p className="absolute bottom-0 inset-x-0 z-10 text-center px-2 py-1 bg-black/40 text-white">
-					<Link
-						href={`/modeles/${template.slug}`}
-						className="text-sm font-semibold text-white hover:underline"
-					>
-						{template.name}
-					</Link>
-					<span className="mt-0.5 block text-[10px] font-medium uppercase tracking-wide text-white/80">
-						{templateStyleLabel(template.styleCategory)}
-					</span>
-				</p>
-				<div className="absolute inset-0 z-20 h-full flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 bg-black/40 transition">
-					<Link href={`/modeles/${template.slug}`}>
-						<Button
-							type="button"
-							label="Voir"
-							className="bg-transparent hover:bg-gray-100/40 text-white font-bold"
-							outlined
-						/>
-					</Link>
-					<Link
-						href={`/cv/0?template=${encodeURIComponent(template.name)}${
-							color ? `&color=${encodeURIComponent(color.name)}` : ""
-						}`}
-					>
-						<Button
-							type="button"
-							label="Utiliser"
-							className="bg-transparent hover:bg-gray-100/40 text-white font-bold"
-							outlined
-						/>
-					</Link>
-				</div>
 			</div>
 		</FormProvider>
+	);
+}
+
+/** Nom du modèle et boutons, par-dessus la vignette ou le mini-CV. */
+function GalleryCardActions({ template, color }: { template: TemplateCv; color: Color | null }) {
+	const detailHref = `/modeles/${template.slug}`;
+	return (
+		<>
+			{/* Toute la carte ouvre la fiche : seul accès au tactile, où les boutons n’apparaissent pas */}
+			<Link href={detailHref} className="absolute inset-0 z-10" tabIndex={-1} aria-hidden />
+			<p className="absolute bottom-0 inset-x-0 z-10 text-center px-2 py-1 bg-black/40 text-white">
+				<Link href={detailHref} className="text-sm font-semibold text-white hover:underline">
+					{template.name}
+				</Link>
+				<span className="mt-0.5 block text-[10px] font-medium uppercase tracking-wide text-white/80">
+					{templateStyleLabel(template.styleCategory)}
+				</span>
+			</p>
+			{/* Le voile laisse passer les clics ; ses boutons ne sont actifs que visibles */}
+			<div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 bg-black/40 transition">
+				<Link href={detailHref} className={ACTION_LINK_CLASS}>
+					<Button
+						type="button"
+						label="Voir"
+						className="bg-transparent hover:bg-gray-100/40 text-white font-bold"
+						outlined
+					/>
+				</Link>
+				<Link
+					href={`/cv/0?template=${encodeURIComponent(template.name)}${
+						color ? `&color=${encodeURIComponent(color.name)}` : ""
+					}`}
+					className={ACTION_LINK_CLASS}
+				>
+					<Button
+						type="button"
+						label="Utiliser"
+						className="bg-transparent hover:bg-gray-100/40 text-white font-bold"
+						outlined
+					/>
+				</Link>
+			</div>
+		</>
 	);
 }
 
@@ -294,7 +301,7 @@ function GalleryCard({
 				className={`absolute top-2 left-2 z-40 hidden sm:flex h-7 w-7 items-center justify-center rounded-md border shadow-sm transition-opacity duration-150 ${
 					selected
 						? "opacity-100 border-teal-500 bg-teal-500 text-white"
-						: `opacity-0 group-hover:opacity-100 focus:opacity-100 ${
+						: `opacity-0 group-hover:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 ${
 								selectionDisabled
 									? "cursor-not-allowed border-white/60 bg-white/60 text-gray-400"
 									: "border-white/80 bg-white/90 text-gray-500 hover:bg-white"
@@ -315,46 +322,9 @@ function GalleryCard({
 					isFeatured={template.isFeatured}
 					isPremium={template.isPremium}
 					size="sm"
+					className="opacity-100!"
 				/>
 			</div>
-			{!live && (
-				<>
-					<p className="absolute bottom-0 inset-x-0 z-10 text-center px-2 py-1 bg-black/40 text-white">
-						<Link
-							href={`/modeles/${template.slug}`}
-							className="text-sm font-semibold text-white hover:underline"
-							onClick={(e) => e.stopPropagation()}
-						>
-							{template.name}
-						</Link>
-						<span className="mt-0.5 block text-[10px] font-medium uppercase tracking-wide text-white/80">
-							{templateStyleLabel(template.styleCategory)}
-						</span>
-					</p>
-					<div className="absolute inset-0 z-20 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 bg-black/40 transition">
-						<Link href={`/modeles/${template.slug}`}>
-							<Button
-								type="button"
-								label="Voir"
-								className="bg-transparent hover:bg-gray-100/40 text-white font-bold"
-								outlined
-							/>
-						</Link>
-						<Link
-							href={`/cv/0?template=${encodeURIComponent(template.name)}${
-								color ? `&color=${encodeURIComponent(color.name)}` : ""
-							}`}
-						>
-							<Button
-								type="button"
-								label="Utiliser"
-								className="bg-transparent hover:bg-gray-100/40 text-white font-bold"
-								outlined
-							/>
-						</Link>
-					</div>
-				</>
-			)}
 			{live && (
 				<GalleryMiniCv
 					template={template}
@@ -367,6 +337,7 @@ function GalleryCard({
 					space={space}
 				/>
 			)}
+			<GalleryCardActions template={template} color={color} />
 		</div>
 	);
 }
@@ -376,7 +347,7 @@ export default function ModelList() {
 	const { colors } = useModelAndColorContext();
 	const toast = useRef<Toast>(null);
 	const PAGE = 12;
-	const [shownCount, setShownCount] = useState(0); // cartes visibles (images)
+	const [shownLimit, setShownLimit] = useState(PAGE); // plafond de cartes, relevé par « Voir plus »
 	const [liveCount, setLiveCount] = useState(0); // mini-CV montés (persistés jusqu’au filtre)
 	const [liveArmed, setLiveArmed] = useState(false); // session live démarrée via panneau
 	const [visibleSidebar, setVisibleSidebar] = useState(false);
@@ -397,10 +368,12 @@ export default function ModelList() {
 		[styleFilter, accessFilter, selectionMode],
 	);
 
+	const listSelection = selectionMode ? selectedIds : NO_SELECTION;
 	const filteredTemplates = useMemo(
-		() => filterGalleryTemplates(templates, listQuery, selectedIds),
-		[templates, listQuery, selectedIds],
+		() => filterGalleryTemplates(templates, listQuery, listSelection),
+		[templates, listQuery, listSelection],
 	);
+	const shownCount = Math.min(shownLimit, filteredTemplates.length); // cartes visibles
 
 	const overlayTemplates = useMemo(
 		() => (listOverlay ? filterGalleryTemplates(templates, listOverlay, selectedIds) : null),
@@ -412,25 +385,12 @@ export default function ModelList() {
 	const chipAccessFilter = listOverlay?.accessFilter ?? accessFilter;
 	const chipSelectionMode = listOverlay?.selectionMode ?? selectionMode;
 
-	// Changement de liste commitée : retour PNG ; live désarmé jusqu’à réouverture
-	useEffect(() => {
-		if (!filteredTemplates.length) {
-			setShownCount(0);
-			setLiveCount(0);
-			setLiveArmed(false);
-			return;
-		}
-		setShownCount(Math.min(PAGE, filteredTemplates.length));
-		setLiveCount(0);
-		setLiveArmed(false);
-	}, [filteredTemplates]);
-
 	// Ouverture du panneau → arme la session live (conservée après fermeture)
 	useEffect(() => {
 		if (visibleSidebar) setLiveArmed(true);
 	}, [visibleSidebar]);
 
-	// « Voir plus » : plafonner si la liste a rétréci
+	// Modèle décoché en mode sélection : la liste rétrécit, les autres mini-CV restent montés
 	useEffect(() => {
 		setLiveCount((n) => (n > shownCount ? shownCount : n));
 	}, [shownCount]);
@@ -478,6 +438,8 @@ export default function ModelList() {
 				setStyleFilter(next.styleFilter);
 				setAccessFilter(next.accessFilter);
 				setSelectionMode(next.selectionMode);
+				// Nouvelle liste : retour aux images ; live désarmé jusqu’à réouverture du panneau
+				setShownLimit(PAGE);
 				setLiveCount(0);
 				setLiveArmed(false);
 				liveCountRef.current = 0;
@@ -1003,7 +965,7 @@ export default function ModelList() {
 							<Button
 								type="button"
 								label="Voir plus"
-								onClick={() => setShownCount((n) => Math.min(n + PAGE, filteredTemplates.length))}
+								onClick={() => setShownLimit((n) => n + PAGE)}
 							/>
 						)}
 					</>

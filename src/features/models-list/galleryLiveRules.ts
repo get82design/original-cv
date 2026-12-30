@@ -1,3 +1,5 @@
+import type { TemplateStyleCategory } from "../../../generated/prisma/enums";
+
 /** Au-delà de ce nombre de cartes affichées, le panneau Modifications se verrouille. */
 export const GALLERY_MODIFICATIONS_MAX = 12;
 
@@ -18,6 +20,35 @@ export type GalleryAccessFilter = "all" | "free" | "premium";
 export function matchesGalleryAccess(isPremium: boolean, filter: GalleryAccessFilter): boolean {
 	if (filter === "all") return true;
 	return filter === "premium" ? isPremium : !isPremium;
+}
+
+export type GalleryListQuery = {
+	styleFilter: "all" | TemplateStyleCategory;
+	accessFilter: GalleryAccessFilter;
+	selectionMode: boolean;
+};
+
+type GalleryTemplate = {
+	id: string;
+	styleCategory: TemplateStyleCategory;
+	isPremium: boolean;
+	isFeatured: boolean;
+};
+
+/** Modèles de la galerie pour ces filtres, « À la une » en tête. */
+export function filterGalleryTemplates<T extends GalleryTemplate>(
+	templates: readonly T[] | undefined,
+	query: GalleryListQuery,
+	selectedIds: ReadonlySet<string>,
+): T[] {
+	return (templates ?? [])
+		.filter(
+			(t) =>
+				(query.styleFilter === "all" || t.styleCategory === query.styleFilter) &&
+				matchesGalleryAccess(t.isPremium, query.accessFilter) &&
+				(!query.selectionMode || selectedIds.has(t.id)),
+		)
+		.sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured));
 }
 
 /**

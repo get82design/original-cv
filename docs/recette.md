@@ -68,16 +68,16 @@ Statut : ✅ OK · 🔧 à corriger · ✔️ corrigé et revérifié · ⏸️ 
 
 | N° | Statut | Priorité | Constat |
 |----|--------|----------|---------|
-| M1 | 🔧 | Haute | Cocher un modèle après « Voir plus » replie la liste (36 → 12) et fait sauter la page vers le haut |
-| M2 | 🔧 | Haute | Même origine que M1 : cocher un modèle annule l'aperçu interactif en cours |
-| M3 | 🔧 | Haute | Mobile : les boutons « Voir » / « Utiliser » sont invisibles mais actifs. Toucher le centre d'une vignette ouvre l'éditeur au lieu de la fiche |
-| M4 | 🔧 | Haute | Badge « Premium » visible seulement au survol (comme H2) |
+| M1 | ✔️ | Haute | Corrigé. Cocher un modèle après « Voir plus » garde la liste (36 cartes) et la position de la page |
+| M2 | ✔️ | Haute | Corrigé avec M1 : l'aperçu interactif reste en place quand on coche un modèle |
+| M3 | ✔️ | Haute | Corrigé. Mobile : toucher une vignette ouvre la fiche, les boutons ne sont actifs que visibles. Sur tablette, la case de sélection est maintenant visible sans survol (non vérifié sur une vraie tablette) |
+| M4 | ✔️ | Haute | Corrigé : badge « Premium » toujours visible |
 | M5 | 🔧 | Moyenne | L'astuce du panneau annonce 10 modèles maximum, la limite réelle est 12 |
 | M6 | 🔧 | Moyenne | L'aperçu interactif affiche des champs vides (« Ajouter âge / naissance… », « Ajouter permis… ») |
 | M7 | 🔧 | Moyenne | Pas de titre principal H1 (le titre est un H3), utile au référencement |
 | M8 | 🔧 | Basse | Aperçu interactif lent : environ 20 s pour 12 modèles en dev, à remesurer sur un build de production |
 | M9 | 🔧 | Basse | Mobile : trait de séparation isolé en bout de ligne dans les filtres |
-| M10 | 🔧 | Haute | L'aperçu interactif n'utilise pas les polices des modèles mais celle du système : Accra perd sa police de titre, et « Thomas » est coupé sur Austin (sans doute lié) |
+| M10 | ✔️ | Haute | Corrigé : l'aperçu interactif utilise les polices du modèle (Accra : Poiret One et Open Sans), et plus aucun texte coupé sur les 12 premiers modèles, dont Austin |
 | M11 | 🔧 | Moyenne | « Utiliser » ne transmet que la couleur à l'éditeur : photo, sidebar, marges et espaces réglés dans le panneau sont perdus |
 | M12 | 🔧 | Basse | Photo « Gauche / Droite » sans effet sur 10 des 12 premiers modèles, sans que rien ne l'indique |
 
