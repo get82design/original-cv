@@ -1,12 +1,9 @@
-import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
-
+import { describe, expect, it } from "vitest";
+import type { z } from "zod";
+import { createCvTemplateSchema } from "../../src/services/schemas/cvTemplate.schema";
 import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
-import {
-	createCvTemplateSchema,
-	type CreateCvTemplateInput,
-} from "../../src/services/schemas/cvTemplate.schema";
 
 const baseSettings = {
 	sizeModel: "14px",
@@ -72,7 +69,7 @@ const minimalStructure = {
 			},
 		},
 	],
-} satisfies CreateCvTemplateInput["structure"];
+} satisfies z.input<typeof createCvTemplateSchema>["structure"];
 const modernePayload = {
 	name: "Template Moderne",
 	structure: minimalStructure,

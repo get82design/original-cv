@@ -15,6 +15,8 @@ describe("ProfileService.create", () => {
 			lastName: "Doe",
 			phone: "0606060606",
 			location: "Paris",
+			drivingLicenses: [],
+			hasVehicle: false,
 		});
 
 		expect(profile.userId).toBe(user.id);
@@ -30,6 +32,8 @@ describe("ProfileService.create", () => {
 			profileService.create("unknown-user", {
 				firstName: "John",
 				lastName: "Doe",
+				drivingLicenses: [],
+				hasVehicle: false,
 			}),
 		).rejects.toThrow(NotFoundError);
 	});
@@ -40,11 +44,15 @@ describe("ProfileService.create", () => {
 		await profileService.create(user.id, {
 			firstName: "John",
 			lastName: "Doe",
+			drivingLicenses: [],
+			hasVehicle: false,
 		});
 		await expect(
 			profileService.create(user.id, {
 				firstName: "Jane",
 				lastName: "Doe",
+				drivingLicenses: [],
+				hasVehicle: false,
 			}),
 		).rejects.toThrow(ConflictError);
 	});

@@ -167,8 +167,8 @@ describe("profileRouter", () => {
 			photo: "ada.png",
 		});
 
-		expect(saved.firstName).toBe("Ada");
-		expect(saved.lastName).toBe("Lovelace");
-		expect(saved.userId).toBe(user.id);
+		expect(saved?.firstName).toBe("Ada");
+		expect(saved?.lastName).toBe("Lovelace");
+		expect(saved?.userId).toBe(user.id);
 	});
 });

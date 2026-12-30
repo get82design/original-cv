@@ -27,6 +27,7 @@ describe("ProfileStrengthService.create", () => {
 		await expect(
 			profileStrengthService.create("unknown-profile", {
 				title: "Autonomie",
+				order: 1,
 			}),
 		).rejects.toThrow(NotFoundError);
 	});
@@ -37,10 +38,12 @@ describe("ProfileStrengthService.create", () => {
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileStrengthService.create(profile.id, {
 			title: "Autonomie",
+			order: 1,
 		});
 		await expect(
 			profileStrengthService.create(profile.id, {
 				title: "Autonomie",
+				order: 2,
 			}),
 		).rejects.toThrow(ConflictError);
 	});
@@ -99,9 +102,11 @@ describe("ProfileStrengthService.findAllByProfileId", () => {
 		const profileB = await createTestProfile(user2.id, "John", "Doe");
 		await profileStrengthService.create(profileA.id, {
 			title: "Autonomie",
+			order: 1,
 		});
 		await profileStrengthService.create(profileB.id, {
 			title: "Communication",
+			order: 1,
 		});
 		const result = await profileStrengthService.findAllByProfileId(profileA.id);
 

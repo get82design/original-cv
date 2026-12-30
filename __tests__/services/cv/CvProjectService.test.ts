@@ -390,7 +390,7 @@ describe("CvProjectService.update", () => {
 			order: 1,
 		});
 		const updated = await cvProjectService.update(project.id, {
-			status: null,
+			status: null as unknown as CvTimelineStatus,
 			end: null as unknown as Date,
 		});
 		expect(updated.status).toBeNull();

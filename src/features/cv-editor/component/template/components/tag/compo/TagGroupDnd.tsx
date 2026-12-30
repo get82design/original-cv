@@ -20,7 +20,6 @@ interface TagGroupDndProps {
 	itemSelected: string;
 	setItemSelected: (e: string) => void;
 	createNewItem: () => ListItem<TagGroupItemContentInput>;
-	colOfTag: number;
 	GroupCardComponent: React.ComponentType<GroupTagCardProps>;
 }
 
@@ -38,7 +37,6 @@ export const TagGroupDnd = ({
 	itemSelected,
 	setItemSelected,
 	createNewItem,
-	colOfTag,
 	GroupCardComponent,
 }: TagGroupDndProps) => {
 	const { sectionSelected, setSectionSelected } = useCreateCvContext();
@@ -130,7 +128,6 @@ export const TagGroupDnd = ({
 							itemSelected={itemSelected}
 							setItemSelected={setItemSelected}
 							itemsMenu={itemsMenu}
-							colOfTag={colOfTag}
 						/>
 					</div>
 				))}

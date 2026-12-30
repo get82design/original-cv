@@ -56,6 +56,26 @@ describe("CvSocialMediaService.create", () => {
 		).rejects.toThrow(ConflictError);
 	});
 
+	// Réseau facultatif dans le schema : plusieurs liens sans réseau peuvent coexister
+	it("creates social medias without network", async () => {
+		const user = await createTestUser();
+		const template = await createTestTemplate();
+		const cv = await createCV(user.id, template.id);
+		const first = await cvSocialMediaService.create(cv.id, {
+			username: "john",
+			icon: "faLink",
+			order: 1,
+		});
+		const second = await cvSocialMediaService.create(cv.id, {
+			username: "john-dev",
+			icon: "faLink",
+			order: 2,
+		});
+
+		expect(first.socialNetwork).toBeNull();
+		expect(second.socialNetwork).toBeNull();
+	});
+
 	// TEST 4 : order déjà existante
 	it("throws if order already exists for CV", async () => {
 		const user = await createTestUser();

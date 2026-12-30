@@ -141,7 +141,7 @@ describe("getPreviewStorage", () => {
 		const prev = { ...process.env };
 
 		process.env.VITEST = "";
-		process.env.NODE_ENV = "production";
+		Object.assign(process.env, { NODE_ENV: "production" });
 		process.env.R2_ACCESS_KEY_ID = "ak";
 		process.env.R2_SECRET_ACCESS_KEY = "sk";
 		process.env.R2_ENDPOINT = "https://example.r2.cloudflarestorage.com";
@@ -153,7 +153,7 @@ describe("getPreviewStorage", () => {
 
 		process.env = prev;
 		if (prevVitest !== undefined) process.env.VITEST = prevVitest;
-		if (prevNodeEnv !== undefined) process.env.NODE_ENV = prevNodeEnv;
+		if (prevNodeEnv !== undefined) Object.assign(process.env, { NODE_ENV: prevNodeEnv });
 		resetPreviewStorageForTests();
 	});
 });

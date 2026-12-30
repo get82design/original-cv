@@ -52,7 +52,6 @@ export function SectionTagTwo() {
 						itemSelected={itemSelected}
 						setItemSelected={setItemSelected}
 						createNewItem={createNewItem}
-						colOfTag={3}
 						GroupCardComponent={GroupCard}
 					/>
 				</div>

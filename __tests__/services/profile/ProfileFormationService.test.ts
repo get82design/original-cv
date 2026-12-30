@@ -318,7 +318,7 @@ describe("ProfileFormationService.update", () => {
 		});
 		const updated = await profileFormationService.update(formation.id, {
 			status: null,
-			end: null,
+			end: null as unknown as Date,
 		});
 		expect(updated.status).toBeNull();
 		expect(updated.end).toBeNull();
@@ -362,7 +362,7 @@ describe("ProfileFormationService.update", () => {
 		await expect(
 			profileFormationService.update(formation.id, {
 				status: CvTimelineStatus.COMPLETED,
-				end: null,
+				end: null as unknown as Date,
 			}),
 		).rejects.toThrow(ValidationError);
 	});

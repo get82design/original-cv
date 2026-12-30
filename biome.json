@@ -18,6 +18,7 @@
 			"!**/.tmp",
 			"!**/prisma/migrations",
 			"!**/pages/assets/theme",
+			"!**/docs/theme-sassdoc",
 			"!**/*.min.js",
 			"!**/*.min.css"
 		]

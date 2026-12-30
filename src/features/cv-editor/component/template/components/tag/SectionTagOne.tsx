@@ -48,7 +48,6 @@ export function SectionTagOne() {
 					itemSelected={itemSelected}
 					setItemSelected={setItemSelected}
 					createNewItem={createNewItem}
-					colOfTag={4}
 					GroupCardComponent={GroupCard}
 				/>
 			}

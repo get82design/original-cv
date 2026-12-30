@@ -25,7 +25,7 @@ export const ToggleAfficherCacher = ({ name, compact = false }: ToggleAfficherCa
 						checked={watch(name)}
 						onChange={field.onChange}
 						className={compact ? "photo-toggle-compact" : undefined}
-						pt={compact ? { root: { className: "h-8 m-0 p-0 border-0" } } : undefined}
+						{...(compact ? { pt: { root: { className: "h-8 m-0 p-0 border-0" } } } : {})}
 					/>
 				</div>
 			)}

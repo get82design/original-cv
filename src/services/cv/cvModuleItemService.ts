@@ -136,6 +136,10 @@ export class CvModuleItemService {
 					select: { id: true },
 				}));
 				break;
+
+			// Types acceptés par le schema mais non gérés ici
+			default:
+				throw new NotFoundError(data.itemType, data.itemId);
 		}
 
 		if (!exists) {

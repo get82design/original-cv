@@ -1,27 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
-import { cvModuleService } from "../../../src/services/cv/cvModuleService";
 import { CVModuleItemType, CVModuleType, Level } from "../../../generated/prisma/enums";
-import { cvModuleItemService } from "../../../src/services/cv/cvModuleItemService";
-import { createCV } from "../../utils/create-test-cv-full-flow";
-import { createTestTemplate } from "../../utils/create-test-template";
-import { cvDescriptionService } from "../../../src/services/cv/cvDescriptionService";
-import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
-import { cvPhilosophyService } from "../../../src/services/cv/cvPhilosophyService";
-import { cvCompetenceGroupService } from "../../../src/services/cv/cvCompetenceGroupService";
-import { cvPassionService } from "../../../src/services/cv/cvPassionService";
-import { cvLanguageService } from "../../../src/services/cv/cvLanguageService";
-import { cvPrizeService } from "../../../src/services/cv/cvPrizeService";
-import { cvCertificationService } from "../../../src/services/cv/cvCertificationService";
-import { cvFormationService } from "../../../src/services/cv/cvFormationService";
-import { cvExpertiseService } from "../../../src/services/cv/cvExpertiseService";
 import { cvAchievementService } from "../../../src/services/cv/cvAchievementService";
-import { cvPublicationService } from "../../../src/services/cv/cvPublicationService";
-import { cvVolunteeringService } from "../../../src/services/cv/cvVolunteeringService";
-import { cvProjectService } from "../../../src/services/cv/cvProjectService";
+import { cvCertificationService } from "../../../src/services/cv/cvCertificationService";
+import { cvCompetenceGroupService } from "../../../src/services/cv/cvCompetenceGroupService";
+import { cvDescriptionService } from "../../../src/services/cv/cvDescriptionService";
 import { cvEducationService } from "../../../src/services/cv/cvEducationService";
 import { cvExperienceService } from "../../../src/services/cv/cvExperienceService";
+import { cvExpertiseService } from "../../../src/services/cv/cvExpertiseService";
+import { cvFormationService } from "../../../src/services/cv/cvFormationService";
+import { cvLanguageService } from "../../../src/services/cv/cvLanguageService";
+import { cvModuleItemService } from "../../../src/services/cv/cvModuleItemService";
+import { cvModuleService } from "../../../src/services/cv/cvModuleService";
+import { cvPassionService } from "../../../src/services/cv/cvPassionService";
+import { cvPhilosophyService } from "../../../src/services/cv/cvPhilosophyService";
+import { cvPrizeService } from "../../../src/services/cv/cvPrizeService";
+import { cvProjectService } from "../../../src/services/cv/cvProjectService";
+import { cvPublicationService } from "../../../src/services/cv/cvPublicationService";
 import { cvSkillGroupService } from "../../../src/services/cv/cvSkillGroupService";
+import { cvVolunteeringService } from "../../../src/services/cv/cvVolunteeringService";
+import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
+import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestTemplate } from "../../utils/create-test-template";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 type Case = {
@@ -564,5 +564,25 @@ describe("CvModuleItemService.delete", () => {
 		expect(items[0]!.itemType).toBe(CVModuleItemType.cvPhilosophy);
 		expect(items[0]!.itemId).toBe(philosophy.id);
 		expect(items[0]!.order).toBe(1);
+	});
+});
+
+describe("CvModuleItemService.create : types non gérés", () => {
+	it("refuse un type accepté par le schema mais absent de la base", async () => {
+		const user = await createTestUser();
+		const template = await createTestTemplate();
+		const cv = await createCV(user.id, template.id);
+		const module = await cvModuleService.create(cv.id, {
+			type: CVModuleType.skill,
+			order: 1,
+			column: 1,
+			title: "Compétences",
+			settings: {},
+			isActive: true,
+		});
+
+		await expect(
+			cvModuleItemService.create(module.id, { itemType: "cvTag", itemId: "x", order: 1 }),
+		).rejects.toThrow(NotFoundError);
 	});
 });
