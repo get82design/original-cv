@@ -25,10 +25,7 @@ export function useDebouncedHeights(heights: Map<string, number>, delayMs = 120)
  * Pendant qu’une section est sélectionnée, on ne reclasse pas les pages
  * (toolbar / bouton « + » changent la hauteur et provoquaient un jump scroll).
  */
-export function useFrozenPackingHeights(
-	stableHeights: Map<string, number>,
-	sectionSelected: string,
-) {
+export function useFrozenPackingHeights<T>(stableHeights: T, sectionSelected: string): T {
 	const frozenRef = useRef(stableHeights);
 	if (!sectionSelected) {
 		frozenRef.current = stableHeights;

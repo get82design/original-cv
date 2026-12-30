@@ -1,4 +1,5 @@
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useSectionPart } from "@/features/cv-editor/component/kit-dnd/shared/SectionPartContext";
 import { FieldNameStrength } from "@/features/cv-editor/utils/fields/fieldNameStrength";
 import { dataFieldContent } from "@/features/cv-editor/utils/fields/moduleField";
 import type { StrengthItemContentInput } from "@/services/schemas/cvSave.schema";
@@ -35,6 +36,7 @@ export const StrengthDnd = ({
 }: StrengthDndProps) => {
 	const { setValue } = useFormContext();
 	const { sectionSelected } = useCreateCvContext();
+	const sectionPart = useSectionPart();
 
 	const itemsMenu = (idx: number) => {
 		const pathContent = dataFieldContent("datas.strength.content", idx, "content.settings");
@@ -80,18 +82,20 @@ export const StrengthDnd = ({
 			<div
 				className={`strengths-grid grid ${COL_CLASS[colOfStrength as keyof typeof COL_CLASS] ?? "grid-cols-1"} ${colOfStrength === 1 ? "gap-0" : "gap-x-4 gap-y-0"}`}
 			>
-				{watchStrengths.map((strength, index) => (
-					<div className="strength-card w-full" key={strength.clientKey}>
-						<CardComponent
-							index={index}
-							item={strength}
-							itemSelected={itemSelected} // local
-							setItemSelected={setItemSelected} // local
-							itemsMenu={itemsMenu}
-						/>
-					</div>
-				))}
-				{showAddStrength && (
+				{watchStrengths.map((strength, index) =>
+					sectionPart.has(index) ? (
+						<div data-cv-split-item className="strength-card w-full" key={strength.clientKey}>
+							<CardComponent
+								index={index}
+								item={strength}
+								itemSelected={itemSelected} // local
+								setItemSelected={setItemSelected} // local
+								itemsMenu={itemsMenu}
+							/>
+						</div>
+					) : null,
+				)}
+				{showAddStrength && sectionPart.isLast && (
 					<Button
 						type="button"
 						outlined

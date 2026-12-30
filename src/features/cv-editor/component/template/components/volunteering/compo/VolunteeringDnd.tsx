@@ -1,5 +1,6 @@
 import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherCacher";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useSectionPart } from "@/features/cv-editor/component/kit-dnd/shared/SectionPartContext";
 import { FieldNameVolunteering } from "@/features/cv-editor/utils/fields/fieldNameVolunteering";
 import { dataFieldContent } from "@/features/cv-editor/utils/fields/moduleField";
 import type { VolunteeringItemContentInput } from "@/services/schemas/cvSave.schema";
@@ -29,6 +30,7 @@ export const VolunteeringsDnd = ({
 }: VolunteeringsDndProps) => {
 	const { setValue } = useFormContext();
 	const { setSectionSelected, sectionSelected } = useCreateCvContext();
+	const sectionPart = useSectionPart();
 
 	const addElmList = (item: ListItem<VolunteeringItemContentInput>, elm: string, index: number) => {
 		const pathContent = dataFieldContent("datas.volunteering.content", index, "content.missions");
@@ -126,30 +128,33 @@ export const VolunteeringsDnd = ({
 			strategy={verticalListSortingStrategy}
 		>
 			<div className="volunteerings-grid">
-				{watchVolunteerings.map((volunteering, index) => (
-					// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
-					// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
-					<div
-						className="volunteering-card w-full"
-						key={volunteering.clientKey}
-						onClick={(e) => {
-							e.stopPropagation();
-							setItemSelected(volunteering.clientKey);
-							setSectionSelected("section-volunteering"); // global : sa section
-						}}
-					>
-						<CardComponent
-							index={index}
-							item={volunteering}
-							itemSelected={itemSelected} // local
-							setItemSelected={setItemSelected} // local
-							itemsMenu={itemsMenu}
-							addElmList={addElmList}
-							deleteMission={deleteMission}
-						/>
-					</div>
-				))}
-				{showAddVolunteering && (
+				{watchVolunteerings.map((volunteering, index) =>
+					sectionPart.has(index) ? (
+						// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
+						// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
+						<div
+							data-cv-split-item
+							className="volunteering-card w-full"
+							key={volunteering.clientKey}
+							onClick={(e) => {
+								e.stopPropagation();
+								setItemSelected(volunteering.clientKey);
+								setSectionSelected("section-volunteering"); // global : sa section
+							}}
+						>
+							<CardComponent
+								index={index}
+								item={volunteering}
+								itemSelected={itemSelected} // local
+								setItemSelected={setItemSelected} // local
+								itemsMenu={itemsMenu}
+								addElmList={addElmList}
+								deleteMission={deleteMission}
+							/>
+						</div>
+					) : null,
+				)}
+				{showAddVolunteering && sectionPart.isLast && (
 					<Button
 						type="button"
 						outlined

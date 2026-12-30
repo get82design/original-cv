@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import { useFormContext } from "react-hook-form";
 import { InputTextCv } from "@/components/input-writer/input-text-cv/InputTextCv";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useSectionPart } from "@/features/cv-editor/component/kit-dnd/shared/SectionPartContext";
 import { FieldNameLayoutGeneral } from "@/features/cv-editor/utils/fields/fieldNameLayoutGeneral";
 import type { BaseTextSettings } from "@/services/schemas/cvTemplate.schema";
 import { TitleSectionContainer } from "./TitleSectionContainer";
@@ -28,10 +29,13 @@ export const TitleSection = ({
 }: TitleSectionProps) => {
 	const { setSelectModifInput, setSelectInputForm } = useCreateCvContext();
 	const { watch } = useFormContext();
+	const { isContinuation } = useSectionPart();
 	const watchGeneral = watch(FieldNameLayoutGeneral.layout);
 	const watchSlugTemplate = watch(FieldNameLayoutGeneral.slugTemplate);
 	const watchTextTransform = watch(FieldNameLayoutGeneral.textTransform);
 	const wideLetters = watchGeneral?.titleSection?.letterSpacing === "wide";
+	// Suite d’une section sur la page suivante : le titre n’est affiché qu’au début
+	if (isContinuation) return null;
 	return (
 		<TitleSectionContainer
 			icon={icon}

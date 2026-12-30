@@ -1,3 +1,4 @@
+import { useSectionPart } from "@/features/cv-editor/component/kit-dnd/shared/SectionPartContext";
 import { GetPrimaryColor } from "@/features/cv-editor/utils/utilsCv/color";
 import { ChangeSpaceDocument } from "@/features/cv-editor/utils/utilsCv/marge";
 import type { TemplateLayout } from "@/services/schemas/cvTemplate.schema";
@@ -18,6 +19,7 @@ export const SectionTwoContainer = ({
 	nbCols,
 }: SectionTwoContainerProps) => {
 	const { watch } = useFormContext();
+	const { isContinuation } = useSectionPart();
 	const gridCols = `grid-cols-${nbCols} gap-0`;
 	const watchSpace = general.space;
 	const watchLigneDessus = general.titleSection.withLigneDessus;
@@ -27,7 +29,7 @@ export const SectionTwoContainer = ({
 	// console.log('section-two-container', watchLigneDessus, primaryColor)
 	return (
 		<div className={`w-full flex gap-2 relative ${ChangeSpaceDocument()}`}>
-			{watchLigneDessus && (
+			{watchLigneDessus && !isContinuation && (
 				<div
 					className={`w-full absolute ${
 						watchSpace === "sm" ? "top-0" : watchSpace === "lg" ? "top-2" : "top-1"

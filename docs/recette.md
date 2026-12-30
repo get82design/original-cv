@@ -145,8 +145,8 @@ Statut : ✅ OK · 🔧 à corriger · ✔️ corrigé et revérifié · ⏸️ 
 | E12 | 🔧 | Moyenne | Aucun titre d'onglet ni H1 sur la page |
 | E13 | 🔧 | Basse | À 1024 px, le bouton « + » recouvre l'onglet « Modifications » qui ouvre le panneau |
 | E14 | 🔧 | Basse | Textes : « Selectionner » sans accent, « Prenom » et « Nom » coupé (Eindhoven), « Language » et « Location » en anglais, tutoiement dans l'IA et vouvoiement ailleurs |
-| E15 | 🔧 | Haute | Une section plus haute qu'une page n'est jamais découpée : avec 14 expériences, la fin déborde sous la page suivante (vu sur Eindhoven, Accra, Berlin et Vienna), sans alerte. Le style du PDF masque ce qui dépasse : vérifié en appliquant le style d'impression à un CV de 14 postes sur Eindhoven : postes 13 et 14 invisibles, poste 12 tranché. Reste à voir sur un vrai PDF |
-| E16 | 🔧 | Moyenne | Même origine que E15 : une longue section passe entière à la page suivante et laisse la première presque vide (Eindhoven, 14 expériences) |
+| E15 | ✔️ | Haute | Corrigé, à confirmer sur un vrai PDF en préprod. Une section trop longue est coupée entre deux éléments et continue page suivante, titre affiché une seule fois (expériences, formations, projets, certifications, atouts, prix, publications, réalisations, bénévolat). Les sections en grille, compétences et tags restent entiers. Un contenu plus haut qu'une page affiche une alerte dans l'éditeur. Vérifié avec 14 expériences sur Eindhoven, Accra, Berlin et Vienna, et style d'impression sans coupe sur Eindhoven |
+| E16 | ✔️ | Moyenne | Corrigé avec E15 : la première page se remplit avec les éléments qui tiennent |
 | E17 | 🔧 | Moyenne | Nom coupé selon la police : « Montgomery » perd sa dernière lettre avec Cormorant Garamond sur Eindhoven |
 | E18 | 🔧 | Basse | L'aperçu avant téléchargement ne montre que la première page, sans indiquer le nombre de pages |
 | E19 | 🔧 | Basse | Photo : aucun bouton pour la retirer (seulement la masquer ou la remplacer), et « Annuler » ne la prend pas en compte |

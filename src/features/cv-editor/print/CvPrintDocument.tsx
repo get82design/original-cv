@@ -19,7 +19,22 @@ type CvPrintDocumentProps = {
 	onReadyChange?: (ready: boolean) => void;
 };
 
-const READY_STABLE_MS = 280;
+const READY_STABLE_MS = 400;
+/** Au-delà, on imprime même si la mise en page bouge encore. */
+const READY_MAX_MS = 6000;
+
+/** Pages et morceaux de sections affichés, avec leur hauteur. Vide tant qu’il n’y a pas de page. */
+function pagesSignature(): string {
+	const pages = [...document.querySelectorAll(".cv-print-root .cv-page-document")];
+	return pages
+		.map((page) =>
+			[...page.querySelectorAll<HTMLElement>("[data-cv-part]")]
+				.map((el) => `${el.dataset.cvPart}@${el.dataset.cvPartFrom}:${el.offsetHeight}`)
+				.join(","),
+		)
+		.map((parts, index) => `${index}[${parts}]`)
+		.join("|");
+}
 
 function CvPrintInner({
 	formValues,
@@ -54,20 +69,27 @@ function CvPrintInner({
 			}
 			if (cancelled) return;
 
+			let last = "";
+			let stableSince = Date.now();
+			const deadline = Date.now() + READY_MAX_MS;
+			// Les pages se recalculent en plusieurs passes (mesure, coupure, mesure de la suite)
 			const waitStable = () => {
-				const pages = document.querySelectorAll(".cv-print-root .cv-page-document").length;
-				if (pages < 1) {
+				const now = Date.now();
+				const layout = pagesSignature();
+				if (layout !== last) {
+					last = layout;
+					stableSince = now;
+				}
+				const stable = layout !== "" && now - stableSince >= READY_STABLE_MS;
+				if (!stable && (layout === "" || now < deadline)) {
 					timer = window.setTimeout(waitStable, 80);
 					return;
 				}
-				// Debounce hauteurs (~120 ms) + marge
-				timer = window.setTimeout(() => {
+				requestAnimationFrame(() => {
 					requestAnimationFrame(() => {
-						requestAnimationFrame(() => {
-							if (!cancelled) onReadyChange?.(true);
-						});
+						if (!cancelled) onReadyChange?.(true);
 					});
-				}, READY_STABLE_MS);
+				});
 			};
 			waitStable();
 		};

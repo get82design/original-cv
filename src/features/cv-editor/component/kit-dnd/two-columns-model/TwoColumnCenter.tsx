@@ -1,7 +1,7 @@
 import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { ItemGeneralProps } from "@utils/type";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { useCvPrintChrome } from "@/features/cv-editor/print/CvPrintChromeContext";
 import {
@@ -19,6 +19,8 @@ import {
 	type CvMarge,
 	mergeTwoColumnPages,
 	packSectionsIntoPages,
+	type SectionPart,
+	sectionPartKey,
 	twoColumnPageKey,
 } from "@/features/cv-editor/utils/cvPage";
 import { FieldNameLayoutGeneral } from "@/features/cv-editor/utils/fields/fieldNameLayoutGeneral";
@@ -37,7 +39,7 @@ import { ColumnDropZone } from "../shared/ColumnDropZone";
 import { resolveSidebarFg } from "../shared/ColumnFgContext";
 import { CvPageShell } from "../shared/CvPageShell";
 import type { SectionItem } from "../shared/SectionCatalog";
-import { SectionSortableContext } from "../shared/SectionSortableContext";
+import { CvPageLabel, SectionPartFrame } from "../shared/SectionPartFrame";
 import { useCvDecor } from "../shared/useCvDecor";
 import { useCvPageDnd } from "../shared/useCvPageDnd";
 import {
@@ -47,6 +49,7 @@ import {
 } from "../shared/useCvPageScrollLock";
 import { useCvSectionItems } from "../shared/useCvSectionItems";
 import { useElementHeights } from "../shared/useElementHeights";
+import { useSectionSplits } from "../shared/useSectionSplits";
 
 export interface TwoColumnCenterProps {
 	deleteSection: (item: ItemGeneralProps) => void;
@@ -123,6 +126,8 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 	const { heights, setMeasureRef } = useElementHeights(measureIds);
 	const stableHeights = useDebouncedHeights(heights);
 	const packingHeights = useFrozenPackingHeights(stableHeights, sectionSelected);
+	const pagesRef = useRef<HTMLDivElement>(null);
+	const splits = useFrozenPackingHeights(useSectionSplits(pagesRef), sectionSelected);
 
 	const padPx = CV_PAGE_PAD_PX[marge] ?? CV_PAGE_PAD_PX.md;
 	const headerHeights = useMemo(
@@ -152,12 +157,14 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 			packSectionsIntoPages({
 				sectionIds: sidebarIds,
 				heights: heightsForPack,
+				splits,
 				headerHeight: headerHeights.sidebar + cvDecor.sidebarFirstPagePadPx,
 				contentHeight: columnBodyHeight - cvDecor.sidebarReservePx,
 			}),
 		[
 			sidebarIds,
 			heightsForPack,
+			splits,
 			headerHeights.sidebar,
 			columnBodyHeight,
 			cvDecor.sidebarReservePx,
@@ -170,12 +177,14 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 			packSectionsIntoPages({
 				sectionIds: mainIds,
 				heights: heightsForPack,
+				splits,
 				headerHeight: headerHeights.main + cvDecor.mainFirstPagePadPx,
 				contentHeight: columnBodyHeight - cvDecor.mainReservePx,
 			}),
 		[
 			mainIds,
 			heightsForPack,
+			splits,
 			headerHeights.main,
 			columnBodyHeight,
 			cvDecor.mainReservePx,
@@ -209,22 +218,18 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 		setSectionSelected(id);
 	};
 
-	const renderSection = (item: SectionItem, className: string) => (
-		// biome-ignore lint/a11y/noStaticElementInteractions: wrapper section
-		// biome-ignore lint/a11y/useKeyWithClickEvents: sélection section
-		<div
-			key={item.id}
-			ref={setMeasureRef(item.id)}
-			className={`flow-root ${className}`}
-			onClick={() => selectSection(item.id)}
-		>
-			<SectionSortableContext
+	const renderPart = (part: SectionPart, item: SectionItem | undefined, className: string) =>
+		item ? (
+			<SectionPartFrame
+				key={sectionPartKey(part)}
 				item={item}
+				part={part}
+				className={className}
+				measureRef={setMeasureRef(item.id)}
+				onSelect={() => selectSection(item.id)}
 				deleteSection={deleteSection}
-				sectionMenu={item.sectionMenu}
 			/>
-		</div>
-	);
+		) : null;
 
 	const allSortableIds = useMemo(() => [...sidebarIds, ...mainIds], [sidebarIds, mainIds]);
 
@@ -246,14 +251,14 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 			onDragCancel={() => setActiveSectionId(null)}
 		>
 			<SortableContext items={allSortableIds} strategy={verticalListSortingStrategy}>
-				<div className="flex flex-col gap-6">
+				<div ref={pagesRef} className="flex flex-col gap-6">
 					{pages.map((page, pageIndex) => (
 						<div key={twoColumnPageKey(page)} className="flex flex-col gap-2">
-							{pages.length > 1 && (
-								<p data-cv-page-label className="text-xs text-muted-color m-0 px-1">
-									Page {pageIndex + 1} / {pages.length}
-								</p>
-							)}
+							<CvPageLabel
+								pageIndex={pageIndex}
+								pageCount={pages.length}
+								parts={[...page.sidebar, ...page.main]}
+							/>
 							<CvPageShell
 								pageIndex={pageIndex}
 								paddingClass=""
@@ -312,10 +317,9 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 													<SplitSidebar />
 												</div>
 											)}
-											{page.sidebarIds.map((id) => {
-												const item = sidebarById.get(id);
-												return item ? renderSection(item, "sections-container-left") : null;
-											})}
+											{page.sidebar.map((part) =>
+												renderPart(part, sidebarById.get(part.id), "sections-container-left"),
+											)}
 										</ColumnDropZone>
 
 										<ColumnDropZone
@@ -338,10 +342,9 @@ export function TwoColumnCenter({ deleteSection }: TwoColumnCenterProps) {
 													<SplitMain />
 												</div>
 											)}
-											{page.mainIds.map((id) => {
-												const item = mainById.get(id);
-												return item ? renderSection(item, "sections-container-right") : null;
-											})}
+											{page.main.map((part) =>
+												renderPart(part, mainById.get(part.id), "sections-container-right"),
+											)}
 										</ColumnDropZone>
 									</div>
 								</div>

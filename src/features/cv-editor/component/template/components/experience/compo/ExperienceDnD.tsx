@@ -6,6 +6,7 @@ import { dataFieldContent } from "@/features/cv-editor/utils/fields/moduleField"
 import { FieldNameExperience } from "@/features/cv-editor/utils/fields/fieldNameExperience";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useSectionPart } from "@/features/cv-editor/component/kit-dnd/shared/SectionPartContext";
 import { MdAdd } from "react-icons/md";
 import { Button } from "primereact/button";
 import type { ListItem } from "@utils/type";
@@ -29,6 +30,7 @@ export const ExperiencesDnd = ({
 }: ExperiencesDndProps) => {
 	const { setValue } = useFormContext();
 	const { setSectionSelected, sectionSelected } = useCreateCvContext();
+	const sectionPart = useSectionPart();
 
 	const addElmList = (item: ListItem<ExperienceItemContentInput>, elm: string, index: number) => {
 		const pathContent = dataFieldContent("datas.experience.content", index, "content.missions");
@@ -126,30 +128,33 @@ export const ExperiencesDnd = ({
 			strategy={verticalListSortingStrategy}
 		>
 			<div className="experiences-grid grid grid-cols-1 gap-2">
-				{watchExperiences.map((experience, index) => (
-					// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
-					// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
-					<div
-						className="experience-card w-full"
-						key={experience.clientKey}
-						onClick={(e) => {
-							e.stopPropagation();
-							setItemSelected(experience.clientKey);
-							setSectionSelected("section-experience"); // global : sa section
-						}}
-					>
-						<CardComponent
-							index={index}
-							item={experience}
-							itemSelected={itemSelected}
-							setItemSelected={setItemSelected}
-							itemsMenu={itemsMenu}
-							addElmList={addElmList}
-							deleteMission={deleteMission}
-						/>
-					</div>
-				))}
-				{showAddExperience && (
+				{watchExperiences.map((experience, index) =>
+					sectionPart.has(index) ? (
+						// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
+						// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
+						<div
+							data-cv-split-item
+							className="experience-card w-full"
+							key={experience.clientKey}
+							onClick={(e) => {
+								e.stopPropagation();
+								setItemSelected(experience.clientKey);
+								setSectionSelected("section-experience"); // global : sa section
+							}}
+						>
+							<CardComponent
+								index={index}
+								item={experience}
+								itemSelected={itemSelected}
+								setItemSelected={setItemSelected}
+								itemsMenu={itemsMenu}
+								addElmList={addElmList}
+								deleteMission={deleteMission}
+							/>
+						</div>
+					) : null,
+				)}
+				{showAddExperience && sectionPart.isLast && (
 					<Button
 						type="button"
 						outlined

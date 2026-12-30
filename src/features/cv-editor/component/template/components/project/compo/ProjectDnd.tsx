@@ -1,4 +1,5 @@
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useSectionPart } from "@/features/cv-editor/component/kit-dnd/shared/SectionPartContext";
 import { FieldNameProject } from "@/features/cv-editor/utils/fields/fieldNameProject";
 import { dataFieldContent } from "@/features/cv-editor/utils/fields/moduleField";
 import type { ProjectItemContentInput } from "@/services/schemas/cvSave.schema";
@@ -28,6 +29,7 @@ export const ProjectDnd = ({
 }: ProjectDndProps) => {
 	const { setValue } = useFormContext();
 	const { setSectionSelected, sectionSelected } = useCreateCvContext();
+	const sectionPart = useSectionPart();
 
 	const addElmList = (item: ListItem<ProjectItemContentInput>, elm: string, index: number) => {
 		const pathContent = dataFieldContent("datas.project.content", index, "content.missions");
@@ -133,30 +135,33 @@ export const ProjectDnd = ({
 			strategy={verticalListSortingStrategy}
 		>
 			<div className="projects-grid">
-				{watchProjects.map((project, index) => (
-					// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
-					// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
-					<div
-						className="project-card w-full"
-						key={project.clientKey}
-						onClick={(e) => {
-							e.stopPropagation();
-							setItemSelected(project.clientKey);
-							setSectionSelected("section-project"); // global : sa section
-						}}
-					>
-						<CardComponent
-							index={index}
-							item={project}
-							itemSelected={itemSelected} // local
-							setItemSelected={setItemSelected} // local
-							itemsMenu={itemsMenu}
-							addElmList={addElmList}
-							deleteMission={deleteMission}
-						/>
-					</div>
-				))}
-				{showAddProject && (
+				{watchProjects.map((project, index) =>
+					sectionPart.has(index) ? (
+						// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
+						// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
+						<div
+							data-cv-split-item
+							className="project-card w-full"
+							key={project.clientKey}
+							onClick={(e) => {
+								e.stopPropagation();
+								setItemSelected(project.clientKey);
+								setSectionSelected("section-project"); // global : sa section
+							}}
+						>
+							<CardComponent
+								index={index}
+								item={project}
+								itemSelected={itemSelected} // local
+								setItemSelected={setItemSelected} // local
+								itemsMenu={itemsMenu}
+								addElmList={addElmList}
+								deleteMission={deleteMission}
+							/>
+						</div>
+					) : null,
+				)}
+				{showAddProject && sectionPart.isLast && (
 					<Button
 						type="button"
 						outlined

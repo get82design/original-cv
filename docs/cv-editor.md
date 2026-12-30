@@ -54,12 +54,16 @@ Fichier : `utils/cvPage.ts`
 | `CV_PAGE_PAD_PX` | Padding sm/md/lg (lié aux marges UI) |
 | `CV_SIGNATURE_RESERVE_PX` | Réserve bas de page (`CvSignature`) |
 | `cvPageContentHeight(marge)` | Hauteur utile hors padding + signature |
-| `packSectionsIntoPages` | Répartition sections → pages (header page 1) |
+| `packSectionsIntoPages` | Répartition sections → pages (header page 1), en `SectionPart` (`from` / `to` = éléments affichés, `overflow` = plus haut que la page) |
 | `mergeTwoColumnPages` | Fusion flux sidebar / main → feuilles |
 
 Mesure & shell :
 
 - `kit-dnd/shared/useElementHeights` — hauteurs sections mesurées
+- `kit-dnd/shared/useSectionSplits` — hauteurs des éléments, pour couper une longue section entre deux d’entre eux
+- `kit-dnd/shared/SectionPartFrame` — section ou morceau de section sur une page, et alerte de dépassement (éditeur seulement)
+
+Section découpable : la liste (`*Dnd.tsx`) marque chaque carte avec `data-cv-split-item`, ne rend que les index acceptés par `useSectionPart().has(index)` et n’affiche « Ajouter » que si `isLast`. Les trois vont ensemble (test `sectionSplits.test.ts`). L’index reste celui de la liste complète (chemins RHF). Sans marquage, ou sur plusieurs colonnes, la section reste entière. Titre et barre d’outils : premier morceau seulement. Les pages ne se recalculent pas tant qu’une section est sélectionnée.
 - `kit-dnd/shared/useCvPageScrollLock` — lock scroll pendant DnD / pagination
 - `kit-dnd/shared/CvPageShell` — cadre page A4
 

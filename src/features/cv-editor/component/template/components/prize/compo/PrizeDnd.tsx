@@ -1,5 +1,6 @@
 import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherCacher";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useSectionPart } from "@/features/cv-editor/component/kit-dnd/shared/SectionPartContext";
 import { FieldNamePrize } from "@/features/cv-editor/utils/fields/fieldNamePrize";
 import { dataFieldContent } from "@/features/cv-editor/utils/fields/moduleField";
 import type { PrizeItemContentInput } from "@/services/schemas/cvSave.schema";
@@ -31,6 +32,7 @@ export const PrizeDnd = ({
 }: PrizeDndProps) => {
 	const { setValue } = useFormContext();
 	const { sectionSelected } = useCreateCvContext();
+	const sectionPart = useSectionPart();
 
 	const itemsMenu = (idx: number) => {
 		const pathContent = dataFieldContent("datas.prize.content", idx, "content.settings");
@@ -77,27 +79,30 @@ export const PrizeDnd = ({
 			<div
 				className={`prizes-grid grid ${COL_CLASS[colOfPrize as keyof typeof COL_CLASS] ?? "grid-cols-3"} ${colOfPrize === 1 ? "gap-1" : "gap-x-4 gap-y-1"}`}
 			>
-				{watchPrizes.map((prize, index) => (
-					<div
-						// type="button"
-						className="prize-card w-full"
-						key={prize.clientKey}
-						// onClick={(e) => {
-						// 	e.stopPropagation();
-						// 	setItemSelected(prize.clientKey);
-						// 	setSectionSelected("section-prize"); // global : sa section
-						// }}
-					>
-						<CardComponent
-							index={index}
-							item={prize}
-							itemSelected={itemSelected} // local
-							setItemSelected={setItemSelected} // local
-							itemsMenu={itemsMenu}
-						/>
-					</div>
-				))}
-				{showAddPrize && (
+				{watchPrizes.map((prize, index) =>
+					sectionPart.has(index) ? (
+						<div
+							// type="button"
+							data-cv-split-item
+							className="prize-card w-full"
+							key={prize.clientKey}
+							// onClick={(e) => {
+							// 	e.stopPropagation();
+							// 	setItemSelected(prize.clientKey);
+							// 	setSectionSelected("section-prize"); // global : sa section
+							// }}
+						>
+							<CardComponent
+								index={index}
+								item={prize}
+								itemSelected={itemSelected} // local
+								setItemSelected={setItemSelected} // local
+								itemsMenu={itemsMenu}
+							/>
+						</div>
+					) : null,
+				)}
+				{showAddPrize && sectionPart.isLast && (
 					<Button
 						type="button"
 						outlined

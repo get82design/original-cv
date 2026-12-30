@@ -4,6 +4,7 @@ import { FieldNameEducation } from "@/features/cv-editor/utils/fields/fieldNameE
 import { verticalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { dataFieldContent } from "@/features/cv-editor/utils/fields/moduleField";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useSectionPart } from "@/features/cv-editor/component/kit-dnd/shared/SectionPartContext";
 import { Button } from "primereact/button";
 import { MdAdd } from "react-icons/md";
 import { useFormContext } from "react-hook-form";
@@ -30,6 +31,7 @@ export const EducationDnd = ({
 	colOfEducation,
 }: EducationDndProps) => {
 	const { setSectionSelected, sectionSelected } = useCreateCvContext();
+	const sectionPart = useSectionPart();
 	const { setValue } = useFormContext();
 	const itemsMenu = (idx: number) => {
 		const pathContent = dataFieldContent("datas.education.content", idx, "content.settings");
@@ -76,28 +78,31 @@ export const EducationDnd = ({
 			<div
 				className={`educations-grid grid items-start ${COL_CLASS[colOfEducation as keyof typeof COL_CLASS] ?? "grid-cols-1"} gap-x-6 gap-y-1`}
 			>
-				{watchEducations.map((education, index) => (
-					// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
-					// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
-					<div
-						className="education-card w-full min-w-0"
-						key={education.clientKey}
-						onClick={(e) => {
-							e.stopPropagation();
-							setItemSelected(education.clientKey);
-							setSectionSelected("section-education"); // global : sa section
-						}}
-					>
-						<CardComponent
-							index={index}
-							item={education}
-							itemSelected={itemSelected} // local
-							setItemSelected={setItemSelected} // local
-							itemsMenu={itemsMenu}
-						/>
-					</div>
-				))}
-				{showAddEducation && (
+				{watchEducations.map((education, index) =>
+					sectionPart.has(index) ? (
+						// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
+						// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
+						<div
+							data-cv-split-item
+							className="education-card w-full min-w-0"
+							key={education.clientKey}
+							onClick={(e) => {
+								e.stopPropagation();
+								setItemSelected(education.clientKey);
+								setSectionSelected("section-education"); // global : sa section
+							}}
+						>
+							<CardComponent
+								index={index}
+								item={education}
+								itemSelected={itemSelected} // local
+								setItemSelected={setItemSelected} // local
+								itemsMenu={itemsMenu}
+							/>
+						</div>
+					) : null,
+				)}
+				{showAddEducation && sectionPart.isLast && (
 					<Button
 						type="button"
 						outlined

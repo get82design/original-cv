@@ -1,5 +1,6 @@
 import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherCacher";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useSectionPart } from "@/features/cv-editor/component/kit-dnd/shared/SectionPartContext";
 import { FieldNameAchievement } from "@/features/cv-editor/utils/fields/fieldNameAchievement";
 import { dataFieldContent } from "@/features/cv-editor/utils/fields/moduleField";
 import type { AchievementItemContentInput } from "@/services/schemas/cvSave.schema";
@@ -27,6 +28,7 @@ export const AchievementDnd = ({
 	CardComponent,
 }: AchievementDndProps) => {
 	const { setSectionSelected, sectionSelected } = useCreateCvContext();
+	const sectionPart = useSectionPart();
 	const { setValue } = useFormContext();
 	const itemsMenu = (idx: number) => {
 		const pathContent = dataFieldContent("datas.achievement.content", idx, "content.settings");
@@ -79,28 +81,31 @@ export const AchievementDnd = ({
 			strategy={verticalListSortingStrategy}
 		>
 			<div className="achievements-grid">
-				{watchAchievements.map((achievement, index) => (
-					// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
-					// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
-					<div
-						className="achievement-card w-full"
-						key={achievement.clientKey}
-						onClick={(e) => {
-							e.stopPropagation();
-							setItemSelected(achievement.clientKey);
-							setSectionSelected("section-achievement"); // global : sa section
-						}}
-					>
-						<CardComponent
-							index={index}
-							item={achievement}
-							itemSelected={itemSelected} // local
-							setItemSelected={setItemSelected} // local
-							itemsMenu={itemsMenu}
-						/>
-					</div>
-				))}
-				{showAddAchievement && (
+				{watchAchievements.map((achievement, index) =>
+					sectionPart.has(index) ? (
+						// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
+						// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
+						<div
+							data-cv-split-item
+							className="achievement-card w-full"
+							key={achievement.clientKey}
+							onClick={(e) => {
+								e.stopPropagation();
+								setItemSelected(achievement.clientKey);
+								setSectionSelected("section-achievement"); // global : sa section
+							}}
+						>
+							<CardComponent
+								index={index}
+								item={achievement}
+								itemSelected={itemSelected} // local
+								setItemSelected={setItemSelected} // local
+								itemsMenu={itemsMenu}
+							/>
+						</div>
+					) : null,
+				)}
+				{showAddAchievement && sectionPart.isLast && (
 					<Button
 						type="button"
 						outlined

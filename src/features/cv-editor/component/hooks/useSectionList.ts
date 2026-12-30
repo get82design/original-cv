@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useFormContext } from "react-hook-form";
 import { moduleField } from "@/features/cv-editor/utils/fields/moduleField";
 import type { ListItem } from "@utils/type";
@@ -15,9 +15,20 @@ export function useSectionList<TItem, TSettings>({
 	createInit,
 }: UseSectionListArgs<TItem, TSettings>) {
 	const { watch, setValue } = useFormContext();
-	const { sectionSelected } = useCreateCvContext();
+	const { sectionSelected, itemSelection, setItemSelection } = useCreateCvContext();
 	const hasSeededRef = useRef(false);
-	const [itemSelected, setItemSelected] = useState("");
+	const itemSelected = itemSelection.moduleType === moduleType ? itemSelection.key : "";
+	const setItemSelected = useCallback(
+		(key: string) =>
+			setItemSelection((prev) =>
+				// Vider ne concerne que sa propre section ; sans changement, pas de nouveau rendu
+				(key === "" && prev.moduleType !== moduleType) ||
+				(prev.moduleType === moduleType && prev.key === key)
+					? prev
+					: { moduleType, key },
+			),
+		[moduleType, setItemSelection],
+	);
 	const items: ListItem<TItem>[] = watch(contentField) || [];
 	const pathSettingsContent = moduleField(watch("modules"), moduleType, "settings", "content");
 
@@ -45,7 +56,7 @@ export function useSectionList<TItem, TSettings>({
 		if (sectionSelected !== `section-${moduleType}`) {
 			setItemSelected("");
 		}
-	}, [sectionSelected, moduleType]);
+	}, [sectionSelected, moduleType, setItemSelected]);
 
 	return {
 		items,

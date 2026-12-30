@@ -1,5 +1,6 @@
 import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherCacher";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useSectionPart } from "@/features/cv-editor/component/kit-dnd/shared/SectionPartContext";
 import { FieldNameCertification } from "@/features/cv-editor/utils/fields/fieldNameCertification";
 import { dataFieldContent } from "@/features/cv-editor/utils/fields/moduleField";
 import type { CertificationItemContentInput } from "@/services/schemas/cvSave.schema";
@@ -34,6 +35,7 @@ export const CertificationDnd = ({
 	colOfCertification,
 }: CertificationDndProps) => {
 	const { setSectionSelected, sectionSelected } = useCreateCvContext();
+	const sectionPart = useSectionPart();
 	const { setValue } = useFormContext();
 	const itemsMenu = (idx: number) => {
 		const pathContent = dataFieldContent("datas.certification.content", idx, "content.settings");
@@ -74,28 +76,31 @@ export const CertificationDnd = ({
 			<div
 				className={`certifications-grid grid ${COL_CLASS[colOfCertification as keyof typeof COL_CLASS] ?? "grid-cols-2"} ${colOfCertification === 1 ? "gap-1" : "gap-x-4 gap-y-1"}`}
 			>
-				{watchCertifications.map((certification, index) => (
-					// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
-					// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
-					<div
-						className="certification-card"
-						key={certification.clientKey}
-						onClick={(e) => {
-							e.stopPropagation();
-							setItemSelected(certification.clientKey);
-							setSectionSelected("section-certification"); // global : sa section
-						}}
-					>
-						<CardComponent
-							index={index}
-							item={certification}
-							itemSelected={itemSelected} // local
-							setItemSelected={setItemSelected} // local
-							itemsMenu={itemsMenu}
-						/>
-					</div>
-				))}
-				{showAddCertification && (
+				{watchCertifications.map((certification, index) =>
+					sectionPart.has(index) ? (
+						// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
+						// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
+						<div
+							data-cv-split-item
+							className="certification-card"
+							key={certification.clientKey}
+							onClick={(e) => {
+								e.stopPropagation();
+								setItemSelected(certification.clientKey);
+								setSectionSelected("section-certification"); // global : sa section
+							}}
+						>
+							<CardComponent
+								index={index}
+								item={certification}
+								itemSelected={itemSelected} // local
+								setItemSelected={setItemSelected} // local
+								itemsMenu={itemsMenu}
+							/>
+						</div>
+					) : null,
+				)}
+				{showAddCertification && sectionPart.isLast && (
 					<Button
 						type="button"
 						outlined

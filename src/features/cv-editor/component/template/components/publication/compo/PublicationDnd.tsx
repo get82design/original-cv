@@ -1,5 +1,6 @@
 import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherCacher";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useSectionPart } from "@/features/cv-editor/component/kit-dnd/shared/SectionPartContext";
 import { FieldNamePublication } from "@/features/cv-editor/utils/fields/fieldNamePublication";
 import { dataFieldContent } from "@/features/cv-editor/utils/fields/moduleField";
 import type { PublicationItemContentInput } from "@/services/schemas/cvSave.schema";
@@ -27,6 +28,7 @@ export const PublicationDnd = ({
 	CardComponent,
 }: PublicationDndProps) => {
 	const { setSectionSelected, sectionSelected } = useCreateCvContext();
+	const sectionPart = useSectionPart();
 	const { setValue } = useFormContext();
 	const itemsMenu = (idx: number) => {
 		const pathContent = dataFieldContent("datas.publication.content", idx, "content.settings");
@@ -87,28 +89,31 @@ export const PublicationDnd = ({
 			strategy={verticalListSortingStrategy}
 		>
 			<div className="publications-grid">
-				{watchPublications.map((publication, index) => (
-					// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
-					// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
-					<div
-						className="publication-card w-full"
-						key={publication.clientKey}
-						onClick={(e) => {
-							e.stopPropagation();
-							setItemSelected(publication.clientKey);
-							setSectionSelected("section-publication"); // global : sa section
-						}}
-					>
-						<CardComponent
-							index={index}
-							item={publication}
-							itemSelected={itemSelected} // local
-							setItemSelected={setItemSelected} // local
-							itemsMenu={itemsMenu}
-						/>
-					</div>
-				))}
-				{showAddPublication && (
+				{watchPublications.map((publication, index) =>
+					sectionPart.has(index) ? (
+						// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
+						// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
+						<div
+							data-cv-split-item
+							className="publication-card w-full"
+							key={publication.clientKey}
+							onClick={(e) => {
+								e.stopPropagation();
+								setItemSelected(publication.clientKey);
+								setSectionSelected("section-publication"); // global : sa section
+							}}
+						>
+							<CardComponent
+								index={index}
+								item={publication}
+								itemSelected={itemSelected} // local
+								setItemSelected={setItemSelected} // local
+								itemsMenu={itemsMenu}
+							/>
+						</div>
+					) : null,
+				)}
+				{showAddPublication && sectionPart.isLast && (
 					<Button
 						type="button"
 						outlined

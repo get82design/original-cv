@@ -1,9 +1,20 @@
-import { createContext, type PropsWithChildren, useContext, useState } from "react";
+import {
+	createContext,
+	type Dispatch,
+	type PropsWithChildren,
+	type SetStateAction,
+	useContext,
+	useState,
+} from "react";
 // import { useFormContext } from "react-hook-form"
 
 // interface ItemMemory {
 //   id: string
 // }
+
+type ItemSelection = { moduleType: string; key: string };
+
+const NO_ITEM: ItemSelection = { moduleType: "", key: "" };
 
 interface CreateCvContextProps {
 	selectModifInput: string;
@@ -12,6 +23,9 @@ interface CreateCvContextProps {
 	setSelectInputForm: (e: string) => void;
 	sectionSelected: string;
 	setSectionSelected: (e: string) => void;
+	/** Élément sélectionné : partagé, une section peut être affichée en morceaux sur plusieurs pages. */
+	itemSelection: ItemSelection;
+	setItemSelection: Dispatch<SetStateAction<ItemSelection>>;
 	/** Mobile : emplacements du panneau sous le CV où sont téléportées les barres d'outils. */
 	mobileSectionSlot: HTMLElement | null;
 	setMobileSectionSlot: (el: HTMLElement | null) => void;
@@ -30,6 +44,8 @@ const CreateCvContext = createContext<CreateCvContextProps>({
 	setSelectInputForm: (e: string) => e,
 	sectionSelected: "",
 	setSectionSelected: (e: string) => e,
+	itemSelection: NO_ITEM,
+	setItemSelection: () => undefined,
 	mobileSectionSlot: null,
 	setMobileSectionSlot: () => undefined,
 	mobileItemSlot: null,
@@ -75,6 +91,7 @@ export const useCreateCvContext = () => {
 export const CreateCvProvider = ({ children }: PropsWithChildren) => {
 	const [selectModifInput, setSelectModifInput] = useState("");
 	const [sectionSelected, setSectionSelected] = useState("");
+	const [itemSelection, setItemSelection] = useState(NO_ITEM);
 	const [selectInputForm, setSelectInputForm] = useState("");
 	const [mobileSectionSlot, setMobileSectionSlot] = useState<HTMLElement | null>(null);
 	const [mobileItemSlot, setMobileItemSlot] = useState<HTMLElement | null>(null);
@@ -115,6 +132,8 @@ export const CreateCvProvider = ({ children }: PropsWithChildren) => {
 		// setListItemsNoUse,
 		sectionSelected,
 		setSectionSelected,
+		itemSelection,
+		setItemSelection,
 		mobileSectionSlot,
 		setMobileSectionSlot,
 		mobileItemSlot,

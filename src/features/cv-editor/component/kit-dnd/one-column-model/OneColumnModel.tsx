@@ -1,14 +1,16 @@
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { ItemGeneralProps } from "@utils/type";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { useCvPrintChrome } from "@/features/cv-editor/print/CvPrintChromeContext";
 import {
 	CV_SIGNATURE_RESERVE_PX,
 	type CvMarge,
+	type SectionPart,
 	cvPageContentHeight,
 	packSectionsIntoPages,
+	sectionPartKey,
 } from "@/features/cv-editor/utils/cvPage";
 import { GetPrimaryColor } from "@/features/cv-editor/utils/utilsCv/color";
 import { ChangePaddingDocument } from "@/features/cv-editor/utils/utilsCv/marge";
@@ -16,7 +18,7 @@ import { useCreateCvContext } from "../../context/CreateCvContext";
 import { resolveMonoHeaderEntry } from "../../template/register/header/HeaderRegister";
 import { CvPageShell } from "../shared/CvPageShell";
 import type { SectionItem } from "../shared/SectionCatalog";
-import { SectionSortableContext } from "../shared/SectionSortableContext";
+import { CvPageLabel, SectionPartFrame } from "../shared/SectionPartFrame";
 import { useCvDecor } from "../shared/useCvDecor";
 import { useCvPageDnd } from "../shared/useCvPageDnd";
 import {
@@ -26,6 +28,7 @@ import {
 } from "../shared/useCvPageScrollLock";
 import { useCvSectionItems } from "../shared/useCvSectionItems";
 import { useElementHeights } from "../shared/useElementHeights";
+import { useSectionSplits } from "../shared/useSectionSplits";
 
 const HEADER_MEASURE_ID = "__cv_header__";
 
@@ -66,6 +69,8 @@ export const OneColumnModel = ({ deleteSection }: OneColumnModelProps) => {
 	const { heights, setMeasureRef } = useElementHeights(measureIds);
 	const stableHeights = useDebouncedHeights(heights);
 	const packingHeights = useFrozenPackingHeights(stableHeights, sectionSelected);
+	const pagesRef = useRef<HTMLDivElement>(null);
+	const splits = useFrozenPackingHeights(useSectionSplits(pagesRef), sectionSelected);
 
 	const printChrome = useCvPrintChrome();
 	const signatureReservePx =
@@ -78,10 +83,11 @@ export const OneColumnModel = ({ deleteSection }: OneColumnModelProps) => {
 			packSectionsIntoPages({
 				sectionIds,
 				heights: packingHeights,
+				splits,
 				headerHeight,
 				contentHeight,
 			}),
-		[sectionIds, packingHeights, headerHeight, contentHeight],
+		[sectionIds, packingHeights, splits, headerHeight, contentHeight],
 	);
 
 	const { lockScrollBeforeSelect } = useCvPageScrollLock();
@@ -105,22 +111,20 @@ export const OneColumnModel = ({ deleteSection }: OneColumnModelProps) => {
 		setSectionSelected(id);
 	};
 
-	const renderSection = (item: SectionItem) => (
-		// biome-ignore lint/a11y/noStaticElementInteractions: <wrapper de section : enfants déjà interactifs>
-		// biome-ignore lint/a11y/useKeyWithClickEvents: <sélection de section>
-		<div
-			key={item.id}
-			ref={setMeasureRef(item.id)}
-			className="sections-container w-full flow-root"
-			onClick={() => selectSection(item.id)}
-		>
-			<SectionSortableContext
+	const renderPart = (part: SectionPart) => {
+		const item = itemsById.get(part.id);
+		return item ? (
+			<SectionPartFrame
+				key={sectionPartKey(part)}
 				item={item}
+				part={part}
+				className="sections-container w-full"
+				measureRef={setMeasureRef(item.id)}
+				onSelect={() => selectSection(item.id)}
 				deleteSection={deleteSection}
-				sectionMenu={item.sectionMenu}
 			/>
-		</div>
-	);
+		) : null;
+	};
 
 	return (
 		<DndContext
@@ -131,15 +135,11 @@ export const OneColumnModel = ({ deleteSection }: OneColumnModelProps) => {
 			onDragOver={handleDragOver}
 		>
 			<SortableContext items={sectionIds} strategy={verticalListSortingStrategy}>
-				<div className="flex flex-col gap-6">
-					{pages.map((pageSectionIds, pageIndex) => (
+				<div ref={pagesRef} className="flex flex-col gap-6">
+					{pages.map((parts, pageIndex) => (
 						// biome-ignore lint/suspicious/noArrayIndexKey: <index de page A4 stable>
 						<div key={`cv-page-${pageIndex}`} className="flex flex-col gap-2">
-							{pages.length > 1 && (
-								<p data-cv-page-label className="text-xs text-muted-color m-0 px-1">
-									Page {pageIndex + 1} / {pages.length}
-								</p>
-							)}
+							<CvPageLabel pageIndex={pageIndex} pageCount={pages.length} parts={parts} />
 							<CvPageShell
 								pageIndex={pageIndex}
 								paddingClass={paddingDoc}
@@ -159,10 +159,7 @@ export const OneColumnModel = ({ deleteSection }: OneColumnModelProps) => {
 										{HeaderComponent && <HeaderComponent />}
 									</div>
 								)}
-								{pageSectionIds.map((id) => {
-									const item = itemsById.get(id);
-									return item ? renderSection(item) : null;
-								})}
+								{parts.map(renderPart)}
 							</CvPageShell>
 						</div>
 					))}

@@ -1,5 +1,6 @@
 import { ToggleAfficherCacher } from "@/components/input/toggle-button/AfficherCacher";
 import { useCreateCvContext } from "@/features/cv-editor/component/context/CreateCvContext";
+import { useSectionPart } from "@/features/cv-editor/component/kit-dnd/shared/SectionPartContext";
 import { FieldNameFormation } from "@/features/cv-editor/utils/fields/fieldNameFormation";
 import { dataFieldContent } from "@/features/cv-editor/utils/fields/moduleField";
 import type { FormationItemContentInput } from "@/services/schemas/cvSave.schema";
@@ -34,6 +35,7 @@ export const FormationDnd = ({
 	colOfFormation,
 }: FormationDndProps) => {
 	const { setSectionSelected, sectionSelected } = useCreateCvContext();
+	const sectionPart = useSectionPart();
 	const { setValue } = useFormContext();
 	const itemsMenu = (idx: number) => {
 		const pathContent = dataFieldContent("datas.formation.content", idx, "content.settings");
@@ -90,28 +92,31 @@ export const FormationDnd = ({
 			<div
 				className={`formations-grid grid ${COL_CLASS[colOfFormation as keyof typeof COL_CLASS] ?? "grid-cols-2"} ${colOfFormation === 1 ? "gap-1" : "gap-x-4 gap-y-1"}`}
 			>
-				{watchFormations.map((formation, index) => (
-					// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
-					// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
-					<div
-						className="formation-card"
-						key={formation.clientKey}
-						onClick={(e) => {
-							e.stopPropagation();
-							setItemSelected(formation.clientKey);
-							setSectionSelected("section-formation"); // global : sa section
-						}}
-					>
-						<CardComponent
-							index={index}
-							item={formation}
-							itemSelected={itemSelected} // local
-							setItemSelected={setItemSelected} // local
-							itemsMenu={itemsMenu}
-						/>
-					</div>
-				))}
-				{showAddFormation && (
+				{watchFormations.map((formation, index) =>
+					sectionPart.has(index) ? (
+						// biome-ignore lint/a11y/noStaticElementInteractions: carte : enfants déjà interactifs
+						// biome-ignore lint/a11y/useKeyWithClickEvents: sélection d'item
+						<div
+							data-cv-split-item
+							className="formation-card"
+							key={formation.clientKey}
+							onClick={(e) => {
+								e.stopPropagation();
+								setItemSelected(formation.clientKey);
+								setSectionSelected("section-formation"); // global : sa section
+							}}
+						>
+							<CardComponent
+								index={index}
+								item={formation}
+								itemSelected={itemSelected} // local
+								setItemSelected={setItemSelected} // local
+								itemsMenu={itemsMenu}
+							/>
+						</div>
+					) : null,
+				)}
+				{showAddFormation && sectionPart.isLast && (
 					<Button
 						type="button"
 						outlined
