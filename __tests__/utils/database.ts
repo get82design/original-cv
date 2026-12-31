@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { prismaTest } from "../../lib/prismaTest";
 
 /** Liste des tables publiques (hors migrations), mise en cache : le schéma ne change pas pendant un run. */
@@ -43,4 +44,19 @@ export async function resetTestDB() {
 
 export async function disconnectTestDB() {
 	await prismaTest.$disconnect();
+}
+
+const CATALOG_INDEXES =
+	"prisma/migrations/20261231100000_catalog_names_case_insensitive/migration.sql";
+
+/**
+ * Index uniques du catalogue sur lower(name), lus dans leur migration : absents de schema.prisma,
+ * ils ne sont pas créés par `db push`.
+ */
+export async function ensureCatalogIndexes() {
+	const statements =
+		readFileSync(CATALOG_INDEXES, "utf8").match(/^CREATE UNIQUE INDEX .*;/gm) ?? [];
+	for (const sql of statements) {
+		await prismaTest.$executeRawUnsafe(sql.replace("INDEX", "INDEX IF NOT EXISTS"));
+	}
 }

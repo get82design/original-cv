@@ -3,13 +3,8 @@ import { prisma } from "../../../lib/prisma";
 import { compactActiveOrders } from "../../utils/moduleOrder";
 import { RELEASE_ORDER, withUniqueOrder } from "../../utils/saveOrder";
 import { normalizeTimelineStatus, validateTimeline } from "../../utils/validateTimeline";
-import {
-	assertOwnedItems,
-	planCatalogLinks,
-	resolveCompetenceId,
-	resolveSkillId,
-	resolveTagId,
-} from "../commons/savedItems";
+import { resolveCompetenceId, resolveSkillId, resolveTagId } from "../commons/catalogEntry";
+import { assertOwnedItems, planCatalogLinks } from "../commons/savedItems";
 import { templateAccessService } from "../commons/templateAccessService";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import type { CvSaveInput } from "../schemas/cvSave.schema";

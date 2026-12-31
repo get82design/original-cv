@@ -1,24 +1,13 @@
 import { prisma } from "../../../lib/prisma";
 import { ConflictError, NotFoundError } from "../errors";
 import type { CreateSkillBaseInput, UpdateSkillBaseInput } from "../schemas/skillBase.schema";
+import { cleanCatalogName, findCatalogEntry, resolveSkillId } from "./catalogEntry";
 
 export class SkillService {
 	async create(data: CreateSkillBaseInput) {
-		const existingSkill = await prisma.skill.findFirst({
-			where: {
-				name: data.name.trim(),
-			},
-		});
+		const id = await resolveSkillId(prisma, { name: data.name, id: undefined });
 
-		if (existingSkill) {
-			return existingSkill;
-		}
-
-		return await prisma.skill.create({
-			data: {
-				name: data.name.trim(),
-			},
-		});
+		return await prisma.skill.findUniqueOrThrow({ where: { id } });
 	}
 
 	async findAll() {
@@ -40,13 +29,11 @@ export class SkillService {
 			throw new NotFoundError("Skill not found");
 		}
 
-		const existingSkill = await prisma.skill.findFirst({
-			where: {
-				name: data.name?.trim() ?? "",
-			},
-		});
+		const name = cleanCatalogName(data.name ?? "");
+		const existingSkill = await findCatalogEntry(prisma, "Skill", name);
 
-		if (existingSkill) {
+		// Corriger sa propre écriture (« exCEL » → « Excel ») n'est pas un conflit.
+		if (existingSkill && existingSkill.id !== id) {
 			throw new ConflictError("Skill already exists");
 		}
 
@@ -55,7 +42,7 @@ export class SkillService {
 				id,
 			},
 			data: {
-				name: data.name?.trim() ?? "",
+				name,
 			},
 		});
 	}

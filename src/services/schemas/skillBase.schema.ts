@@ -1,7 +1,7 @@
 import z from "zod";
 
 export const createSkillBaseSchema = z.object({
-	name: z.string().min(1),
+	name: z.string().trim().min(1),
 });
 
 export const updateSkillBaseSchema = createSkillBaseSchema.partial();

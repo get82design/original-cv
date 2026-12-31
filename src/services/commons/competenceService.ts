@@ -4,24 +4,13 @@ import type {
 	CreateCompetenceSourceInput,
 	UpdateCompetenceSourceInput,
 } from "../schemas/competenceSource.schema";
+import { cleanCatalogName, findCatalogEntry, resolveCompetenceId } from "./catalogEntry";
 
 export class CompetenceService {
 	async create(data: CreateCompetenceSourceInput) {
-		const existingCompetence = await prisma.competence.findFirst({
-			where: {
-				name: data.name.trim(),
-			},
-		});
+		const id = await resolveCompetenceId(prisma, { name: data.name, id: undefined });
 
-		if (existingCompetence) {
-			return existingCompetence;
-		}
-
-		return await prisma.competence.create({
-			data: {
-				name: data.name.trim(),
-			},
-		});
+		return await prisma.competence.findUniqueOrThrow({ where: { id } });
 	}
 
 	async findAll() {
@@ -43,13 +32,11 @@ export class CompetenceService {
 			throw new NotFoundError("Competence not found");
 		}
 
-		const existingCompetence = await prisma.competence.findFirst({
-			where: {
-				name: data.name?.trim() ?? "",
-			},
-		});
+		const name = cleanCatalogName(data.name ?? "");
+		const existingCompetence = await findCatalogEntry(prisma, "Competence", name);
 
-		if (existingCompetence) {
+		// Corriger sa propre écriture (« exCEL » → « Excel ») n'est pas un conflit.
+		if (existingCompetence && existingCompetence.id !== id) {
 			throw new ConflictError("Competence already exists");
 		}
 
@@ -58,7 +45,7 @@ export class CompetenceService {
 				id,
 			},
 			data: {
-				name: data.name?.trim() ?? "",
+				name,
 			},
 		});
 	}

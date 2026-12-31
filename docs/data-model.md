@@ -52,7 +52,7 @@ Modifier un `Cv*` ne doit pas écraser silencieusement le Profile (et inversemen
 
 ### Cas particuliers
 
-- **Catalogues partagés** : `Skill`, `Competence`, `Tag` — noms uniques globaux, liés aux deux côtés (Profile et CV). Entrée jamais renommée par un utilisateur : à l'enregistrement, le **nom saisi** décide (entrée existante réutilisée, sinon créée — `src/services/commons/savedItems.ts`).
+- **Catalogues partagés** : `Skill`, `Competence`, `Tag` — noms uniques globaux, liés aux deux côtés (Profile et CV). Entrée jamais renommée par un utilisateur : à l'enregistrement, le **nom saisi** décide (entrée existante réutilisée, sinon créée — `src/services/commons/catalogEntry.ts`). Majuscules et espaces en trop ignorés, première écriture gardée. Garanti par un index unique sur `lower(name)`, **absent de `schema.prisma`** (Prisma ne sait pas le décrire) : il vient de la migration, et de `ensureCatalogIndexes` en test.
 - **Groupes** : skills / compétences / tags passent par un niveau Groupe (`*Group`) + items ordonnés.
 - **Titres en double autorisés** : deux éléments d'une section peuvent porter le même titre, nom ou libellé (« Développeur » dans deux entreprises). Seul `order` est unique par CV ou par profil.
 - **Missions** : expériences, projets et bénévolats ont des sous-items `Mission*` / `CvMission*`.

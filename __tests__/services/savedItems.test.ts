@@ -143,10 +143,37 @@ describe.each(SIDES)("%s : catalogue commun", (_side, account, rowsOf) => {
 			expect([await count("Excel"), await count("Excel avancé")]).toEqual([1, 1]);
 		});
 
-		it("même nom depuis plusieurs comptes : une seule entrée", async () => {
+		it("même nom depuis plusieurs comptes en même temps : une seule entrée", async () => {
 			const accounts = [await account(), await account(), await account()];
-			await Promise.all(accounts.map((a) => a.save(section, [group([link(" Figma ", 1)])])));
-			expect(await count("Figma")).toBe(1);
+			const spellings = [" Figma ", "FIGMA", "figma"];
+			await Promise.all(
+				accounts.map((a, i) => a.save(section, [group([link(spellings[i] ?? "", 1)])])),
+			);
+			const entries = await (prismaTest[table] as typeof prismaTest.skill).findMany();
+			expect(entries.map((e) => e.name.toLowerCase())).toEqual(["figma"]);
+		});
+
+		it("majuscules et espaces ignorés : première écriture gardée", async () => {
+			const [first, me] = [await account(), await account()];
+			await first.save(section, [group([link("Écoute  active", 1)])]);
+
+			const [saved] = await me.save(section, [
+				group([link(" ÉCOUTE ACTIVE ", 1), link("écoute   active", 2)]),
+			]);
+
+			expect(namesOf(saved)).toEqual(["Écoute active"]);
+		});
+
+		it.each([
+			["Résumé", "Resume"],
+			["Node.js", "Nodejs"],
+			["C_", "C#"],
+			["100%", "1000"],
+		])("%s et %s restent deux entrées", async (a, b) => {
+			const me = await account();
+			await me.save(section, [group([link(b, 1)])]);
+			const [saved] = await me.save(section, [group([link(a, 1), link(b, 2)])]);
+			expect(namesOf(saved)).toEqual([a, b]);
 		});
 
 		it("noms échangés ou en double dans un groupe : enregistré sans erreur", async () => {

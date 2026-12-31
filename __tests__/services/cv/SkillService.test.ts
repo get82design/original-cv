@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { skillService } from "../../../src/services/commons/skillService";
-import { ConflictError, NotFoundError } from "../../../src/services/errors";
-import { cvService } from "../../../src/services/cv/cvService";
-import { createTestUser } from "../../utils/create-test-user";
-import { createTestTemplate } from "../../utils/create-test-template";
-import { cvSkillGroupService } from "../../../src/services/cv/cvSkillGroupService";
 import { Level } from "../../../generated/prisma/client";
+import { prismaTest } from "../../../lib/prismaTest";
+import { skillService } from "../../../src/services/commons/skillService";
+import { cvService } from "../../../src/services/cv/cvService";
+import { cvSkillGroupService } from "../../../src/services/cv/cvSkillGroupService";
 import { cvSkillService } from "../../../src/services/cv/cvSkillService";
+import { ConflictError, NotFoundError } from "../../../src/services/errors";
+import { createTestTemplate } from "../../utils/create-test-template";
+import { createTestUser } from "../../utils/create-test-user";
 
 describe("SkillService.create", () => {
 	it("creates a skill", async () => {
@@ -26,7 +27,7 @@ describe("SkillService.create", () => {
 		expect(existingSkill.id).toBe(skill.id);
 	});
 
-	it("trims and lowercases skill name", async () => {
+	it("trims skill name and keeps its spelling", async () => {
 		const skill = await skillService.create({
 			name: " React ",
 		});
@@ -77,6 +78,22 @@ describe("SkillService.update", () => {
 				name: "React",
 			}),
 		).rejects.toThrow(NotFoundError);
+	});
+
+	it("ignores case: same entry on create, conflict on update, own spelling can be fixed", async () => {
+		const entry = await skillService.create({ name: "exCEL" });
+		const other = await skillService.create({ name: "Word" });
+
+		expect((await skillService.create({ name: " Excel " })).id).toBe(entry.id);
+		await expect(skillService.update(other.id, { name: "EXCEL" })).rejects.toThrow(ConflictError);
+		expect((await skillService.update(entry.id, { name: "Excel" })).name).toBe("Excel");
+	});
+
+	it("database refuses two names that differ only by case", async () => {
+		await prismaTest.skill.create({ data: { name: "Excel" } });
+		await expect(prismaTest.skill.create({ data: { name: "EXCEL" } })).rejects.toThrow(
+			/Unique constraint failed/,
+		);
 	});
 
 	it("throws if new name already exists", async () => {

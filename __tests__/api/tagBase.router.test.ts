@@ -35,7 +35,7 @@ describe("tagBaseRouter", () => {
 			name: " React ",
 		});
 
-		expect(tag.name).toBe("react");
+		expect(tag.name).toBe("React");
 	});
 
 	it("create returns existing tag if name already exists", async () => {
@@ -65,7 +65,7 @@ describe("tagBaseRouter", () => {
 
 		const list = await caller.tagBase.findAll();
 
-		expect(list.map((c) => c.name)).toEqual(["angular", "nest", "zig"]);
+		expect(list.map((c) => c.name)).toEqual(["Angular", "Nest", "Zig"]);
 	});
 
 	it("findAll returns UNAUTHORIZED without session", async () => {
@@ -101,7 +101,7 @@ describe("tagBaseRouter", () => {
 		});
 
 		expect(updated.id).toBe(created.id);
-		expect(updated.name).toBe("vue 3");
+		expect(updated.name).toBe("Vue 3");
 	});
 
 	it("update returns NOT_FOUND for unknown id", async () => {

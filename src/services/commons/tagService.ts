@@ -1,24 +1,13 @@
 import { prisma } from "../../../lib/prisma";
 import { ConflictError, NotFoundError } from "../errors";
 import type { CreateTagSourceInput, UpdateTagSourceInput } from "../schemas/tagSource.schema";
+import { cleanCatalogName, findCatalogEntry, resolveTagId } from "./catalogEntry";
 
 export class TagService {
 	async create(data: CreateTagSourceInput) {
-		const existingTag = await prisma.tag.findFirst({
-			where: {
-				name: data.name.trim().toLowerCase(),
-			},
-		});
+		const id = await resolveTagId(prisma, { name: data.name, id: undefined });
 
-		if (existingTag) {
-			return existingTag;
-		}
-
-		return await prisma.tag.create({
-			data: {
-				name: data.name.trim().toLowerCase(),
-			},
-		});
+		return await prisma.tag.findUniqueOrThrow({ where: { id } });
 	}
 
 	async findAll() {
@@ -40,13 +29,11 @@ export class TagService {
 			throw new NotFoundError("Tag not found");
 		}
 
-		const existingTag = await prisma.tag.findFirst({
-			where: {
-				name: data.name?.trim().toLowerCase() ?? "",
-			},
-		});
+		const name = cleanCatalogName(data.name ?? "");
+		const existingTag = await findCatalogEntry(prisma, "Tag", name);
 
-		if (existingTag) {
+		// Corriger sa propre écriture (« exCEL » → « Excel ») n'est pas un conflit.
+		if (existingTag && existingTag.id !== id) {
 			throw new ConflictError("Tag already exists");
 		}
 
@@ -55,7 +42,7 @@ export class TagService {
 				id,
 			},
 			data: {
-				name: data.name?.trim().toLowerCase() ?? "",
+				name,
 			},
 		});
 	}
