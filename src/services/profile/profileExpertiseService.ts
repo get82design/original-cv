@@ -1,7 +1,7 @@
 import { prisma } from "../../../lib/prisma";
+import { compactOrder } from "../../utils/compactOrder";
 import { reorderItems } from "../../utils/reorderCvItems";
 import { ConflictError, NotFoundError } from "../errors";
-import { compactOrder } from "../../utils/compactOrder";
 import type { CreateExpertiseInput, UpdateExpertiseInput } from "../schemas/expertise.schema";
 
 export class ProfileExpertiseService {
@@ -17,22 +17,6 @@ export class ProfileExpertiseService {
 
 		if (!profile) {
 			throw new NotFoundError("Profile", profileId);
-		}
-
-		const existing = await prisma.expertise.findUnique({
-			where: {
-				profileId_title: {
-					profileId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existing) {
-			throw new ConflictError(
-				"PROFILE_EXPERTISE_ALREADY_EXISTS",
-				"This Expertise already exists for this Profile.",
-			);
 		}
 
 		const existingOrder = await prisma.expertise.findUnique({
@@ -81,25 +65,6 @@ export class ProfileExpertiseService {
 
 		if (!existing) {
 			throw new NotFoundError("Profile Expertise", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.expertise.findFirst({
-				where: {
-					profileId: existing.profileId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"PROFILE_EXPERTISE_ALREADY_EXISTS",
-					"This expertise already exists for this Profile.",
-				);
-			}
 		}
 
 		return prisma.expertise.update({

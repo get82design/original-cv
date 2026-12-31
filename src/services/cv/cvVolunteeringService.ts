@@ -23,22 +23,6 @@ export class CvVolunteeringService {
 			throw new NotFoundError("CV", cvId);
 		}
 
-		const existingVolunteering = await prisma.cvVolunteering.findUnique({
-			where: {
-				cvId_title: {
-					cvId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingVolunteering) {
-			throw new ConflictError(
-				"CV_VOLUNTEERING_ALREADY_EXISTS",
-				"This volunteering already exists for this CV.",
-			);
-		}
-
 		const existingOrder = await prisma.cvVolunteering.findUnique({
 			where: {
 				cvId_order: {
@@ -92,25 +76,6 @@ export class CvVolunteeringService {
 
 		if (!existing) {
 			throw new NotFoundError("CV Volunteering", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.cvVolunteering.findFirst({
-				where: {
-					cvId: existing.cvId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"CV_VOLUNTEERING_ALREADY_EXISTS",
-					"This volunteering already exists for this CV.",
-				);
-			}
 		}
 
 		validateTimeline(

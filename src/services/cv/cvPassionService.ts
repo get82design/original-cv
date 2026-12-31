@@ -1,7 +1,7 @@
 import { prisma } from "../../../lib/prisma";
+import { compactOrder } from "../../utils/compactOrder";
 import { reorderItems } from "../../utils/reorderCvItems";
 import { ConflictError, NotFoundError } from "../errors";
-import { compactOrder } from "../../utils/compactOrder";
 import type { CreatePassionInput, UpdatePassionInput } from "../schemas/passion.schema";
 
 export class CvPassionService {
@@ -17,22 +17,6 @@ export class CvPassionService {
 
 		if (!cv) {
 			throw new NotFoundError("CV", cvId);
-		}
-
-		const existing = await prisma.cvPassion.findUnique({
-			where: {
-				cvId_title: {
-					cvId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existing) {
-			throw new ConflictError(
-				"CV_PASSION_ALREADY_EXISTS",
-				"This Passion already exists for this CV.",
-			);
 		}
 
 		const existingOrder = await prisma.cvPassion.findUnique({
@@ -82,25 +66,6 @@ export class CvPassionService {
 
 		if (!passion) {
 			throw new NotFoundError("CV Passion", id);
-		}
-
-		if (data.title) {
-			const existing = await prisma.cvPassion.findFirst({
-				where: {
-					cvId: passion.cvId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (existing) {
-				throw new ConflictError(
-					"CV_PASSION_ALREADY_EXISTS",
-					"This passion already exists for this CV.",
-				);
-			}
 		}
 
 		return prisma.cvPassion.update({

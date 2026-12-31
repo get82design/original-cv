@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 import { prismaTest } from "../../lib/prismaTest";
+import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 
 describe("Language model", () => {
 	//? 18 tests pour le model Language => 18 tests ok
@@ -13,7 +13,6 @@ describe("Language model", () => {
 	//   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 	//   profileId   String
 
-	//   @@unique([profileId, name])
 	//   @@unique([profileId, order]) // pas de doublon dans un profile
 	//   @@index([profileId])
 	// }
@@ -108,8 +107,8 @@ describe("Language model", () => {
 			).rejects.toThrow();
 		});
 
-		// 2-5: ne peut pas créer 2 langues avec le même nom dans un profile
-		it("should not allow duplicate language title for the same profile", async () => {
+		// 2-5: peut créer 2 langues avec le même nom dans un profile
+		it("should allow duplicate name for same profile", async () => {
 			const user = await createTestUserWithProfile({
 				languages: [
 					{
@@ -129,7 +128,7 @@ describe("Language model", () => {
 						profile: { connect: { id: user.profile.id } },
 					},
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ name: "Anglais" });
 		});
 
 		// 2-6: ne peut pas mettre une valeur invalide dans level
@@ -198,8 +197,8 @@ describe("Language model", () => {
 
 	//! 4- UPDATE ERROR TESTS
 	describe("UPDATE ERRORS", () => {
-		// 4-1: ne peut pas duplicate le name lors d'un update
-		it("should not allow updating to duplicate name in same profile", async () => {
+		// 4-1: peut réutiliser un name lors d'un update
+		it("should allow duplicate name on update", async () => {
 			const user = await createTestUserWithProfile({
 				languages: [
 					{
@@ -220,7 +219,7 @@ describe("Language model", () => {
 					where: { id: user.profile.languages![1]!.id },
 					data: { name: "Anglais" },
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ name: "Anglais" });
 		});
 
 		// 4-2: ne peut pas avoir de duplicate order au update

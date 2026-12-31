@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
-import { createTestTemplate } from "../../utils/create-test-template";
-import { createCV } from "../../utils/create-test-cv-full-flow";
-import { ConflictError, NotFoundError } from "../../../src/services/errors";
 import { cvCertificationService } from "../../../src/services/cv/cvCertificationService";
+import { ConflictError, NotFoundError } from "../../../src/services/errors";
+import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestTemplate } from "../../utils/create-test-template";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("CvCertificationService.create", () => {
@@ -34,21 +34,22 @@ describe("CvCertificationService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : certification déjà existante
-	it("throws if certification already exists for CV", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
 		await cvCertificationService.create(cv.id, {
+			order: 1,
 			title: "Certification 1",
 			organismeCertification: "Organisme 1",
 		});
 		await expect(
 			cvCertificationService.create(cv.id, {
+				order: 2,
 				title: "Certification 1",
 				organismeCertification: "Organisme 2",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Certification 1" });
 	});
 
 	// TEST 4 : order déjà existante
@@ -156,8 +157,7 @@ describe("CvCertificationService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : certification déjà existante
-	it("throws if new certification already exists", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -175,7 +175,7 @@ describe("CvCertificationService.update", () => {
 			cvCertificationService.update(certification2.id, {
 				title: "Certification 1",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Certification 1" });
 	});
 
 	// TEST 4 : mise à jour du titre

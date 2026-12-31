@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
-import { createTestTemplate } from "../../utils/create-test-template";
-import { createCV } from "../../utils/create-test-cv-full-flow";
-import { ConflictError, NotFoundError } from "../../../src/services/errors";
 import { cvPrizeService } from "../../../src/services/cv/cvPrizeService";
+import { ConflictError, NotFoundError } from "../../../src/services/errors";
+import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestTemplate } from "../../utils/create-test-template";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("CvPrizeService.create", () => {
@@ -34,21 +34,22 @@ describe("CvPrizeService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : prize déjà existante
-	it("throws if prize already exists for CV", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
 		await cvPrizeService.create(cv.id, {
+			order: 1,
 			title: "Prize 1",
 			domaine: "Domain 1",
 		});
 		await expect(
 			cvPrizeService.create(cv.id, {
+				order: 2,
 				title: "Prize 1",
 				domaine: "Domain 2",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Prize 1" });
 	});
 
 	// TEST 4 : order déjà existante
@@ -156,8 +157,7 @@ describe("CvPrizeService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : prize déjà existante
-	it("throws if new prize already exists", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -175,7 +175,7 @@ describe("CvPrizeService.update", () => {
 			cvPrizeService.update(prize2.id, {
 				title: "Prize 1",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Prize 1" });
 	});
 
 	// TEST 4 : mise à jour du titre

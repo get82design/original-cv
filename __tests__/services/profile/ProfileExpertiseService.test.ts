@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { Level } from "../../../generated/prisma/enums";
-import { createTestUser } from "../../utils/create-test-user";
 import { ConflictError, NotFoundError } from "../../../src/services/errors";
-import { createTestProfile } from "../../utils/create-test-profile";
 import { profileExpertiseService } from "../../../src/services/profile/profileExpertiseService";
+import { createTestProfile } from "../../utils/create-test-profile";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("ProfileExpertiseService.create", () => {
@@ -33,8 +33,7 @@ describe("ProfileExpertiseService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : title déjà existant pour le Profile
-	it("throws if title already exists for Profile", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileExpertiseService.create(profile.id, {
@@ -48,7 +47,7 @@ describe("ProfileExpertiseService.create", () => {
 				level: Level.Senior,
 				order: 2,
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Développement web" });
 	});
 
 	// TEST 4 : order déjà existante pour le Profile
@@ -137,8 +136,7 @@ describe("ProfileExpertiseService.update", () => {
 		expect(updated.title).toBe("SEO");
 	});
 
-	// TEST 3 : mise à jour du nom du expertise déjà existant
-	it("throws if expertise title already exists", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileExpertiseService.create(profile.id, {
@@ -155,7 +153,7 @@ describe("ProfileExpertiseService.update", () => {
 			profileExpertiseService.update(expertise.id, {
 				title: "Testeur",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Testeur" });
 	});
 
 	// TEST 4 : mise à jour du expertise inexistant

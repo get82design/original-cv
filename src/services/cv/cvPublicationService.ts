@@ -20,22 +20,6 @@ export class CvPublicationService {
 			throw new NotFoundError("CV", cvId);
 		}
 
-		const existingPublication = await prisma.cvPublication.findUnique({
-			where: {
-				cvId_title: {
-					cvId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingPublication) {
-			throw new ConflictError(
-				"CV_PUBLICATION_ALREADY_EXISTS",
-				"This publication already exists for this CV.",
-			);
-		}
-
 		const existingOrder = await prisma.cvPublication.findUnique({
 			where: {
 				cvId_order: {
@@ -89,25 +73,6 @@ export class CvPublicationService {
 
 		if (!existing) {
 			throw new NotFoundError("CV Publication", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.cvPublication.findFirst({
-				where: {
-					cvId: existing.cvId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"CV_PUBLICATION_ALREADY_EXISTS",
-					"This publication already exists for this CV.",
-				);
-			}
 		}
 
 		validateTimeline(

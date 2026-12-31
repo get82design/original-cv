@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
-import { createTestTemplate } from "../../utils/create-test-template";
-import { createCV } from "../../utils/create-test-cv-full-flow";
-import { ConflictError, NotFoundError } from "../../../src/services/errors";
 import { cvStrengthService } from "../../../src/services/cv/cvStrengthService";
+import { ConflictError, NotFoundError } from "../../../src/services/errors";
+import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestTemplate } from "../../utils/create-test-template";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("CvStrengthService.create", () => {
@@ -34,8 +34,7 @@ describe("CvStrengthService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : titre déjà existant
-	it("throws if title already exists for CV", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -48,7 +47,7 @@ describe("CvStrengthService.create", () => {
 				title: "Autonomie",
 				order: 2,
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Autonomie" });
 	});
 
 	// TEST 4 : ordre déjà existant
@@ -151,8 +150,7 @@ describe("CvStrengthService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : titre déjà existant
-	it("throws if title already exists for CV", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -168,7 +166,7 @@ describe("CvStrengthService.update", () => {
 			cvStrengthService.update(strength.id, {
 				title: "Autonomie",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Autonomie" });
 	});
 
 	// TEST 4 : mise à jour de l'icône uniquement

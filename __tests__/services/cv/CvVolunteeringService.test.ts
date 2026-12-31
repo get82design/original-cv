@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { cvVolunteeringService } from "../../../src/services/cv/cvVolunteeringService";
-import { createTestUser } from "../../utils/create-test-user";
-import { createTestTemplate } from "../../utils/create-test-template";
-import { createCV } from "../../utils/create-test-cv-full-flow";
 import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
+import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestTemplate } from "../../utils/create-test-template";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("CvVolunteeringService.create", () => {
@@ -41,8 +41,7 @@ describe("CvVolunteeringService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : volunteering déjà existante
-	it("throws if volunteering already exists for CV", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -63,7 +62,7 @@ describe("CvVolunteeringService.create", () => {
 				start: new Date("2020-01-01"),
 				order: 2,
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Volunteering 1" });
 	});
 
 	// TEST 4 : order déjà existante
@@ -250,8 +249,7 @@ describe("CvVolunteeringService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : volunteering déjà existante
-	it("throws if new volunteering already exists", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -273,7 +271,7 @@ describe("CvVolunteeringService.update", () => {
 			cvVolunteeringService.update(volunteering2.id, {
 				title: "Volunteering 1",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Volunteering 1" });
 	});
 
 	// TEST 4 : mise à jour du titre

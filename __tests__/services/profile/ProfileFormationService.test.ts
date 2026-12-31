@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
-import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
 import { CvTimelineStatus } from "../../../generated/prisma/enums";
-import { createTestProfile } from "../../utils/create-test-profile";
+import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
 import { profileFormationService } from "../../../src/services/profile/profileFormationService";
+import { createTestProfile } from "../../utils/create-test-profile";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("ProfileFormationService.create", () => {
@@ -39,8 +39,7 @@ describe("ProfileFormationService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : formation déjà existante
-	it("throws if formation already exists for Profile", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileFormationService.create(profile.id, {
@@ -56,7 +55,7 @@ describe("ProfileFormationService.create", () => {
 				start: new Date("2020-01-01"),
 				order: 2,
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Formation 1" });
 	});
 
 	// TEST 4 : order déjà existante
@@ -264,8 +263,7 @@ describe("ProfileFormationService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : formation déjà existante
-	it("throws if new formation already exists", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileFormationService.create(profile.id, {
@@ -284,7 +282,7 @@ describe("ProfileFormationService.update", () => {
 			profileFormationService.update(formation2.id, {
 				title: "Formation 1",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Formation 1" });
 	});
 
 	// TEST 4 : mise à jour du titre

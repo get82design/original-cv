@@ -1,11 +1,10 @@
-import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
-
+import { describe, expect, it } from "vitest";
+import { Level } from "../../generated/prisma/enums";
 import { createCV } from "../utils/create-test-cv-full-flow";
 import { createTestTemplate } from "../utils/create-test-template";
 import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
-import { Level } from "../../generated/prisma/enums";
 
 describe("cvLanguageRouter", () => {
 	async function setup() {
@@ -83,7 +82,7 @@ describe("cvLanguageRouter", () => {
 		).rejects.toMatchObject({ code: "FORBIDDEN" });
 	});
 
-	it("create returns CONFLICT when name already exists", async () => {
+	it("create allows a name already used", async () => {
 		const { caller, cv } = await setup();
 
 		await caller.cvLanguage.create({
@@ -104,7 +103,7 @@ describe("cvLanguageRouter", () => {
 					order: 2,
 				},
 			}),
-		).rejects.toMatchObject({ code: "CONFLICT" });
+		).resolves.toMatchObject({ name: "Same name" });
 	});
 
 	it("findAllByCvId returns languages ordered", async () => {

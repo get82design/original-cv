@@ -1,9 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { Level } from "../../../generated/prisma/enums";
-import { createTestUser } from "../../utils/create-test-user";
 import { ConflictError, NotFoundError } from "../../../src/services/errors";
-import { createTestProfile } from "../../utils/create-test-profile";
 import { profileLanguageService } from "../../../src/services/profile/profileLanguageService";
+import { createTestProfile } from "../../utils/create-test-profile";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("ProfileLanguageService.create", () => {
@@ -33,8 +33,7 @@ describe("ProfileLanguageService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : language déjà existante pour le Profile
-	it("throws if language already exists for Profile", async () => {
+	it("create allows a name already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileLanguageService.create(profile.id, {
@@ -48,7 +47,7 @@ describe("ProfileLanguageService.create", () => {
 				level: Level.Senior,
 				order: 2,
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ name: "Anglais" });
 	});
 
 	// TEST 4 : order déjà existante pour le Profile
@@ -159,8 +158,7 @@ describe("ProfileLanguageService.update", () => {
 		expect(updated.name).toBe("English");
 	});
 
-	// TEST 3 : mise à jour du nom du language déjà existant
-	it("throws if language name already exists", async () => {
+	it("update allows a name already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileLanguageService.create(profile.id, {
@@ -177,7 +175,7 @@ describe("ProfileLanguageService.update", () => {
 			profileLanguageService.update(language.id, {
 				name: "Français",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ name: "Français" });
 	});
 
 	// TEST 4 : mise à jour du language inexistant

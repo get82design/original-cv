@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
 import { ConflictError, NotFoundError } from "../../../src/services/errors";
-import { createTestProfile } from "../../utils/create-test-profile";
 import { profileStatService } from "../../../src/services/profile/profileStatService";
+import { createTestProfile } from "../../utils/create-test-profile";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("ProfileStatService.create", () => {
@@ -31,7 +31,7 @@ describe("ProfileStatService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	it("throws if label already exists for Profile", async () => {
+	it("create allows a label already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileStatService.create(profile.id, {
@@ -45,7 +45,7 @@ describe("ProfileStatService.create", () => {
 				value: "10",
 				order: 2,
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ label: "projets" });
 	});
 
 	it("throws if order already exists for Profile", async () => {

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
+import { describe, expect, it } from "vitest";
 
 import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
@@ -70,7 +70,7 @@ describe("profileSocialMediaRouter", () => {
 		).rejects.toBeInstanceOf(TRPCError);
 	});
 
-	it("create returns CONFLICT when social network already exists", async () => {
+	it("create allows a social network already used", async () => {
 		const { caller } = await createUserWithProfile();
 
 		await caller.profileSocialMedia.create({
@@ -87,7 +87,7 @@ describe("profileSocialMediaRouter", () => {
 				icon: "faGlobe",
 				order: 2,
 			}),
-		).rejects.toMatchObject({ code: "CONFLICT" });
+		).resolves.toMatchObject({ socialNetwork: "Same social network" });
 	});
 
 	it("findAll returns social media ordered", async () => {

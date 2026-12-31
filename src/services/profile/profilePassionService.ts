@@ -1,7 +1,7 @@
 import { prisma } from "../../../lib/prisma";
+import { compactOrder } from "../../utils/compactOrder";
 import { reorderItems } from "../../utils/reorderCvItems";
 import { ConflictError, NotFoundError } from "../errors";
-import { compactOrder } from "../../utils/compactOrder";
 import type { CreatePassionInput, UpdatePassionInput } from "../schemas/passion.schema";
 
 export class ProfilePassionService {
@@ -17,22 +17,6 @@ export class ProfilePassionService {
 
 		if (!profile) {
 			throw new NotFoundError("Profile", profileId);
-		}
-
-		const existing = await prisma.passion.findUnique({
-			where: {
-				profileId_title: {
-					profileId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existing) {
-			throw new ConflictError(
-				"PROFILE_PASSION_ALREADY_EXISTS",
-				"This Passion already exists for this Profile.",
-			);
 		}
 
 		const existingOrder = await prisma.passion.findUnique({
@@ -81,25 +65,6 @@ export class ProfilePassionService {
 
 		if (!passion) {
 			throw new NotFoundError("Profile Passion", id);
-		}
-
-		if (data.title) {
-			const existing = await prisma.passion.findFirst({
-				where: {
-					profileId: passion.profileId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (existing) {
-				throw new ConflictError(
-					"PROFILE_PASSION_ALREADY_EXISTS",
-					"This passion already exists for this Profile.",
-				);
-			}
 		}
 
 		return prisma.passion.update({

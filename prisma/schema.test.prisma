@@ -871,7 +871,6 @@ model Experience {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId   String
 
-  @@unique([profileId, title]) // pas de doublon dans un profile
   @@unique([profileId, order]) // pas de doublon dans un profile
   @@index([profileId])
 }
@@ -903,7 +902,6 @@ model CvExperience {
   cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId        String
 
-  @@unique([cvId, title])
   @@unique([cvId, order])
   @@index([cvId])
 }
@@ -935,7 +933,6 @@ model Education {
   profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId String
 
-  @@unique([profileId, title])
   @@unique([profileId, order]) // pas de doublon dans un profile
   @@index([profileId])
 }
@@ -955,7 +952,6 @@ model CvEducation {
   cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId        String
 
-  @@unique([cvId, title])
   @@unique([cvId, order])
   @@index([cvId])
 }
@@ -972,7 +968,6 @@ model Achievement {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId   String
 
-  @@unique([profileId, title])
   @@unique([profileId, order]) // pas de doublon dans un profile
   @@index([profileId])
 }
@@ -990,7 +985,6 @@ model CvAchievement {
   cvId          String
   
   @@unique([cvId, order])
-  @@unique([cvId, title])
   @@index([cvId])
 }
 
@@ -1005,7 +999,6 @@ model Strength {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId   String
 
-  @@unique([profileId, title])
   @@unique([profileId, order]) // pas de doublon dans un profile
   @@index([profileId])
 }
@@ -1021,7 +1014,6 @@ model CvStrength {
   cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId        String
 
-  @@unique([cvId, title])
   @@unique([cvId, order])
   @@index([cvId])
 }
@@ -1036,7 +1028,6 @@ model Stat {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId   String
 
-  @@unique([profileId, label])
   @@unique([profileId, order])
   @@index([profileId])
 }
@@ -1051,7 +1042,6 @@ model CvStat {
   cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId        String
 
-  @@unique([cvId, label])
   @@unique([cvId, order])
   @@index([cvId])
 }
@@ -1071,7 +1061,6 @@ model Volunteering {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId   String
 
-  @@unique([profileId, title])
   @@unique([profileId, order]) // pas de doublon dans un profile
   @@index([profileId])
 }
@@ -1103,7 +1092,6 @@ model CvVolunteering {
   cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId        String
 
-  @@unique([cvId, title])
   @@unique([cvId, order])
   @@index([cvId])
 }
@@ -1137,7 +1125,6 @@ model Project {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId   String
 
-  @@unique([profileId, title])
   @@unique([profileId, order]) // pas de doublon dans un profile
   @@index([profileId])
 }
@@ -1171,7 +1158,6 @@ model CvProject {
   cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId        String
 
-  @@unique([cvId, title])
   @@unique([cvId, order])
   @@index([cvId])
 }
@@ -1202,7 +1188,6 @@ model Publication {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId   String
 
-  @@unique([profileId, title])
   @@unique([profileId, order]) // pas de doublon dans un profile
   @@index([profileId])
 }
@@ -1221,7 +1206,6 @@ model CvPublication {
   cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId        String
 
-  @@unique([cvId, title])
   @@unique([cvId, order])
   @@index([cvId])
 }
@@ -1236,7 +1220,6 @@ model Language {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId   String
 
-  @@unique([profileId, name])
   @@unique([profileId, order]) // pas de doublon dans un profile
   @@index([profileId])
 }
@@ -1251,7 +1234,6 @@ model CvLanguage {
   cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId        String
 
-  @@unique([cvId, name])
   @@unique([cvId, order])
   @@index([cvId])
 }
@@ -1266,7 +1248,6 @@ model Passion {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId   String
 
-  @@unique([profileId, title])
   @@unique([profileId, order]) // pas de doublon dans un profile
   @@index([profileId])
 }
@@ -1281,7 +1262,6 @@ model CvPassion {
   cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId        String
 
-  @@unique([cvId, title])
   @@unique([cvId, order])
   @@index([cvId])
 }
@@ -1297,7 +1277,6 @@ model SocialMedia {
   profile       Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId     String
 
-  @@unique([profileId, socialNetwork])
   @@unique([profileId, order]) // pas de doublon dans un profile
   @@index([profileId])
 }
@@ -1313,7 +1292,6 @@ model CvSocialMedia {
   cv            CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId          String
 
-  @@unique([cvId, socialNetwork])
   @@unique([cvId, order])
   @@index([cvId])
 }
@@ -1348,7 +1326,6 @@ model Expertise {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId   String
 
-  @@unique([profileId, title])
   @@unique([profileId, order]) // pas de doublon dans un profile
   @@index([profileId])
 }
@@ -1363,7 +1340,6 @@ model CvExpertise {
   cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId        String
 
-  @@unique([cvId, title])
   @@unique([cvId, order])
   @@index([cvId])
 }
@@ -1379,7 +1355,6 @@ model Prize {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId   String
 
-  @@unique([profileId, title])
   @@unique([profileId, order])        
   @@index([profileId])
 }
@@ -1395,7 +1370,6 @@ model CvPrize {
   cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId        String
 
-  @@unique([cvId, title])
   @@unique([cvId, order])
   @@index([cvId])
 }
@@ -1410,7 +1384,6 @@ model Certification {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId   String
 
-  @@unique([profileId, title])
   @@unique([profileId, order])        
   @@index([profileId])
 }
@@ -1425,7 +1398,6 @@ model CvCertification {
   cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId        String
 
-  @@unique([cvId, title])
   @@unique([cvId, order])
   @@index([cvId])
 }
@@ -1443,7 +1415,6 @@ model Formation {
   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   profileId   String
 
-  @@unique([profileId, title])
   @@unique([profileId, order]) // pas de doublon dans un profile
   @@index([profileId])
 }
@@ -1461,7 +1432,6 @@ model CvFormation {
   cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
   cvId        String
 
-  @@unique([cvId, title])
   @@unique([cvId, order])
   @@index([cvId])
 }

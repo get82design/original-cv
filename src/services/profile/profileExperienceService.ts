@@ -20,22 +20,6 @@ export class ProfileExperienceService {
 			throw new NotFoundError("Profile", profileId);
 		}
 
-		const existingExperience = await prisma.experience.findUnique({
-			where: {
-				profileId_title: {
-					profileId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingExperience) {
-			throw new ConflictError(
-				"PROFILE_EXPERIENCE_ALREADY_EXISTS",
-				"This experience already exists for this profile.",
-			);
-		}
-
 		const existingOrder = await prisma.experience.findUnique({
 			where: {
 				profileId_order: {
@@ -88,25 +72,6 @@ export class ProfileExperienceService {
 
 		if (!existing) {
 			throw new NotFoundError("Profile Experience", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.experience.findFirst({
-				where: {
-					profileId: existing.profileId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"PROFILE_EXPERIENCE_ALREADY_EXISTS",
-					"This experience already exists for this profile.",
-				);
-			}
 		}
 
 		validateTimeline(

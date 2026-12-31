@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 import { prismaTest } from "../../lib/prismaTest";
+import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 
 describe("Certification model", () => {
 	//? 16 tests pour le model Certification => 16 tests ok
@@ -13,7 +13,6 @@ describe("Certification model", () => {
 	//   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 	//   profileId   String
 
-	//   @@unique([profileId, title])
 	//   @@unique([profileId, order])
 	//   @@index([profileId])
 	// }
@@ -108,8 +107,8 @@ describe("Certification model", () => {
 			).rejects.toThrow();
 		});
 
-		// 2-4: ne peut pas créer 2 certifications avec le même title dans un profile
-		it("should not allow duplicate certification title for the same profile", async () => {
+		// 2-4: peut créer 2 certifications avec le même title dans un profile
+		it("should allow duplicate title for same profile", async () => {
 			const user = await createTestUserWithProfile({
 				certifications: [
 					{
@@ -129,7 +128,7 @@ describe("Certification model", () => {
 						profile: { connect: { id: user.profile.id } },
 					},
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ title: "Certif 1" });
 		});
 	});
 
@@ -201,8 +200,8 @@ describe("Certification model", () => {
 
 	//! 4- UPDATE ERROR TESTS
 	describe("UPDATE ERRORS", () => {
-		// 4-1: ne peut pas duplicate le title lors d'un update
-		it("should not allow updating to duplicate title in same profile", async () => {
+		// 4-1: peut réutiliser un title lors d'un update
+		it("should allow duplicate title on update", async () => {
 			const user = await createTestUserWithProfile({
 				certifications: [
 					{
@@ -223,7 +222,7 @@ describe("Certification model", () => {
 					where: { id: user.profile.certifications![1]!.id },
 					data: { title: "Certif 1" },
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ title: "Certif 1" });
 		});
 
 		// 4-2: ne peut pas avoir de duplicate order au update

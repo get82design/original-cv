@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
+import { describe, expect, it } from "vitest";
 
 import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
@@ -82,7 +82,7 @@ describe("profileVolunteeringRouter", () => {
 		).rejects.toBeInstanceOf(TRPCError);
 	});
 
-	it("create returns CONICT when volunteering already exists", async () => {
+	it("create allows a title already used", async () => {
 		const { caller } = await createUserWithProfile();
 
 		await caller.profileVolunteering.create({
@@ -105,7 +105,7 @@ describe("profileVolunteeringRouter", () => {
 				missions: [],
 				order: 2,
 			}),
-		).rejects.toMatchObject({ code: "CONFLICT" });
+		).resolves.toMatchObject({ title: "Same volunteering" });
 	});
 
 	it("findAll returns volunteering ordered", async () => {

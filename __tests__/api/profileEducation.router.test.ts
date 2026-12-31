@@ -1,9 +1,8 @@
-import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
-
+import { describe, expect, it } from "vitest";
+import { CvTimelineStatus } from "../../generated/prisma/enums";
 import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
-import { CvTimelineStatus } from "../../generated/prisma/enums";
 
 describe("profileEducationRouter", () => {
 	async function createUserWithProfile() {
@@ -88,7 +87,7 @@ describe("profileEducationRouter", () => {
 		).rejects.toBeInstanceOf(TRPCError);
 	});
 
-	it("create returns CONFLICT when education already exists", async () => {
+	it("create allows a title already used", async () => {
 		const { caller } = await createUserWithProfile();
 
 		await caller.profileEducation.create({
@@ -113,7 +112,7 @@ describe("profileEducationRouter", () => {
 				obtained: CvTimelineStatus.COMPLETED,
 				order: 2,
 			}),
-		).rejects.toMatchObject({ code: "CONFLICT" });
+		).resolves.toMatchObject({ title: "Same education" });
 	});
 
 	it("findAll returns education ordered", async () => {

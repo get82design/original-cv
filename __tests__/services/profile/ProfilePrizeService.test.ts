@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
 import { ConflictError, NotFoundError } from "../../../src/services/errors";
-import { createTestProfile } from "../../utils/create-test-profile";
 import { profilePrizeService } from "../../../src/services/profile/profilePrizeService";
+import { createTestProfile } from "../../utils/create-test-profile";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("ProfilePrizeService.create", () => {
@@ -32,20 +32,21 @@ describe("ProfilePrizeService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : prize déjà existante
-	it("throws if prize already exists for Profile", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profilePrizeService.create(profile.id, {
+			order: 1,
 			title: "Prize 1",
 			domaine: "Domain 1",
 		});
 		await expect(
 			profilePrizeService.create(profile.id, {
+				order: 2,
 				title: "Prize 1",
 				domaine: "Domain 2",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Prize 1" });
 	});
 
 	// TEST 4 : order déjà existante
@@ -149,8 +150,7 @@ describe("ProfilePrizeService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : prize déjà existante
-	it("throws if new prize already exists", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profilePrizeService.create(profile.id, {
@@ -167,7 +167,7 @@ describe("ProfilePrizeService.update", () => {
 			profilePrizeService.update(prize2.id, {
 				title: "Prize 1",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Prize 1" });
 	});
 
 	// TEST 4 : mise à jour du titre

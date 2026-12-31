@@ -1,7 +1,7 @@
 import { prisma } from "../../../lib/prisma";
+import { compactOrder } from "../../utils/compactOrder";
 import { reorderItems } from "../../utils/reorderCvItems";
 import { ConflictError, NotFoundError } from "../errors";
-import { compactOrder } from "../../utils/compactOrder";
 import type { CreateLanguageInput, UpdateLanguageInput } from "../schemas/language.schema";
 
 export class ProfileLanguageService {
@@ -17,22 +17,6 @@ export class ProfileLanguageService {
 
 		if (!profile) {
 			throw new NotFoundError("Profile", profileId);
-		}
-
-		const existing = await prisma.language.findUnique({
-			where: {
-				profileId_name: {
-					profileId,
-					name: data.name,
-				},
-			},
-		});
-
-		if (existing) {
-			throw new ConflictError(
-				"PROFILE_LANGUAGE_ALREADY_EXISTS",
-				"This language already exists for this Profile.",
-			);
 		}
 
 		const existingOrder = await prisma.language.findUnique({
@@ -81,25 +65,6 @@ export class ProfileLanguageService {
 
 		if (!existing) {
 			throw new NotFoundError("Profile Language", id);
-		}
-
-		if (data.name) {
-			const duplicate = await prisma.language.findFirst({
-				where: {
-					profileId: existing.profileId,
-					name: data.name,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"PROFILE_LANGUAGE_ALREADY_EXISTS",
-					"This language already exists for this Profile.",
-				);
-			}
 		}
 
 		return prisma.language.update({

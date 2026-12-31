@@ -20,22 +20,6 @@ export class ProfileFormationService {
 			throw new NotFoundError("Profile", profileId);
 		}
 
-		const existingFormation = await prisma.formation.findUnique({
-			where: {
-				profileId_title: {
-					profileId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingFormation) {
-			throw new ConflictError(
-				"PROFILE_FORMATION_ALREADY_EXISTS",
-				"This formation already exists for this Profile.",
-			);
-		}
-
 		const existingOrder = await prisma.formation.findUnique({
 			where: {
 				profileId_order: {
@@ -87,25 +71,6 @@ export class ProfileFormationService {
 
 		if (!existing) {
 			throw new NotFoundError("Profile Formation", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.formation.findFirst({
-				where: {
-					profileId: existing.profileId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"PROFILE_FORMATION_ALREADY_EXISTS",
-					"This formation already exists for this Profile.",
-				);
-			}
 		}
 
 		validateTimeline(

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 import { prismaTest } from "../../lib/prismaTest";
+import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 
 describe("Experience model", () => {
 	//? 17 tests pour le model Experience => 17 tests ok
@@ -18,7 +18,6 @@ describe("Experience model", () => {
 	//   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 	//   profileId   String
 
-	//   @@unique([profileId, title]) // pas de doublon dans un profile
 	//   @@unique([profileId, order]) // pas de doublon dans un profile
 	//   @@index([profileId])
 	// }
@@ -151,8 +150,8 @@ describe("Experience model", () => {
 
 	//! 4- UPDATE ERROR TESTS
 	describe("UPDATE ERRORS", () => {
-		// 4-1: ne peut pas duplicate le title lors d'un update
-		it("should not allow duplicate title in same profile", async () => {
+		// 4-1: peut réutiliser un title lors d'un update
+		it("should allow duplicate title for same profile", async () => {
 			const user = await createTestUserWithProfile({
 				experiences: [
 					{
@@ -178,7 +177,7 @@ describe("Experience model", () => {
 						order: 2,
 					},
 				}),
-			).rejects.toThrow(/Unique constraint failed/);
+			).resolves.toMatchObject({ title: "Experience 1" });
 		});
 
 		// 4-2: ne peut pas duplicate le order lors d'un update
@@ -211,8 +210,8 @@ describe("Experience model", () => {
 			).rejects.toThrow(/Unique constraint failed/);
 		});
 
-		// 4-3: ne peut pas duplicate le title lors d'un update
-		it("should not allow duplicate title on update within same profile", async () => {
+		// 4-3: peut réutiliser un title lors d'un update
+		it("should allow duplicate title on update", async () => {
 			const user = await createTestUserWithProfile({
 				experiences: [
 					{
@@ -243,7 +242,7 @@ describe("Experience model", () => {
 					where: { id: user.profile.experiences![1]!.id },
 					data: { title: "Exp 1" }, // conflit avec Exp 1
 				}),
-			).rejects.toThrow(/Unique constraint failed/);
+			).resolves.toMatchObject({ title: "Exp 1" });
 		});
 
 		// 4-4: ne peut pas duplicate le order lors d'un update

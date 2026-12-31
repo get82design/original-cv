@@ -206,3 +206,30 @@ describe("planCatalogLinks", () => {
 		]);
 	});
 });
+
+/** Sections dont deux éléments peuvent porter le même titre, nom ou libellé. */
+const TITLED = sections.filter((s) => !CATALOGS.some(([group]) => group === s));
+
+describe.each(SIDES)("%s : même titre dans une section", (_side, account) => {
+	it.each(TITLED)("%s : enregistré, puis renommé sans refus", async (section) => {
+		const me = await account();
+		const [first, second] = buildItems(section);
+		if (!first || !second) throw new Error(section);
+		const twice = [first, { ...second, content: first.content }];
+
+		const rows = await me.save(section, twice);
+		expect(rows).toHaveLength(2);
+
+		// Deux éléments distincts prennent ensuite le même titre, puis échangent leurs contenus.
+		const other = await account();
+		const saved = await other.save(section, [first, second]);
+		const ids = [...saved].sort((a, b) => a.order - b.order).map((r) => r.id);
+		const same = twice.map((it, i) => ({ ...it, id: ids[i] }));
+		expect(await other.save(section, same as Item[])).toHaveLength(2);
+		const swapped = [
+			{ ...first, id: ids[0], content: second.content },
+			{ ...second, id: ids[1], content: first.content },
+		];
+		expect(await other.save(section, swapped as Item[])).toHaveLength(2);
+	});
+});

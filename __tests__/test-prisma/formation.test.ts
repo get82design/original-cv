@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 import { prismaTest } from "../../lib/prismaTest";
+import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 
 describe("Formation model", () => {
 	//? 20 tests pour le model Formation => 20 tests ok
@@ -15,7 +15,6 @@ describe("Formation model", () => {
 	//   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 	//   profileId   String
 
-	//   @@unique([profileId, title])
 	//   @@unique([profileId, order]) // pas de doublon dans un profile
 	//   @@index([profileId])
 	// }
@@ -176,8 +175,8 @@ describe("Formation model", () => {
 			).rejects.toThrow();
 		});
 
-		// 2-6: ne peut pas créer 2 formations avec le même title dans un profile
-		it("should not allow duplicate formation title for the same profile", async () => {
+		// 2-6: peut créer 2 formations avec le même title dans un profile
+		it("should allow duplicate title for same profile", async () => {
 			const user = await createTestUserWithProfile({
 				formations: [
 					{
@@ -201,7 +200,7 @@ describe("Formation model", () => {
 						profile: { connect: { id: user.profile.id } },
 					},
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ title: "Forma 1" });
 		});
 	});
 
@@ -286,8 +285,8 @@ describe("Formation model", () => {
 
 	//! 4- UPDATE ERROR TESTS => contraintes uniques
 	describe("UPDATE ERRORS", () => {
-		// 4-1: ne peut pas duplicate le title lors d'un update
-		it("should not allow updating to duplicate title in same profile", async () => {
+		// 4-1: peut réutiliser un title lors d'un update
+		it("should allow duplicate title on update", async () => {
 			const user = await createTestUserWithProfile({
 				formations: [
 					{
@@ -312,7 +311,7 @@ describe("Formation model", () => {
 					where: { id: user.profile.formations![1]!.id },
 					data: { title: "Forma 1" },
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ title: "Forma 1" });
 		});
 
 		// 4-2: ne peut pas avoir de duplicate order au update

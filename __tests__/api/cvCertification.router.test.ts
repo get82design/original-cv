@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
+import { describe, expect, it } from "vitest";
 
 import { createCV } from "../utils/create-test-cv-full-flow";
 import { createTestTemplate } from "../utils/create-test-template";
@@ -82,7 +82,7 @@ describe("cvCertificationRouter", () => {
 		).rejects.toMatchObject({ code: "FORBIDDEN" });
 	});
 
-	it("create returns CONFLICT when title already exists", async () => {
+	it("create allows a title already used", async () => {
 		const { caller, cv } = await setup();
 
 		await caller.cvCertification.create({
@@ -103,7 +103,7 @@ describe("cvCertificationRouter", () => {
 					order: 2,
 				},
 			}),
-		).rejects.toMatchObject({ code: "CONFLICT" });
+		).resolves.toMatchObject({ title: "Same title" });
 	});
 
 	it("findAllByCvId returns certifications ordered", async () => {

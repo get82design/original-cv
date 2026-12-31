@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
+import { describe, expect, it } from "vitest";
 
 import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
@@ -86,7 +86,7 @@ describe("profileExperienceRouter", () => {
 		).rejects.toBeInstanceOf(TRPCError);
 	});
 
-	it("create returns CONICT when experience already exists", async () => {
+	it("create allows a title already used", async () => {
 		const { caller } = await createUserWithProfile();
 
 		await caller.profileExperience.create({
@@ -111,7 +111,7 @@ describe("profileExperienceRouter", () => {
 				missions: [],
 				order: 2,
 			}),
-		).rejects.toMatchObject({ code: "CONFLICT" });
+		).resolves.toMatchObject({ title: "Same experience" });
 	});
 
 	it("findAll returns experience ordered", async () => {

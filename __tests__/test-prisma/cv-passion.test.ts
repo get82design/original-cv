@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { prismaTest } from "../../lib/prismaTest";
 import { createTestCV } from "../utils/create-test-cv";
 
@@ -13,7 +13,6 @@ describe("CvPassion model", () => {
 	//     cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
 	//     cvId        String
 
-	//     @@unique([cvId, title])
 	//     @@unique([cvId, order])
 	//     @@index([cvId])
 	//   }
@@ -40,7 +39,7 @@ describe("CvPassion model", () => {
 
 	//! 2️⃣ UNIQUE CONSTRAINTS
 	describe("UNIQUE CONSTRAINTS", () => {
-		it("should not allow duplicate title in same CV", async () => {
+		it("should allow duplicate title in same CV", async () => {
 			const { cv } = await createTestCV();
 
 			await prismaTest.cvPassion.create({
@@ -51,7 +50,7 @@ describe("CvPassion model", () => {
 				prismaTest.cvPassion.create({
 					data: { title: "Photography", icon: "photo", order: 2, cvId: cv.id },
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ title: "Photography" });
 		});
 
 		it("should not allow duplicate order in same CV", async () => {

@@ -1,9 +1,8 @@
-import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
-
+import { describe, expect, it } from "vitest";
+import { Level } from "../../generated/prisma/enums";
 import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
-import { Level } from "../../generated/prisma/enums";
 
 describe("profileLanguageRouter", () => {
 	async function createUserWithProfile() {
@@ -68,7 +67,7 @@ describe("profileLanguageRouter", () => {
 		).rejects.toBeInstanceOf(TRPCError);
 	});
 
-	it("create returns CONFLICT when name already exists", async () => {
+	it("create allows a name already used", async () => {
 		const { caller } = await createUserWithProfile();
 
 		await caller.profileLanguage.create({
@@ -83,7 +82,7 @@ describe("profileLanguageRouter", () => {
 				level: Level.Débutant,
 				order: 2,
 			}),
-		).rejects.toMatchObject({ code: "CONFLICT" });
+		).resolves.toMatchObject({ name: "Same name" });
 	});
 
 	it("findAll returns languages ordered", async () => {

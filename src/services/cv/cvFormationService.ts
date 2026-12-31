@@ -20,22 +20,6 @@ export class CvFormationService {
 			throw new NotFoundError("CV", cvId);
 		}
 
-		const existingFormation = await prisma.cvFormation.findUnique({
-			where: {
-				cvId_title: {
-					cvId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingFormation) {
-			throw new ConflictError(
-				"CV_FORMATION_ALREADY_EXISTS",
-				"This formation already exists for this CV.",
-			);
-		}
-
 		const existingOrder = await prisma.cvFormation.findUnique({
 			where: {
 				cvId_order: {
@@ -88,25 +72,6 @@ export class CvFormationService {
 
 		if (!existing) {
 			throw new NotFoundError("CV Formation", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.cvFormation.findFirst({
-				where: {
-					cvId: existing.cvId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"CV_FORMATION_ALREADY_EXISTS",
-					"This formation already exists for this CV.",
-				);
-			}
 		}
 
 		validateTimeline(

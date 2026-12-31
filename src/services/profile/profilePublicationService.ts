@@ -20,22 +20,6 @@ export class ProfilePublicationService {
 			throw new NotFoundError("Profile", profileId);
 		}
 
-		const existingPublication = await prisma.publication.findUnique({
-			where: {
-				profileId_title: {
-					profileId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingPublication) {
-			throw new ConflictError(
-				"PROFILE_PUBLICATION_ALREADY_EXISTS",
-				"This publication already exists for this Profile.",
-			);
-		}
-
 		const existingOrder = await prisma.publication.findUnique({
 			where: {
 				profileId_order: {
@@ -88,25 +72,6 @@ export class ProfilePublicationService {
 
 		if (!existing) {
 			throw new NotFoundError("Profile Publication", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.publication.findFirst({
-				where: {
-					profileId: existing.profileId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"PROFILE_PUBLICATION_ALREADY_EXISTS",
-					"This publication already exists for this Profile.",
-				);
-			}
 		}
 
 		validateTimeline(

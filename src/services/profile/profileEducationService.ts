@@ -20,22 +20,6 @@ export class ProfileEducationService {
 			throw new NotFoundError("Profile", profileId);
 		}
 
-		const existingEducation = await prisma.education.findUnique({
-			where: {
-				profileId_title: {
-					profileId,
-					title: data.title ?? "",
-				},
-			},
-		});
-
-		if (existingEducation) {
-			throw new ConflictError(
-				"PROFILE_EDUCATION_ALREADY_EXISTS",
-				"This education already exists for this profile.",
-			);
-		}
-
 		const existingOrder = await prisma.education.findUnique({
 			where: {
 				profileId_order: {
@@ -89,25 +73,6 @@ export class ProfileEducationService {
 
 		if (!existing) {
 			throw new NotFoundError("Profile Education", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.education.findFirst({
-				where: {
-					profileId: existing.profileId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"PROFILE_EDUCATION_ALREADY_EXISTS",
-					"This education already exists for this profile.",
-				);
-			}
 		}
 
 		validateTimeline(

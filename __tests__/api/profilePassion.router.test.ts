@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
+import { describe, expect, it } from "vitest";
 
 import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
@@ -67,7 +67,7 @@ describe("profilePassionRouter", () => {
 		).rejects.toBeInstanceOf(TRPCError);
 	});
 
-	it("create returns CONFLICT when title already exists", async () => {
+	it("create allows a title already used", async () => {
 		const { caller } = await createUserWithProfile();
 
 		await caller.profilePassion.create({
@@ -82,7 +82,7 @@ describe("profilePassionRouter", () => {
 				icon: "🎉",
 				order: 2,
 			}),
-		).rejects.toMatchObject({ code: "CONFLICT" });
+		).resolves.toMatchObject({ title: "Same title" });
 	});
 
 	it("findAll returns passions ordered", async () => {

@@ -1,7 +1,7 @@
 import { prisma } from "../../../lib/prisma";
+import { compactOrder } from "../../utils/compactOrder";
 import { reorderItems } from "../../utils/reorderCvItems";
 import { ConflictError, NotFoundError } from "../errors";
-import { compactOrder } from "../../utils/compactOrder";
 import type { CreateLanguageInput, UpdateLanguageInput } from "../schemas/language.schema";
 
 export class CvLanguageService {
@@ -17,22 +17,6 @@ export class CvLanguageService {
 
 		if (!cv) {
 			throw new NotFoundError("CV", cvId);
-		}
-
-		const existing = await prisma.cvLanguage.findUnique({
-			where: {
-				cvId_name: {
-					cvId,
-					name: data.name,
-				},
-			},
-		});
-
-		if (existing) {
-			throw new ConflictError(
-				"CV_LANGUAGE_ALREADY_EXISTS",
-				"This language already exists for this CV.",
-			);
 		}
 
 		const existingOrder = await prisma.cvLanguage.findUnique({
@@ -82,25 +66,6 @@ export class CvLanguageService {
 
 		if (!existing) {
 			throw new NotFoundError("CV Language", id);
-		}
-
-		if (data.name) {
-			const duplicate = await prisma.cvLanguage.findFirst({
-				where: {
-					cvId: existing.cvId,
-					name: data.name,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"CV_LANGUAGE_ALREADY_EXISTS",
-					"This language already exists for this CV.",
-				);
-			}
 		}
 
 		return prisma.cvLanguage.update({

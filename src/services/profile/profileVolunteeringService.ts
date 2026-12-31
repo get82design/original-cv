@@ -23,22 +23,6 @@ export class ProfileVolunteeringService {
 			throw new NotFoundError("Profile", profileId);
 		}
 
-		const existingVolunteering = await prisma.volunteering.findUnique({
-			where: {
-				profileId_title: {
-					profileId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingVolunteering) {
-			throw new ConflictError(
-				"PROFILE_VOLUNTEERING_ALREADY_EXISTS",
-				"This volunteering already exists for this Profile.",
-			);
-		}
-
 		const existingOrder = await prisma.volunteering.findUnique({
 			where: {
 				profileId_order: {
@@ -91,25 +75,6 @@ export class ProfileVolunteeringService {
 
 		if (!existing) {
 			throw new NotFoundError("Profile Volunteering", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.volunteering.findFirst({
-				where: {
-					profileId: existing.profileId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"PROFILE_VOLUNTEERING_ALREADY_EXISTS",
-					"This volunteering already exists for this Profile.",
-				);
-			}
 		}
 
 		validateTimeline(

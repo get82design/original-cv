@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
 import { ConflictError, NotFoundError } from "../../../src/services/errors";
-import { createTestProfile } from "../../utils/create-test-profile";
 import { profileSocialMediaService } from "../../../src/services/profile/profileSocialMediaService";
+import { createTestProfile } from "../../utils/create-test-profile";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("ProfileSocialMediaService.create", () => {
@@ -34,22 +34,23 @@ describe("ProfileSocialMediaService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : social network déjà existante
-	it("throws if social network already exists for Profile", async () => {
+	it("create allows a social network already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileSocialMediaService.create(profile.id, {
+			order: 1,
 			socialNetwork: "LinkedIn",
 			username: "john",
 			icon: "faLinkedin",
 		});
 		await expect(
 			profileSocialMediaService.create(profile.id, {
+				order: 2,
 				socialNetwork: "LinkedIn",
 				username: "another-user",
 				icon: "faLinkedin",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ socialNetwork: "LinkedIn" });
 	});
 
 	// TEST 4 : order déjà existante
@@ -161,8 +162,7 @@ describe("ProfileSocialMediaService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : social network déjà existante
-	it("throws if new social network already exists", async () => {
+	it("update allows a social network already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileSocialMediaService.create(profile.id, {
@@ -181,7 +181,7 @@ describe("ProfileSocialMediaService.update", () => {
 			profileSocialMediaService.update(github.id, {
 				socialNetwork: "LinkedIn",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ socialNetwork: "LinkedIn" });
 	});
 });
 

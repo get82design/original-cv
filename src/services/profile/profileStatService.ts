@@ -1,7 +1,7 @@
 import { prisma } from "../../../lib/prisma";
+import { compactOrder } from "../../utils/compactOrder";
 import { reorderItems } from "../../utils/reorderCvItems";
 import { ConflictError, NotFoundError } from "../errors";
-import { compactOrder } from "../../utils/compactOrder";
 import type { CreateStatInput, UpdateStatInput } from "../schemas/stat.schema";
 
 export class ProfileStatService {
@@ -14,22 +14,6 @@ export class ProfileStatService {
 
 		if (!profile) {
 			throw new NotFoundError("Profile", profileId);
-		}
-
-		const existingStat = await prisma.stat.findUnique({
-			where: {
-				profileId_label: {
-					profileId,
-					label: data.label,
-				},
-			},
-		});
-
-		if (existingStat) {
-			throw new ConflictError(
-				"PROFILE_STAT_ALREADY_EXISTS",
-				"Cette statistique existe déjà pour ce profil.",
-			);
 		}
 
 		const existingOrder = await prisma.stat.findUnique({
@@ -78,25 +62,6 @@ export class ProfileStatService {
 
 		if (!existing) {
 			throw new NotFoundError("Profile Stat", id);
-		}
-
-		if (data.label) {
-			const duplicate = await prisma.stat.findFirst({
-				where: {
-					profileId: existing.profileId,
-					label: data.label,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"PROFILE_STAT_ALREADY_EXISTS",
-					"Cette statistique existe déjà pour ce profil.",
-				);
-			}
 		}
 
 		return prisma.stat.update({

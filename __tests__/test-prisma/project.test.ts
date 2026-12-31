@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 import { prismaTest } from "../../lib/prismaTest";
+import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 
 describe("Project model", () => {
 	//? 23 tests pour le model Project => 23 tests ok
@@ -18,7 +18,6 @@ describe("Project model", () => {
 	//   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 	//   profileId   String
 
-	//   @@unique([profileId, title])
 	//   @@unique([profileId, order]) // pas de doublon dans un profile
 	//   @@index([profileId])
 	// }
@@ -148,8 +147,8 @@ describe("Project model", () => {
 			).rejects.toThrow();
 		});
 
-		// 2-3: ne peut pas créer 2 projets avec le même nom dans un profile
-		it("should not allow duplicate project title for the same profile", async () => {
+		// 2-3: peut créer 2 projets avec le même nom dans un profile
+		it("should allow duplicate title for same profile", async () => {
 			const user = await createTestUserWithProfile({
 				projects: [
 					// @ts-expect-error
@@ -174,7 +173,7 @@ describe("Project model", () => {
 						profile: { connect: { id: user.profile.id } },
 					},
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ title: "Projet X" });
 		});
 
 		// 2-4: ne peut pas créer un projet sans start date
@@ -368,8 +367,8 @@ describe("Project model", () => {
 			).rejects.toThrow(/Unique constraint failed/);
 		});
 
-		// 4-3: ne peut pas duplicate le title lors d'un update
-		it("should not allow duplicate title on update", async () => {
+		// 4-3: peut réutiliser un title lors d'un update
+		it("should allow duplicate title on update", async () => {
 			const user = await createTestUserWithProfile({
 				projects: [
 					{ title: "A", start: new Date(), missions: [], order: 1 },
@@ -382,7 +381,7 @@ describe("Project model", () => {
 					where: { id: user.profile.projects![1]!.id },
 					data: { title: "A" },
 				}),
-			).rejects.toThrow(/Unique constraint failed/);
+			).resolves.toMatchObject({ title: "A" });
 		});
 	});
 

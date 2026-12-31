@@ -1,7 +1,7 @@
 import { prisma } from "../../../lib/prisma";
+import { compactOrder } from "../../utils/compactOrder";
 import { reorderItems } from "../../utils/reorderCvItems";
 import { ConflictError, NotFoundError } from "../errors";
-import { compactOrder } from "../../utils/compactOrder";
 import type {
 	CreateCertificationInput,
 	UpdateCertificationInput,
@@ -17,22 +17,6 @@ export class ProfileCertificationService {
 
 		if (!profile) {
 			throw new NotFoundError("Profile", profileId);
-		}
-
-		const existingCertification = await prisma.certification.findUnique({
-			where: {
-				profileId_title: {
-					profileId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingCertification) {
-			throw new ConflictError(
-				"PROFILE_CERTIFICATION_ALREADY_EXISTS",
-				"This certification already exists for this profile.",
-			);
 		}
 
 		const existingOrder = await prisma.certification.findUnique({
@@ -81,25 +65,6 @@ export class ProfileCertificationService {
 
 		if (!existing) {
 			throw new NotFoundError("Profile Certification", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.certification.findFirst({
-				where: {
-					profileId: existing.profileId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"PROFILE_CERTIFICATION_ALREADY_EXISTS",
-					"This certification already exists for this profile.",
-				);
-			}
 		}
 
 		return prisma.certification.update({

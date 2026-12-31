@@ -1,7 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+import { Level } from "../../generated/prisma/client";
 import { prismaTest } from "../../lib/prismaTest";
 import { createTestCV } from "../utils/create-test-cv";
-import { Level } from "../../generated/prisma/client";
 
 describe("CvLanguage model", () => {
 	//? 5 tests pour le model CvLanguage => 5 tests ok
@@ -14,7 +14,6 @@ describe("CvLanguage model", () => {
 	//     cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
 	//     cvId        String
 
-	//     @@unique([cvId, name])
 	//     @@unique([cvId, order])
 	//     @@index([cvId])
 	//   }
@@ -41,7 +40,7 @@ describe("CvLanguage model", () => {
 
 	//! 2️⃣ UNIQUE CONSTRAINTS
 	describe("UNIQUE CONSTRAINTS", () => {
-		it("should not allow duplicate name in same CV", async () => {
+		it("should allow duplicate name in same CV", async () => {
 			const { cv } = await createTestCV();
 
 			await prismaTest.cvLanguage.create({
@@ -62,7 +61,7 @@ describe("CvLanguage model", () => {
 						cvId: cv.id,
 					},
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ name: "English" });
 		});
 
 		it("should not allow duplicate order in same CV", async () => {

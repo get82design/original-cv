@@ -1,7 +1,7 @@
 import { prisma } from "../../../lib/prisma";
+import { compactOrder } from "../../utils/compactOrder";
 import { reorderItems } from "../../utils/reorderCvItems";
 import { ConflictError, NotFoundError } from "../errors";
-import { compactOrder } from "../../utils/compactOrder";
 import type { CreateStrengthInput, UpdateStrengthInput } from "../schemas/strength.schema";
 
 export class ProfileStrengthService {
@@ -14,22 +14,6 @@ export class ProfileStrengthService {
 
 		if (!profile) {
 			throw new NotFoundError("Profile", profileId);
-		}
-
-		const existingStrength = await prisma.strength.findUnique({
-			where: {
-				profileId_title: {
-					profileId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingStrength) {
-			throw new ConflictError(
-				"PROFILE_STRENGTH_ALREADY_EXISTS",
-				"This strength already exists for this profile.",
-			);
 		}
 
 		const existingOrder = await prisma.strength.findUnique({
@@ -78,25 +62,6 @@ export class ProfileStrengthService {
 
 		if (!existing) {
 			throw new NotFoundError("Profile Strength", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.strength.findFirst({
-				where: {
-					profileId: existing.profileId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"PROFILE_STRENGTH_ALREADY_EXISTS",
-					"This strength already exists for this profile.",
-				);
-			}
 		}
 
 		return prisma.strength.update({

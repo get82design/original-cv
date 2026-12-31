@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
-import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
 import { CvTimelineStatus } from "../../../generated/prisma/enums";
+import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
 import { profileEducationService } from "../../../src/services/profile/profileEducationService";
 import { createTestProfile } from "../../utils/create-test-profile";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("ProfileEducationService.create", () => {
@@ -42,8 +42,7 @@ describe("ProfileEducationService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : education déjà existante
-	it("throws if education already exists for Profile", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileEducationService.create(profile.id, {
@@ -61,7 +60,7 @@ describe("ProfileEducationService.create", () => {
 				start: new Date("2020-01-01"),
 				order: 2,
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Education 1" });
 	});
 
 	// TEST 4 : order déjà existante
@@ -287,8 +286,7 @@ describe("ProfileEducationService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : education déjà existante
-	it("throws if new education already exists", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileEducationService.create(profile.id, {
@@ -309,7 +307,7 @@ describe("ProfileEducationService.update", () => {
 			profileEducationService.update(education2.id, {
 				title: "Education 1",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Education 1" });
 	});
 
 	// TEST 4 : mise à jour du titre

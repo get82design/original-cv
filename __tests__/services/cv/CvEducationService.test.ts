@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
-import { createTestTemplate } from "../../utils/create-test-template";
-import { createCV } from "../../utils/create-test-cv-full-flow";
-import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
-import { cvEducationService } from "../../../src/services/cv/cvEducationService";
 import { CvTimelineStatus } from "../../../generated/prisma/enums";
+import { cvEducationService } from "../../../src/services/cv/cvEducationService";
+import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
+import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestTemplate } from "../../utils/create-test-template";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("CvEducationService.create", () => {
@@ -44,8 +44,7 @@ describe("CvEducationService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : education déjà existante
-	it("throws if education already exists for CV", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -64,7 +63,7 @@ describe("CvEducationService.create", () => {
 				start: new Date("2020-01-01"),
 				order: 2,
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Education 1" });
 	});
 
 	// TEST 4 : order déjà existante
@@ -299,8 +298,7 @@ describe("CvEducationService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : education déjà existante
-	it("throws if new education already exists", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -322,7 +320,7 @@ describe("CvEducationService.update", () => {
 			cvEducationService.update(education2.id, {
 				title: "Education 1",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Education 1" });
 	});
 
 	// TEST 4 : mise à jour du titre

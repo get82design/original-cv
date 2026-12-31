@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 import { prismaTest } from "../../lib/prismaTest";
+import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 
 describe("Achievement model", () => {
 	//? 16 tests pour le model Achievement => 16 tests ok
@@ -15,7 +15,6 @@ describe("Achievement model", () => {
 	//   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 	//   profileId   String
 
-	//   @@unique([profileId, title])
 	//   @@unique([profileId, order]) // pas de doublon dans un profile
 	//   @@index([profileId])
 	// }
@@ -142,8 +141,8 @@ describe("Achievement model", () => {
 			).rejects.toThrow();
 		});
 
-		// 2-5: ne peut pas duplicate le title lors d'un create
-		it("should not allow duplicate title for same profile", async () => {
+		// 2-5: peut réutiliser un title lors d'un create
+		it("should allow duplicate title for same profile", async () => {
 			const user = await createTestUserWithProfile({
 				achievements: [
 					{
@@ -167,7 +166,7 @@ describe("Achievement model", () => {
 						profile: { connect: { id: user.profile.id } },
 					},
 				}),
-			).rejects.toThrow(/Unique constraint failed/);
+			).resolves.toMatchObject({ title: "Projet A" });
 		});
 	});
 
@@ -196,8 +195,8 @@ describe("Achievement model", () => {
 
 	//! 4- UPDATE ERROR TESTS
 	describe("UPDATE ERRORS", () => {
-		// 4-1: ne peut pas duplicate le title lors d'un update
-		it("should not allow duplicate title on update", async () => {
+		// 4-1: peut réutiliser un title lors d'un update
+		it("should allow duplicate title on update", async () => {
 			const user = await createTestUserWithProfile({
 				achievements: [
 					{
@@ -222,7 +221,7 @@ describe("Achievement model", () => {
 					where: { id: user.profile.achievements![1]!.id },
 					data: { title: "A" },
 				}),
-			).rejects.toThrow(/Unique constraint failed/);
+			).resolves.toMatchObject({ title: "A" });
 		});
 
 		// 4-2: ne peut pas duplicate le order lors d'un update
@@ -254,8 +253,8 @@ describe("Achievement model", () => {
 			).rejects.toThrow(/Unique constraint failed/);
 		});
 
-		// 4-3: ne peut pas duplicate le title lors d'un update
-		it("should not allow duplicate title on update", async () => {
+		// 4-3: peut réutiliser un title lors d'un update
+		it("should allow duplicate title on update", async () => {
 			const user = await createTestUserWithProfile({
 				achievements: [
 					{
@@ -280,7 +279,7 @@ describe("Achievement model", () => {
 					where: { id: user.profile.achievements![1]!.id },
 					data: { title: "A" },
 				}),
-			).rejects.toThrow(/Unique constraint failed/);
+			).resolves.toMatchObject({ title: "A" });
 		});
 
 		// 4-4: ne peut pas duplicate le order lors d'un update

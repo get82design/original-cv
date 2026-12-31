@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 import { prismaTest } from "../../lib/prismaTest";
+import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 
 describe("Stat model", () => {
 	describe("CREATE", () => {
@@ -29,7 +29,7 @@ describe("Stat model", () => {
 			).rejects.toThrow();
 		});
 
-		it("should not create duplicate label for same profile", async () => {
+		it("should allow duplicate label for same profile", async () => {
 			const user = await createTestUserWithProfile({
 				stats: [{ label: "projets", value: "+50", order: 1 }],
 			});
@@ -42,7 +42,7 @@ describe("Stat model", () => {
 						profile: { connect: { id: user.profile.id } },
 					},
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ label: "projets" });
 		});
 
 		it("should not create duplicate order for same profile", async () => {

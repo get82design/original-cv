@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
-import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
 import { CvTimelineStatus } from "../../../generated/prisma/enums";
-import { createTestProfile } from "../../utils/create-test-profile";
+import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
 import { profileProjectService } from "../../../src/services/profile/profileProjectService";
+import { createTestProfile } from "../../utils/create-test-profile";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("ProfileProjectService.create", () => {
@@ -47,8 +47,7 @@ describe("ProfileProjectService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : project déjà existante
-	it("throws if project already exists for Profile", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileProjectService.create(profile.id, {
@@ -68,7 +67,7 @@ describe("ProfileProjectService.create", () => {
 				start: new Date("2020-01-01"),
 				order: 2,
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Project 1" });
 	});
 
 	// TEST 4 : order déjà existante
@@ -314,8 +313,7 @@ describe("ProfileProjectService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : project déjà existante
-	it("throws if new project already exists", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileProjectService.create(profile.id, {
@@ -338,7 +336,7 @@ describe("ProfileProjectService.update", () => {
 			profileProjectService.update(project2.id, {
 				title: "Project 1",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Project 1" });
 	});
 
 	// TEST 4 : mise à jour du titre

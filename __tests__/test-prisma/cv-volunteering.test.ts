@@ -1,8 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { prismaTest } from "../../lib/prismaTest";
-import { createTestUser } from "../utils/create-test-user";
-import { createTestTemplate } from "../utils/create-test-template";
 import { createTestCV } from "../utils/create-test-cv";
+import { createTestTemplate } from "../utils/create-test-template";
+import { createTestUser } from "../utils/create-test-user";
 
 describe("CvVolunteering model", () => {
 	//? 6 tests pour le model CvVolunteering => 6 tests ok
@@ -20,7 +20,6 @@ describe("CvVolunteering model", () => {
 	//     cv          CV @relation(fields: [cvId], references: [id], onDelete: Cascade)
 	//     cvId        String
 
-	//     @@unique([cvId, title])
 	//     @@unique([cvId, order])
 	//     @@index([cvId])
 	//   }
@@ -87,7 +86,7 @@ describe("CvVolunteering model", () => {
 
 	//! 2️⃣ UNIQUE CONSTRAINTS
 	describe("UNIQUE CONSTRAINTS", () => {
-		it("should not allow duplicate title in same CV", async () => {
+		it("should allow duplicate title in same CV", async () => {
 			const user = await createTestUser();
 			const template = await createTestTemplate();
 			const { cv } = await createTestCV(
@@ -115,7 +114,7 @@ describe("CvVolunteering model", () => {
 						cvId: cv.id,
 					},
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ title: "Volunteer" });
 		});
 
 		it("should not allow duplicate order in same CV", async () => {

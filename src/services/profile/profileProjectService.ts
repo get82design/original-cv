@@ -20,22 +20,6 @@ export class ProfileProjectService {
 			throw new NotFoundError("Profile", profileId);
 		}
 
-		const existingProject = await prisma.project.findUnique({
-			where: {
-				profileId_title: {
-					profileId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingProject) {
-			throw new ConflictError(
-				"PROFILE_PROJECT_ALREADY_EXISTS",
-				"This project already exists for this profile.",
-			);
-		}
-
 		const existingOrder = await prisma.project.findUnique({
 			where: {
 				profileId_order: {
@@ -90,25 +74,6 @@ export class ProfileProjectService {
 
 		if (!existing) {
 			throw new NotFoundError("Profile Project", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.project.findFirst({
-				where: {
-					profileId: existing.profileId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"PROFILE_PROJECT_ALREADY_EXISTS",
-					"This project already exists for this profile.",
-				);
-			}
 		}
 
 		validateTimeline(

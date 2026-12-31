@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 import { prismaTest } from "../../lib/prismaTest";
+import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 
 describe("Volunteering model", () => {
 	//? 21 tests pour le model Volunteering => 21 tests ok
@@ -18,7 +18,6 @@ describe("Volunteering model", () => {
 	//   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 	//   profileId   String
 
-	//   @@unique([profileId, title])
 	//   @@unique([profileId, order]) // pas de doublon dans un profile
 	//   @@index([profileId])
 	// }
@@ -184,8 +183,8 @@ describe("Volunteering model", () => {
 			).rejects.toThrow();
 		});
 
-		// 2-4: ne peut pas duplicate le title lors d'un create
-		it("should not allow duplicate title for same profile", async () => {
+		// 2-4: peut réutiliser un title lors d'un create
+		it("should allow duplicate title for same profile", async () => {
 			const user = await createTestUserWithProfile({
 				volunteerings: [
 					{
@@ -209,7 +208,7 @@ describe("Volunteering model", () => {
 						profile: { connect: { id: user.profile.id } },
 					},
 				}),
-			).rejects.toThrow(/Unique constraint failed/);
+			).resolves.toMatchObject({ title: "Same title" });
 		});
 
 		// 2-5: ne peut pas créer un benevolat sans organisation
@@ -322,8 +321,8 @@ describe("Volunteering model", () => {
 
 	//! 4- UPDATE ERROR TESTS
 	describe("UPDATE ERRORS", () => {
-		// 4-1: ne peut pas duplicate le title lors d'un update
-		it("should not allow duplicate title on update", async () => {
+		// 4-1: peut réutiliser un title lors d'un update
+		it("should allow duplicate title on update", async () => {
 			const user = await createTestUserWithProfile({
 				volunteerings: [
 					{
@@ -348,7 +347,7 @@ describe("Volunteering model", () => {
 					where: { id: user.profile.volunteerings![1]!.id },
 					data: { title: "A" },
 				}),
-			).rejects.toThrow(/Unique constraint failed/);
+			).resolves.toMatchObject({ title: "A" });
 		});
 
 		// 4-2: ne peut pas duplicate le order lors d'un update

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
 import { ConflictError, NotFoundError } from "../../../src/services/errors";
-import { createTestProfile } from "../../utils/create-test-profile";
 import { profileCertificationService } from "../../../src/services/profile/profileCertificationService";
+import { createTestProfile } from "../../utils/create-test-profile";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("ProfileCertificationService.create", () => {
@@ -32,20 +32,21 @@ describe("ProfileCertificationService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : certification déjà existante
-	it("throws if certification already exists for profile", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileCertificationService.create(profile.id, {
+			order: 1,
 			title: "Certification 1",
 			organismeCertification: "Organisme 1",
 		});
 		await expect(
 			profileCertificationService.create(profile.id, {
+				order: 2,
 				title: "Certification 1",
 				organismeCertification: "Organisme 2",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Certification 1" });
 	});
 
 	// TEST 4 : order déjà existante
@@ -149,8 +150,7 @@ describe("ProfileCertificationService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : certification déjà existante
-	it("throws if new certification already exists", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileCertificationService.create(profile.id, {
@@ -167,7 +167,7 @@ describe("ProfileCertificationService.update", () => {
 			profileCertificationService.update(certification2.id, {
 				title: "Certification 1",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Certification 1" });
 	});
 
 	// TEST 4 : mise à jour du titre

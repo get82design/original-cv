@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
 import { ConflictError, NotFoundError } from "../../../src/services/errors";
-import { createTestProfile } from "../../utils/create-test-profile";
 import { profileStrengthService } from "../../../src/services/profile/profileStrengthService";
+import { createTestProfile } from "../../utils/create-test-profile";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("ProfileStrengthService.create", () => {
@@ -32,8 +32,7 @@ describe("ProfileStrengthService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : titre déjà existant
-	it("throws if title already exists for Profile", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileStrengthService.create(profile.id, {
@@ -45,7 +44,7 @@ describe("ProfileStrengthService.create", () => {
 				title: "Autonomie",
 				order: 2,
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Autonomie" });
 	});
 
 	// TEST 4 : ordre déjà existant
@@ -144,8 +143,7 @@ describe("ProfileStrengthService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : titre déjà existant
-	it("throws if title already exists for Profile", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const profile = await createTestProfile(user.id, "John", "Doe");
 		await profileStrengthService.create(profile.id, {
@@ -160,7 +158,7 @@ describe("ProfileStrengthService.update", () => {
 			profileStrengthService.update(strength.id, {
 				title: "Autonomie",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Autonomie" });
 	});
 
 	// TEST 4 : mise à jour de l'icône uniquement

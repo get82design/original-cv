@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
-import { createTestTemplate } from "../../utils/create-test-template";
-import { createCV } from "../../utils/create-test-cv-full-flow";
-import { ConflictError, NotFoundError } from "../../../src/services/errors";
 import { cvAchievementService } from "../../../src/services/cv/cvAchievementService";
+import { ConflictError, NotFoundError } from "../../../src/services/errors";
+import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestTemplate } from "../../utils/create-test-template";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("CvAchievementService.create", () => {
@@ -41,8 +41,7 @@ describe("CvAchievementService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : achievement déjà existante
-	it("throws if achievement already exists for CV", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -61,7 +60,7 @@ describe("CvAchievementService.create", () => {
 				technology: "Technology 2",
 				order: 2,
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Achievement 1" });
 	});
 
 	// TEST 4 : order déjà existante
@@ -191,8 +190,7 @@ describe("CvAchievementService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : achievement déjà existante
-	it("throws if new achievement already exists", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -214,7 +212,7 @@ describe("CvAchievementService.update", () => {
 			cvAchievementService.update(achievement2.id, {
 				title: "Achievement 1",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Achievement 1" });
 	});
 
 	// TEST 4 : mise à jour du titre

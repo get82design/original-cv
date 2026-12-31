@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 import { prismaTest } from "../../lib/prismaTest";
+import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 
 describe("Prize model", () => {
 	//? 18 tests pour le model Prize => 18 tests ok
@@ -14,7 +14,6 @@ describe("Prize model", () => {
 	//   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 	//   profileId   String
 
-	//   @@unique([profileId, title])
 	//   @@unique([profileId, order])
 	//   @@index([profileId])
 	// }
@@ -131,8 +130,8 @@ describe("Prize model", () => {
 			).rejects.toThrow();
 		});
 
-		// 2-5: ne peut pas créer 2 prix avec le même title dans un profile
-		it("should not allow duplicate prize title for the same profile", async () => {
+		// 2-5: peut créer 2 prix avec le même title dans un profile
+		it("should allow duplicate title for same profile", async () => {
 			const user = await createTestUserWithProfile({
 				prizes: [
 					{
@@ -154,7 +153,7 @@ describe("Prize model", () => {
 						profile: { connect: { id: user.profile.id } },
 					},
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ title: "Prix 1" });
 		});
 	});
 
@@ -246,8 +245,8 @@ describe("Prize model", () => {
 
 	//! 4- UPDATE ERROR TESTS
 	describe("UPDATE ERRORS", () => {
-		// 4-1: ne peut pas duplicate le name lors d'un update
-		it("should not allow updating to duplicate name in same profile", async () => {
+		// 4-1: peut réutiliser un name lors d'un update
+		it("should allow duplicate title on update", async () => {
 			const user = await createTestUserWithProfile({
 				prizes: [
 					{
@@ -270,7 +269,7 @@ describe("Prize model", () => {
 					where: { id: user.profile.prizes![1]!.id },
 					data: { title: "Prix 1" },
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ title: "Prix 1" });
 		});
 
 		// 4-2: ne peut pas avoir de duplicate order au update

@@ -1,7 +1,7 @@
 import { prisma } from "../../../lib/prisma";
+import { compactOrder } from "../../utils/compactOrder";
 import { reorderItems } from "../../utils/reorderCvItems";
 import { ConflictError, NotFoundError } from "../errors";
-import { compactOrder } from "../../utils/compactOrder";
 import type { CreateSocialMediaInput, UpdateSocialMediaInput } from "../schemas/socialMedia.schema";
 
 export class CvSocialMediaService {
@@ -17,24 +17,6 @@ export class CvSocialMediaService {
 
 		if (!cv) {
 			throw new NotFoundError("CV", cvId);
-		}
-
-		if (data.socialNetwork !== undefined) {
-			const existingNetwork = await prisma.cvSocialMedia.findUnique({
-				where: {
-					cvId_socialNetwork: {
-						cvId,
-						socialNetwork: data.socialNetwork,
-					},
-				},
-			});
-
-			if (existingNetwork) {
-				throw new ConflictError(
-					"CV_SOCIAL_MEDIA_ALREADY_EXISTS",
-					"This social network already exists for this CV.",
-				);
-			}
 		}
 
 		const existingOrder = await prisma.cvSocialMedia.findUnique({
@@ -85,25 +67,6 @@ export class CvSocialMediaService {
 
 		if (!existing) {
 			throw new NotFoundError("CV Social Media", id);
-		}
-
-		if (data.socialNetwork) {
-			const duplicate = await prisma.cvSocialMedia.findFirst({
-				where: {
-					cvId: existing.cvId,
-					socialNetwork: data.socialNetwork,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"CV_SOCIAL_MEDIA_ALREADY_EXISTS",
-					"This social network already exists for this CV.",
-				);
-			}
 		}
 
 		return prisma.cvSocialMedia.update({

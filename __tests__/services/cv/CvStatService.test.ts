@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
-import { createTestTemplate } from "../../utils/create-test-template";
-import { createCV } from "../../utils/create-test-cv-full-flow";
-import { ConflictError, NotFoundError } from "../../../src/services/errors";
 import { cvStatService } from "../../../src/services/cv/cvStatService";
+import { ConflictError, NotFoundError } from "../../../src/services/errors";
+import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestTemplate } from "../../utils/create-test-template";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("CvStatService.create", () => {
@@ -33,7 +33,7 @@ describe("CvStatService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	it("throws if label already exists for CV", async () => {
+	it("create allows a label already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -44,7 +44,7 @@ describe("CvStatService.create", () => {
 		});
 		await expect(
 			cvStatService.create(cv.id, { label: "projets", value: "10", order: 2 }),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ label: "projets" });
 	});
 
 	it("throws if order already exists for CV", async () => {

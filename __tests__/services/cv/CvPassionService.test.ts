@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
-import { createTestTemplate } from "../../utils/create-test-template";
-import { createCV } from "../../utils/create-test-cv-full-flow";
-import { ConflictError, NotFoundError } from "../../../src/services/errors";
 import { cvPassionService } from "../../../src/services/cv/cvPassionService";
+import { ConflictError, NotFoundError } from "../../../src/services/errors";
+import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestTemplate } from "../../utils/create-test-template";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("CvPassionService.create", () => {
@@ -34,8 +34,7 @@ describe("CvPassionService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : création d'une passion avec un titre déjà existant pour le CV
-	it("throws if title already exists for CV", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -50,7 +49,7 @@ describe("CvPassionService.create", () => {
 				icon: "ship",
 				order: 2,
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Voyage" });
 	});
 
 	// TEST 4 : création d'une passion avec un ordre déjà existant pour le CV
@@ -144,8 +143,7 @@ describe("CvPassionService.update", () => {
 		expect(updated.title).toBe("Photographie");
 	});
 
-	// TEST 3 : mise à jour du titre déjà existant
-	it("throws if title already exists for CV", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -163,7 +161,7 @@ describe("CvPassionService.update", () => {
 			cvPassionService.update(passion.id, {
 				title: "Voyage",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Voyage" });
 	});
 
 	// TEST 4 : passion inexistante

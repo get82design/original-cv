@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 import { prismaTest } from "../../lib/prismaTest";
+import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 
 describe("Publication model", () => {
 	//? 21 tests pour le model Publication => 21 tests ok
@@ -17,7 +17,6 @@ describe("Publication model", () => {
 	//   profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 	//   profileId   String
 
-	//   @@unique([profileId, title])
 	//   @@unique([profileId, order]) // pas de doublon dans un profile
 	//   @@index([profileId])
 	// }
@@ -216,8 +215,8 @@ describe("Publication model", () => {
 			).rejects.toThrow();
 		});
 
-		// 2-5: ne peut pas créer 2 publications avec le même nom dans un profile
-		it("should not allow duplicate publication title for the same profile", async () => {
+		// 2-5: peut créer 2 publications avec le même nom dans un profile
+		it("should allow duplicate title for same profile", async () => {
 			const user = await createTestUserWithProfile({
 				publications: [
 					{
@@ -245,7 +244,7 @@ describe("Publication model", () => {
 						profile: { connect: { id: user.profile.id } },
 					},
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ title: "Publication 1" });
 		});
 
 		// 2-6: ne peut pas créer une publication avec une date de fin avant la date de début
@@ -345,8 +344,8 @@ describe("Publication model", () => {
 
 	//! 4- UPDATE ERROR TESTS
 	describe("UPDATE ERRORS", () => {
-		// 4-1: ne peut pas duplicate le titre lors d'un update
-		it("should not allow updating to duplicate title in same profile", async () => {
+		// 4-1: peut réutiliser un titre lors d'un update
+		it("should allow duplicate title on update", async () => {
 			const user = await createTestUserWithProfile({
 				publications: [
 					{ title: "A", start: new Date(), order: 1 },
@@ -359,7 +358,7 @@ describe("Publication model", () => {
 					where: { id: user.profile.publications![1]!.id },
 					data: { title: "A" },
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ title: "A" });
 		});
 
 		// 4-2: ne peut pas duplicate le order lors d'un update

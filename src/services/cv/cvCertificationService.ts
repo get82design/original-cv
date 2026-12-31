@@ -1,7 +1,7 @@
 import { prisma } from "../../../lib/prisma";
+import { compactOrder } from "../../utils/compactOrder";
 import { reorderItems } from "../../utils/reorderCvItems";
 import { ConflictError, NotFoundError } from "../errors";
-import { compactOrder } from "../../utils/compactOrder";
 import type {
 	CreateCertificationInput,
 	UpdateCertificationInput,
@@ -20,22 +20,6 @@ export class CvCertificationService {
 
 		if (!cv) {
 			throw new NotFoundError("CV", cvId);
-		}
-
-		const existingNetwork = await prisma.cvCertification.findUnique({
-			where: {
-				cvId_title: {
-					cvId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingNetwork) {
-			throw new ConflictError(
-				"CV_CERTIFICATION_ALREADY_EXISTS",
-				"This certification already exists for this CV.",
-			);
 		}
 
 		const existingOrder = await prisma.cvCertification.findUnique({
@@ -85,25 +69,6 @@ export class CvCertificationService {
 
 		if (!existing) {
 			throw new NotFoundError("CV Certification", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.cvCertification.findFirst({
-				where: {
-					cvId: existing.cvId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"CV_CERTIFICATION_ALREADY_EXISTS",
-					"This certification already exists for this CV.",
-				);
-			}
 		}
 
 		return prisma.cvCertification.update({

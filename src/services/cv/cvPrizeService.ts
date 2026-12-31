@@ -1,7 +1,7 @@
 import { prisma } from "../../../lib/prisma";
+import { compactOrder } from "../../utils/compactOrder";
 import { reorderItems } from "../../utils/reorderCvItems";
 import { ConflictError, NotFoundError } from "../errors";
-import { compactOrder } from "../../utils/compactOrder";
 import type { CreatePrizeInput, UpdatePrizeInput } from "../schemas/prize.schema";
 
 export class CvPrizeService {
@@ -17,19 +17,6 @@ export class CvPrizeService {
 
 		if (!cv) {
 			throw new NotFoundError("CV", cvId);
-		}
-
-		const existingNetwork = await prisma.cvPrize.findUnique({
-			where: {
-				cvId_title: {
-					cvId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingNetwork) {
-			throw new ConflictError("CV_PRIZE_ALREADY_EXISTS", "This prize already exists for this CV.");
 		}
 
 		const existingOrder = await prisma.cvPrize.findUnique({
@@ -80,25 +67,6 @@ export class CvPrizeService {
 
 		if (!existing) {
 			throw new NotFoundError("CV Prize", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.cvPrize.findFirst({
-				where: {
-					cvId: existing.cvId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"CV_PRIZE_ALREADY_EXISTS",
-					"This prize already exists for this CV.",
-				);
-			}
 		}
 
 		return prisma.cvPrize.update({

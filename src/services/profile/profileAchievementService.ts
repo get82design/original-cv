@@ -20,22 +20,6 @@ export class ProfileAchievementService {
 			throw new NotFoundError("Profile", profileId);
 		}
 
-		const existingAchievement = await prisma.achievement.findUnique({
-			where: {
-				profileId_title: {
-					profileId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingAchievement) {
-			throw new ConflictError(
-				"PROFILE_ACHIEVEMENT_ALREADY_EXISTS",
-				"This achievement already exists for this profile.",
-			);
-		}
-
 		const existingOrder = await prisma.achievement.findUnique({
 			where: {
 				profileId_order: {
@@ -84,25 +68,6 @@ export class ProfileAchievementService {
 
 		if (!existing) {
 			throw new NotFoundError("Profile Achievement", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.achievement.findFirst({
-				where: {
-					profileId: existing.profileId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"PROFILE_ACHIEVEMENT_ALREADY_EXISTS",
-					"This achievement already exists for this profile.",
-				);
-			}
 		}
 
 		return prisma.achievement.update({

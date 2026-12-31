@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createTestUser } from "../../utils/create-test-user";
-import { createTestTemplate } from "../../utils/create-test-template";
-import { createCV } from "../../utils/create-test-cv-full-flow";
 import { cvSocialMediaService } from "../../../src/services/cv/cvSocialMediaService";
 import { ConflictError, NotFoundError } from "../../../src/services/errors";
+import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestTemplate } from "../../utils/create-test-template";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("CvSocialMediaService.create", () => {
@@ -37,23 +37,24 @@ describe("CvSocialMediaService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : social network déjà existante
-	it("throws if social network already exists for CV", async () => {
+	it("create allows a social network already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
 		await cvSocialMediaService.create(cv.id, {
+			order: 1,
 			socialNetwork: "LinkedIn",
 			username: "john",
 			icon: "faLinkedin",
 		});
 		await expect(
 			cvSocialMediaService.create(cv.id, {
+				order: 2,
 				socialNetwork: "LinkedIn",
 				username: "another-user",
 				icon: "faLinkedin",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ socialNetwork: "LinkedIn" });
 	});
 
 	// Réseau facultatif dans le schema : plusieurs liens sans réseau peuvent coexister
@@ -190,8 +191,7 @@ describe("CvSocialMediaService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : social network déjà existante
-	it("throws if new social network already exists", async () => {
+	it("update allows a social network already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -211,7 +211,7 @@ describe("CvSocialMediaService.update", () => {
 			cvSocialMediaService.update(github.id, {
 				socialNetwork: "LinkedIn",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ socialNetwork: "LinkedIn" });
 	});
 });
 

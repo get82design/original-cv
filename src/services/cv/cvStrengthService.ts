@@ -1,7 +1,7 @@
 import { prisma } from "../../../lib/prisma";
+import { compactOrder } from "../../utils/compactOrder";
 import { reorderItems } from "../../utils/reorderCvItems";
 import { ConflictError, NotFoundError } from "../errors";
-import { compactOrder } from "../../utils/compactOrder";
 import type { CreateStrengthInput, UpdateStrengthInput } from "../schemas/strength.schema";
 
 export class CvStrengthService {
@@ -17,22 +17,6 @@ export class CvStrengthService {
 
 		if (!cv) {
 			throw new NotFoundError("CV", cvId);
-		}
-
-		const existingTitle = await prisma.cvStrength.findUnique({
-			where: {
-				cvId_title: {
-					cvId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingTitle) {
-			throw new ConflictError(
-				"CV_STRENGTH_ALREADY_EXISTS",
-				"This strength already exists for this CV.",
-			);
 		}
 
 		const existingOrder = await prisma.cvStrength.findUnique({
@@ -83,25 +67,6 @@ export class CvStrengthService {
 
 		if (!existing) {
 			throw new NotFoundError("CV Strength", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.cvStrength.findFirst({
-				where: {
-					cvId: existing.cvId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"CV_STRENGTH_ALREADY_EXISTS",
-					"This strength already exists for this CV.",
-				);
-			}
 		}
 
 		return prisma.cvStrength.update({

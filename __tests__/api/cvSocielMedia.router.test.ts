@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
+import { describe, expect, it } from "vitest";
 
 import { createCV } from "../utils/create-test-cv-full-flow";
 import { createTestTemplate } from "../utils/create-test-template";
@@ -86,7 +86,7 @@ describe("cvSocialMediaRouter", () => {
 		).rejects.toMatchObject({ code: "FORBIDDEN" });
 	});
 
-	it("create returns CONFLICT when title already exists", async () => {
+	it("create allows a social network already used", async () => {
 		const { caller, cv } = await setup();
 
 		await caller.cvSocialMedia.create({
@@ -109,7 +109,7 @@ describe("cvSocialMediaRouter", () => {
 					order: 2,
 				},
 			}),
-		).rejects.toMatchObject({ code: "CONFLICT" });
+		).resolves.toMatchObject({ socialNetwork: "Same social network" });
 	});
 
 	it("findAllByCvId returns social media ordered", async () => {

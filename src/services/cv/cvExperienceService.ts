@@ -20,22 +20,6 @@ export class CvExperienceService {
 			throw new NotFoundError("CV", cvId);
 		}
 
-		const existingExperience = await prisma.cvExperience.findUnique({
-			where: {
-				cvId_title: {
-					cvId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingExperience) {
-			throw new ConflictError(
-				"CV_EXPERIENCE_ALREADY_EXISTS",
-				"This experience already exists for this CV.",
-			);
-		}
-
 		const existingOrder = await prisma.cvExperience.findUnique({
 			where: {
 				cvId_order: {
@@ -89,25 +73,6 @@ export class CvExperienceService {
 
 		if (!existing) {
 			throw new NotFoundError("CV Experience", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.cvExperience.findFirst({
-				where: {
-					cvId: existing.cvId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"CV_EXPERIENCE_ALREADY_EXISTS",
-					"This experience already exists for this CV.",
-				);
-			}
 		}
 
 		validateTimeline(

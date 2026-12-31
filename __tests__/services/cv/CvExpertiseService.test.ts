@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { Level } from "../../../generated/prisma/enums";
 import { cvExpertiseService } from "../../../src/services/cv/cvExpertiseService";
+import { ConflictError, NotFoundError } from "../../../src/services/errors";
 import { createCV } from "../../utils/create-test-cv-full-flow";
 import { createTestTemplate } from "../../utils/create-test-template";
 import { createTestUser } from "../../utils/create-test-user";
-import { ConflictError, NotFoundError } from "../../../src/services/errors";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("CvExpertiseService.create", () => {
@@ -35,8 +35,7 @@ describe("CvExpertiseService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : title déjà existant pour le CV
-	it("throws if title already exists for CV", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -51,7 +50,7 @@ describe("CvExpertiseService.create", () => {
 				level: Level.Senior,
 				order: 2,
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Développement web" });
 	});
 
 	// TEST 4 : order déjà existante pour le CV
@@ -145,8 +144,7 @@ describe("CvExpertiseService.update", () => {
 		expect(updated.title).toBe("SEO");
 	});
 
-	// TEST 3 : mise à jour du nom du expertise déjà existant
-	it("throws if expertise title already exists", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -164,7 +162,7 @@ describe("CvExpertiseService.update", () => {
 			cvExpertiseService.update(expertise.id, {
 				title: "Testeur",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Testeur" });
 	});
 
 	// TEST 4 : mise à jour du expertise inexistant

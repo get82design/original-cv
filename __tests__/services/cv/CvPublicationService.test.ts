@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { cvPublicationService } from "../../../src/services/cv/cvPublicationService";
-import { createTestUser } from "../../utils/create-test-user";
-import { createTestTemplate } from "../../utils/create-test-template";
-import { createCV } from "../../utils/create-test-cv-full-flow";
 import { ConflictError, NotFoundError, ValidationError } from "../../../src/services/errors";
+import { createCV } from "../../utils/create-test-cv-full-flow";
+import { createTestTemplate } from "../../utils/create-test-template";
+import { createTestUser } from "../../utils/create-test-user";
 import { expectMoveNoOp } from "../../utils/move-noop";
 
 describe("CvPublicationService.create", () => {
@@ -40,8 +40,7 @@ describe("CvPublicationService.create", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : publication déjà existante
-	it("throws if publication already exists for CV", async () => {
+	it("create allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -58,7 +57,7 @@ describe("CvPublicationService.create", () => {
 				start: new Date("2020-01-01"),
 				order: 2,
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Publication 1" });
 	});
 
 	// TEST 4 : order déjà existante
@@ -191,8 +190,7 @@ describe("CvPublicationService.update", () => {
 		).rejects.toThrow(NotFoundError);
 	});
 
-	// TEST 3 : publication déjà existante
-	it("throws if new publication already exists", async () => {
+	it("update allows a title already used", async () => {
 		const user = await createTestUser();
 		const template = await createTestTemplate();
 		const cv = await createCV(user.id, template.id);
@@ -212,7 +210,7 @@ describe("CvPublicationService.update", () => {
 			cvPublicationService.update(publication2.id, {
 				title: "Publication 1",
 			}),
-		).rejects.toThrow(ConflictError);
+		).resolves.toMatchObject({ title: "Publication 1" });
 	});
 
 	// TEST 4 : mise à jour du titre

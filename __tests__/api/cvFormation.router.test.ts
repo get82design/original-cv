@@ -1,11 +1,10 @@
-import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
-
+import { describe, expect, it } from "vitest";
+import { CvTimelineStatus } from "../../generated/prisma/enums";
 import { createCV } from "../utils/create-test-cv-full-flow";
 import { createTestTemplate } from "../utils/create-test-template";
 import { createTestUser } from "../utils/create-test-user";
 import { createTestCaller, createTestSession } from "./helpers/create-test-caller";
-import { CvTimelineStatus } from "../../generated/prisma/enums";
 
 describe("cvFormationRouter", () => {
 	async function setup() {
@@ -95,7 +94,7 @@ describe("cvFormationRouter", () => {
 		).rejects.toMatchObject({ code: "FORBIDDEN" });
 	});
 
-	it("create returns CONFLICT when title already exists", async () => {
+	it("create allows a title already used", async () => {
 		const { caller, cv } = await setup();
 
 		await caller.cvFormation.create({
@@ -122,7 +121,7 @@ describe("cvFormationRouter", () => {
 					order: 2,
 				},
 			}),
-		).rejects.toMatchObject({ code: "CONFLICT" });
+		).resolves.toMatchObject({ title: "Same formation" });
 	});
 
 	it("findAllByCvId returns formation ordered", async () => {

@@ -20,22 +20,6 @@ export class CvProjectService {
 			throw new NotFoundError("CV", cvId);
 		}
 
-		const existingProject = await prisma.cvProject.findUnique({
-			where: {
-				cvId_title: {
-					cvId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existingProject) {
-			throw new ConflictError(
-				"CV_PROJECT_ALREADY_EXISTS",
-				"This project already exists for this CV.",
-			);
-		}
-
 		const existingOrder = await prisma.cvProject.findUnique({
 			where: {
 				cvId_order: {
@@ -91,25 +75,6 @@ export class CvProjectService {
 
 		if (!existing) {
 			throw new NotFoundError("CV Project", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.cvProject.findFirst({
-				where: {
-					cvId: existing.cvId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"CV_PROJECT_ALREADY_EXISTS",
-					"This project already exists for this CV.",
-				);
-			}
 		}
 
 		validateTimeline(

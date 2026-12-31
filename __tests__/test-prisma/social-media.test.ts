@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 import { prismaTest } from "../../lib/prismaTest";
+import { createTestUserWithProfile } from "../utils/create-test-user-with-profile";
 
 describe("SocialMedia model", () => {
 	//? 18 tests pour le model SocialMedia => 18 tests ok
@@ -13,7 +13,6 @@ describe("SocialMedia model", () => {
 	//   profile       Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 	//   profileId     String
 
-	//   @@unique([profileId, socialNetwork])
 	//   @@unique([profileId, order]) // pas de doublon dans un profile
 	//   @@index([profileId])
 	// }
@@ -132,8 +131,8 @@ describe("SocialMedia model", () => {
 			).rejects.toThrow();
 		});
 
-		// 2-5: ne peut pas créer 2 socialMedias avec le même nom dans un profile
-		it("should not allow duplicate socialMedia socialNetwork for the same profile", async () => {
+		// 2-5: peut créer 2 socialMedias avec le même nom dans un profile
+		it("should allow duplicate social network for same profile", async () => {
 			const user = await createTestUserWithProfile({
 				socialMedias: [
 					{
@@ -155,7 +154,7 @@ describe("SocialMedia model", () => {
 						profile: { connect: { id: user.profile.id } },
 					},
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ socialNetwork: "facebook" });
 		});
 	});
 
@@ -209,8 +208,8 @@ describe("SocialMedia model", () => {
 
 	//! 4- UPDATE ERROR TESTS
 	describe("UPDATE ERRORS", () => {
-		// 4-1: ne peut pas duplicate le name lors d'un update
-		it("should not allow updating to duplicate name in same profile", async () => {
+		// 4-1: peut réutiliser un name lors d'un update
+		it("should allow duplicate social network on update", async () => {
 			const user = await createTestUserWithProfile({
 				socialMedias: [
 					{
@@ -233,7 +232,7 @@ describe("SocialMedia model", () => {
 					where: { id: user.profile.socialMedias![1]!.id },
 					data: { socialNetwork: "facebook" },
 				}),
-			).rejects.toThrow();
+			).resolves.toMatchObject({ socialNetwork: "facebook" });
 		});
 
 		// 4-2: ne peut pas avoir de duplicate order au update

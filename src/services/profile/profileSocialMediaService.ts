@@ -1,7 +1,7 @@
 import { prisma } from "../../../lib/prisma";
+import { compactOrder } from "../../utils/compactOrder";
 import { reorderItems } from "../../utils/reorderCvItems";
 import { ConflictError, NotFoundError } from "../errors";
-import { compactOrder } from "../../utils/compactOrder";
 import type { CreateSocialMediaInput, UpdateSocialMediaInput } from "../schemas/socialMedia.schema";
 
 export class ProfileSocialMediaService {
@@ -17,24 +17,6 @@ export class ProfileSocialMediaService {
 
 		if (!profile) {
 			throw new NotFoundError("Profile", profileId);
-		}
-
-		if (data.socialNetwork) {
-			const existingNetwork = await prisma.socialMedia.findUnique({
-				where: {
-					profileId_socialNetwork: {
-						profileId,
-						socialNetwork: data.socialNetwork,
-					},
-				},
-			});
-
-			if (existingNetwork) {
-				throw new ConflictError(
-					"PROFILE_SOCIAL_MEDIA_ALREADY_EXISTS",
-					"This social network already exists for this Profile.",
-				);
-			}
 		}
 
 		const existingOrder = await prisma.socialMedia.findUnique({
@@ -84,25 +66,6 @@ export class ProfileSocialMediaService {
 
 		if (!existing) {
 			throw new NotFoundError("Profile Social Media", id);
-		}
-
-		if (data.socialNetwork) {
-			const duplicate = await prisma.socialMedia.findFirst({
-				where: {
-					profileId: existing.profileId,
-					socialNetwork: data.socialNetwork,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"PROFILE_SOCIAL_MEDIA_ALREADY_EXISTS",
-					"This social network already exists for this Profile.",
-				);
-			}
 		}
 
 		return prisma.socialMedia.update({

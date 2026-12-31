@@ -1,7 +1,7 @@
 import { prisma } from "../../../lib/prisma";
+import { compactOrder } from "../../utils/compactOrder";
 import { reorderItems } from "../../utils/reorderCvItems";
 import { ConflictError, NotFoundError } from "../errors";
-import { compactOrder } from "../../utils/compactOrder";
 import type { CreateExpertiseInput, UpdateExpertiseInput } from "../schemas/expertise.schema";
 
 export class CvExpertiseService {
@@ -17,22 +17,6 @@ export class CvExpertiseService {
 
 		if (!cv) {
 			throw new NotFoundError("CV", cvId);
-		}
-
-		const existing = await prisma.cvExpertise.findUnique({
-			where: {
-				cvId_title: {
-					cvId,
-					title: data.title,
-				},
-			},
-		});
-
-		if (existing) {
-			throw new ConflictError(
-				"CV_EXPERTISE_ALREADY_EXISTS",
-				"This Expertise already exists for this CV.",
-			);
 		}
 
 		const existingOrder = await prisma.cvExpertise.findUnique({
@@ -82,25 +66,6 @@ export class CvExpertiseService {
 
 		if (!existing) {
 			throw new NotFoundError("CV Expertise", id);
-		}
-
-		if (data.title) {
-			const duplicate = await prisma.cvExpertise.findFirst({
-				where: {
-					cvId: existing.cvId,
-					title: data.title,
-					id: {
-						not: id,
-					},
-				},
-			});
-
-			if (duplicate) {
-				throw new ConflictError(
-					"CV_EXPERTISE_ALREADY_EXISTS",
-					"This expertise already exists for this CV.",
-				);
-			}
 		}
 
 		return prisma.cvExpertise.update({
